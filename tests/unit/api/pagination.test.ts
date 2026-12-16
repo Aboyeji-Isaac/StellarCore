@@ -62,12 +62,40 @@ test("malformed, zero, negative, and oversized values are rejected before reposi
     { limit: null, offset: " " },
     { limit: ["10", "20"], offset: null },
     { limit: null, offset: ["0", "5"] },
+    { limit: null, offset: "9007199254740992" },
+    { limit: null, offset: "9007199254740993" },
+    { limit: null, offset: "999999999999999999999999999999999999999999999" },
+    { limit: null, offset: "1e20" },
+    { limit: null, offset: "Infinity" },
+    { limit: null, offset: "NaN" },
   ] as const;
 
   for (const query of invalid) {
     const result = parsePagination(query);
     assert.equal(result.ok, false, JSON.stringify(query));
   }
+});
+
+test("safe integer boundary 9007199254740991 is accepted as valid offset", () => {
+  const result = parsePagination({ limit: null, offset: "9007199254740991" });
+  assert.deepEqual(result, {
+    ok: true,
+    pagination: { limit: null, offset: 9007199254740991 },
+  });
+});
+
+test("offsets outside safe integer range (9007199254740992 and 9007199254740993) are rejected", () => {
+  const result1 = parsePagination({ limit: null, offset: "9007199254740992" });
+  assert.deepEqual(result1, {
+    ok: false,
+    message: "offset must be a non-negative integer.",
+  });
+
+  const result2 = parsePagination({ limit: null, offset: "9007199254740993" });
+  assert.deepEqual(result2, {
+    ok: false,
+    message: "offset must be a non-negative integer.",
+  });
 });
 
 test("duplicate query parameters are captured as arrays and fail pagination parsing", () => {
@@ -80,7 +108,6 @@ test("duplicate query parameters are captured as arrays and fail pagination pars
   assert.equal(parsed.ok, false);
 });
 
-
 test("the documented maximum limit is accepted", () => {
   assert.deepEqual(parsePagination({ limit: String(MAX_PAGE_LIMIT), offset: null }), {
     ok: true,
@@ -89,20 +116,38 @@ test("the documented maximum limit is accepted", () => {
 });
 
 test("both list routes read limit and offset from the request URL and keep caching disabled", () => {
-  for (const path of ["anchors", "corridors"]) {
+  const handlerSource = readFileSync(
+    new URL("../../../lib/api/requestHandlers.ts", import.meta.url),
+    "utf8",
+  );
+
+  for (const [path, handler] of [
+    ["anchors", "handleAnchorsRequest"],
+    ["corridors", "handleCorridorsRequest"],
+  ] as const) {
     const source = readFileSync(
       new URL(`../../../app/api/${path}/route.ts`, import.meta.url),
       "utf8",
     );
     assert.match(
       source,
-      /readPaginationQuery\(new URL\(request\.url\)\.searchParams\)/,
-      `${path} route must pass the request query parameters`,
+      new RegExp(`return ${handler}\\(request\\)`),
+      `${path} route must delegate the complete request`,
     );
-    assert.match(source, /publicApiJsonResponse/);
-    assert.match(source, /getRateLimiter\(\)\.check\(request, Date\.now\(\)\)/);
     assert.doesNotMatch(source, /export async function (POST|PUT|PATCH|DELETE)/);
   }
+
+  assert.equal(
+    [...handlerSource.matchAll(/readPaginationQuery\(new URL\(request\.url\)\.searchParams\)/g)].length,
+    2,
+    "both handlers must parse pagination from the request URL",
+  );
+  assert.equal(
+    [...handlerSource.matchAll(/getRateLimiter\(\)\.check\(request, Date\.now\(\)\)/g)].length,
+    4,
+    "all shared public handlers must retain rate limiting",
+  );
+  assert.match(handlerSource, /publicApiJsonResponse/);
 });
 
 test("paginate slices deterministically without mutating the source", () => {

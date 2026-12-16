@@ -19,9 +19,11 @@ function collectTestFiles(targetPath: string): string[] {
     } else if (
       entry.isFile() &&
       (entry.name.endsWith(".test.ts") ||
+        entry.name.endsWith(".test.tsx") ||
         entry.name.endsWith(".test.js") ||
         entry.name.endsWith(".test.mjs") ||
         entry.name.endsWith(".spec.ts") ||
+        entry.name.endsWith(".spec.tsx") ||
         entry.name.endsWith(".spec.js"))
     ) {
       results.push(fullPath);
@@ -54,7 +56,7 @@ function main() {
 
   const result = spawnSync(
     process.execPath,
-    ["--import", "tsx", "--test", ...flags, ...testFiles],
+    ["--experimental-test-module-mocks", "--import", "tsx", "--test", ...flags, ...testFiles],
     {
       stdio: "inherit",
       env: { ...process.env, NODE_ENV: process.env.NODE_ENV ?? "test" },
