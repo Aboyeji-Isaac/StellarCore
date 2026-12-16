@@ -1,3 +1,4 @@
+import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import Link from "next/link";
 import { describeDuration, describeStaleFallback } from "@/lib/rates/rateHistoryEvidence";
 import {
@@ -24,7 +25,7 @@ const BAND_LABELS = { green: "Green", amber: "Amber", red: "Red" } as const;
 
 function formatTimestamp(value: string): string {
   const time = new Date(value).getTime();
-  return Number.isFinite(time) ? new Date(time).toLocaleString() : "Unknown time";
+  return Number.isFinite(time) ? formatEvidenceTimestamp(value) : "Unknown time";
 }
 
 function describeShare(value: DistributionShare, noun: string): string {

@@ -103,7 +103,8 @@ export function parseReputationList(
   if (!isRecord(body) || !Array.isArray(body.reputation)) return null;
   const entries: PublicReputation[] = [];
   for (const item of body.reputation) {
-    const entry = parseAnchorReputation(item);
+    // List items are bare reputation records, not wrapped like the detail body.
+    const entry = parseAnchorReputation({ reputation: item });
     if (entry) entries.push(entry);
   }
   const degraded = body.degraded;

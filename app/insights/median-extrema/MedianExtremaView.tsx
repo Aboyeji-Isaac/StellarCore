@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import { useEffect, useReducer, useRef } from "react";
 import {
   createRateHistoryLoader,
@@ -36,7 +37,7 @@ const NO_HISTORY_EVALUATED_AT = new Date(0).toISOString();
 
 function formatTimestamp(value: string): string {
   const time = new Date(value).getTime();
-  return Number.isFinite(time) ? new Date(time).toLocaleString() : "Unknown time";
+  return Number.isFinite(time) ? formatEvidenceTimestamp(value) : "Unknown time";
 }
 
 function describeSource(snapshot: PublishedMedianSnapshot, returned: number): string {

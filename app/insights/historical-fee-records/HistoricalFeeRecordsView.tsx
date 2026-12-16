@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import { useEffect, useReducer, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -37,7 +38,7 @@ const ALL_ANCHORS = "";
 
 function formatTimestamp(value: string): string {
   const time = new Date(value).getTime();
-  return Number.isFinite(time) ? new Date(time).toLocaleString() : "Unknown time";
+  return Number.isFinite(time) ? formatEvidenceTimestamp(value) : "Unknown time";
 }
 
 function RecordedTime({ value }: Readonly<{ value: RecordedTimestamp }>) {

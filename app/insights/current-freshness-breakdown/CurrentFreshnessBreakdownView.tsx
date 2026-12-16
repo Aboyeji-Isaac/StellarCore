@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import { useEffect, useReducer, useRef } from "react";
 import {
   createRatesLoader,
@@ -32,7 +33,7 @@ const NO_RATES_EVALUATED_AT = new Date(0).toISOString();
 
 function formatTimestamp(value: string): string {
   const time = new Date(value).getTime();
-  return Number.isFinite(time) ? new Date(time).toLocaleString() : "Unknown time";
+  return Number.isFinite(time) ? formatEvidenceTimestamp(value) : "Unknown time";
 }
 
 function describeGroupCount(group: FreshnessStateGroup): string {
@@ -306,7 +307,7 @@ export function CurrentFreshnessBreakdownView({
                           {observation.eligibleForMedian ? "Yes" : "No"}
                         </td>
                         <td className="px-3 py-2 font-mono text-xs text-[var(--muted)]">
-                          {new Date(observation.capturedAt).toLocaleString()}
+                          {formatEvidenceTimestamp(observation.capturedAt)}
                         </td>
                       </tr>
                     ))}

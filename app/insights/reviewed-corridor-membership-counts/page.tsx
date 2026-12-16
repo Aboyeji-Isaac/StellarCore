@@ -68,28 +68,16 @@ function PageShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Fetch all corridors, deduplicating by slug. Returns corridors array. */
-async function fetchAllCorridors(): Promise<readonly PublicCorridor[]> {
-  const result = await getCorridorsApiResult();
-
-  if (result.status !== 200) {
-    return [];
-  }
-
-  const corridors = result.body.corridors;
-
-  // Deduplicate by slug, keeping first occurrence
+/** Keep the first returned corridor for each slug. */
+function deduplicateBySlug(
+  corridors: readonly PublicCorridor[],
+): readonly PublicCorridor[] {
   const seen = new Set<string>();
-  const deduped: PublicCorridor[] = [];
-
-  for (const corridor of corridors) {
-    if (!seen.has(corridor.slug)) {
-      seen.add(corridor.slug);
-      deduped.push(corridor);
-    }
-  }
-
-  return deduped as readonly PublicCorridor[];
+  return corridors.filter(({ slug }) => {
+    if (seen.has(slug)) return false;
+    seen.add(slug);
+    return true;
+  });
 }
 
 interface GroupedCorridors {
@@ -147,24 +135,19 @@ interface AllCorridorsResult {
 }
 
 async function loadAll(): Promise<AllCorridorsResult> {
-  const corridors = await fetchAllCorridors();
+  const result = await getCorridorsApiResult();
 
-  if (corridors.length === 0) {
-    // Could be empty directory or API error - we'll treat as ok with empty data
-    // and let the UI handle the empty state
+  if (result.status !== 200) {
     return {
-      status: "ok",
+      status: "error",
       corridors: [],
-      group: {
-        zero: [],
-        one: [],
-        two: [],
-        many: [],
-      },
+      group: { zero: [], one: [], two: [], many: [] },
       rawAnchorCounts: [],
+      errorMessage: result.body.error.message,
     };
   }
 
+  const corridors = deduplicateBySlug(result.body.corridors);
   const group = groupByAnchorCount(corridors);
   const rawAnchorCounts = [...new Set(corridors.map((c) => c.anchorCount).filter(isValidAnchorCount))];
 
@@ -210,9 +193,6 @@ export default async function ReviewedCorridorMembershipCountsPage() {
           >
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">Empty directory</p>
             <p className="mt-2">No reviewed corridors were returned from the directory.</p>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              This may be due to pagination being incomplete or the directory being empty.
-            </p>
           </div>
         )}
 
@@ -467,21 +447,6 @@ export default async function ReviewedCorridorMembershipCountsPage() {
                 )}
               </div>
             </div>
-          </div>
-        )}
-
-        {/* No data state */}
-        {all.status !== "ok" && (
-          <div
-            role="alert"
-            className="mt-8 rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">No data</p>
-            <p className="mt-2">
-              No reviewed corridor membership count data is available. This may be due to
-              the directory being unavailable, pagination being incomplete, or an API call
-              having failed.
-            </p>
           </div>
         )}
       </section>

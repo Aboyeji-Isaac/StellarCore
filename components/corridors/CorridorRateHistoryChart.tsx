@@ -1,6 +1,7 @@
 
 "use client";
 
+import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { formatRateTick } from "@/lib/rates/formatting";
 import {
@@ -208,26 +209,26 @@ export function CorridorRateHistoryChart({
   const xTicks = [
     {
       time: minTime,
-      label: new Date(minTime).toLocaleDateString(undefined, {
+      label: new Date(minTime).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
+        timeZone: "UTC",
       }),
     },
     {
       time: minTime + timeSpan / 2,
-      label: new Date(minTime + timeSpan / 2).toLocaleDateString(
-        undefined,
-        {
-          month: "short",
-          day: "numeric",
-        },
-      ),
+      label: new Date(minTime + timeSpan / 2).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      }),
     },
     {
       time: maxTime,
-      label: new Date(maxTime).toLocaleDateString(undefined, {
+      label: new Date(maxTime).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
+        timeZone: "UTC",
       }),
     },
   ];
@@ -317,7 +318,7 @@ export function CorridorRateHistoryChart({
             <span data-testid="rate-history-displayed-window">
               Showing {displayedDays}-day window · evaluated{" "}
               <time dateTime={history.evaluatedAt}>
-                {new Date(history.evaluatedAt).toLocaleString()}
+                {formatEvidenceTimestamp(history.evaluatedAt)}
               </time>
             </span>
 
@@ -349,7 +350,7 @@ export function CorridorRateHistoryChart({
             <p className="mt-1 text-xs">
               Still showing the last successful {displayedDays}-day
               history, evaluated{" "}
-              {new Date(history.evaluatedAt).toLocaleString()} (
+              {formatEvidenceTimestamp(history.evaluatedAt)} (
               {describeDataAge(
                 history.evaluatedAt,
                 new Date(failure.failedAt),
@@ -556,9 +557,7 @@ export function CorridorRateHistoryChart({
                         }
                         onBlur={() => setHoveredPointIndex(null)}
                         tabIndex={0}
-                        aria-label={`Snapshot on ${new Date(
-                          point.time,
-                        ).toLocaleString()}: median rate ${
+                        aria-label={`Snapshot on ${formatEvidenceTimestamp(point.point.timestamp)}: median rate ${
                           point.point.medianRate
                         }`}
                       />
@@ -597,7 +596,7 @@ export function CorridorRateHistoryChart({
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ghost)] pb-2 text-xs">
                     <span className="font-medium text-[var(--white)]">
-                      {new Date(activePoint.timestamp).toLocaleString()}
+                      {formatEvidenceTimestamp(activePoint.timestamp)}
                     </span>
 
                     <span
@@ -681,7 +680,7 @@ export function CorridorRateHistoryChart({
 
 function formatTimestamp(value: string): string {
   const time = new Date(value).getTime();
-  return Number.isFinite(time) ? new Date(time).toLocaleString() : "Unknown time";
+  return Number.isFinite(time) ? formatEvidenceTimestamp(value) : "Unknown time";
 }
 
 /**

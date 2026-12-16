@@ -13,6 +13,7 @@ import {
   computeP95MinusP50Label,
   formatMs,
   formatSpread,
+  parseReputationList,
 } from "@/app/insights/settlement-percentile-inspector/InspectorClient";
 
 exposeReactForClassicJsx();
@@ -84,4 +85,43 @@ test("formatSpread zero values", () => {
 test("formatSpread null values", () => {
   const spread = formatSpread(null, null);
   assert.equal(spread, "—");
+});
+
+test("parses every entry of the public reputation list format", () => {
+  const body: PublicReputationListResponse = {
+    reputation: [
+      {
+        anchor: { slug: "zeam", name: "Zeam" },
+        state: "insufficient_evidence",
+        score: null,
+        scoreBand: null,
+        evidence: { outcomeCount: 0 },
+        metrics: {
+          fillRate7d: null,
+          fillRate30d: null,
+          fillRate90d: null,
+          settleP50Ms: 1200,
+          settleP95Ms: 4500,
+          slippageP50: null,
+          slippageP95: null,
+        },
+        computedAt: "2026-12-01T00:00:00.000Z",
+      },
+      {
+        anchor: { slug: "cowrie", name: "Cowrie" },
+        state: "not_evaluated",
+        score: null,
+        scoreBand: null,
+        evidence: null,
+        metrics: null,
+        computedAt: null,
+      },
+    ],
+    count: 2,
+  };
+
+  const parsed = parseReputationList(body);
+  assert.deepEqual(parsed?.entries.map(({ anchor }) => anchor.slug), ["zeam", "cowrie"]);
+  assert.equal(parsed?.entries[0]?.metrics?.settleP95Ms, 4500);
+  assert.equal(parsed?.entries[1]?.metrics, null);
 });
