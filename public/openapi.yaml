@@ -1,0 +1,962 @@
+openapi: 3.1.0
+info:
+  title: StellarCore Public API
+  version: 1.0.0
+  description: |
+    Read-only public API for StellarCore anchor, corridor, rate, and reputation evidence.
+    
+    **Important**: All rate observations are **indicative** only. They are not executable quotes,
+    do not guarantee an execution price, and do not represent executed transactions. This API
+    provides visibility into persisted evidence; it does not execute trades or transfers.
+  contact:
+    name: StellarCore
+    url: https://github.com/Aboyeji-Isaac/StellarCore
+  license:
+    name: MIT
+    url: https://github.com/Aboyeji-Isaac/StellarCore/blob/main/LICENSE
+
+servers:
+  - url: https://stellarcore.vercel.app
+    description: Production
+  - url: http://localhost:3000
+    description: Local development
+
+tags:
+  - name: Anchors
+    description: Persisted Stellar anchor directory
+  - name: Corridors
+    description: Persisted currency corridors
+  - name: Rates
+    description: Indicative rate observations (not executable quotes)
+  - name: Reputation
+    description: Evidence-based reputation scores
+
+paths:
+  /api/anchors:
+    get:
+      summary: List all anchors
+      description: Returns all persisted anchors ordered by slug ascending
+      operationId: listAnchors
+      tags:
+        - Anchors
+      responses:
+        '200':
+          description: List of anchors
+          headers:
+            Cache-Control:
+              description: Caching policy
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnchorsResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/anchors/{slug}:
+    get:
+      summary: Get anchor details
+      description: Returns detailed information about a single anchor including associated corridors
+      operationId: getAnchor
+      tags:
+        - Anchors
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Anchor slug (lowercase alphanumeric with hyphens)
+          schema:
+            type: string
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+            maxLength: 100
+            example: zeam
+      responses:
+        '200':
+          description: Anchor detail
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnchorDetailResponse'
+        '400':
+          description: Invalid anchor slug
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Anchor not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/corridors:
+    get:
+      summary: List all corridors
+      description: Returns all persisted corridors ordered by slug ascending
+      operationId: listCorridors
+      tags:
+        - Corridors
+      responses:
+        '200':
+          description: List of corridors
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorridorsResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/corridors/{slug}:
+    get:
+      summary: Get corridor details
+      description: Returns detailed information about a single corridor including associated anchors
+      operationId: getCorridor
+      tags:
+        - Corridors
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Corridor slug
+          schema:
+            type: string
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+            maxLength: 100
+            example: usdc-us-brl-br
+      responses:
+        '200':
+          description: Corridor detail
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorridorDetailResponse'
+        '400':
+          description: Invalid corridor slug
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Corridor not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/rates:
+    get:
+      summary: Get latest corridor rates
+      description: |
+        Returns the latest indicative rate observations per anchor for the specified corridor.
+        **Important**: These are indicative observations only, not executable quotes.
+      operationId: getRates
+      tags:
+        - Rates
+      parameters:
+        - name: corridor
+          in: query
+          required: true
+          description: Corridor slug
+          schema:
+            type: string
+            example: usdc-us-brl-br
+      responses:
+        '200':
+          description: Rate observations and median
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatesResponse'
+        '400':
+          description: Missing or invalid corridor parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Corridor not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/rates/history:
+    get:
+      summary: Get rate history
+      description: |
+        Returns historical rate observations for a corridor over the specified time period.
+        **Important**: These are indicative observations only, not executable quotes.
+      operationId: getRateHistory
+      tags:
+        - Rates
+      parameters:
+        - name: corridor
+          in: query
+          required: true
+          description: Corridor slug
+          schema:
+            type: string
+            example: usdc-us-brl-br
+        - name: days
+          in: query
+          required: false
+          description: Number of days of history (1-365, default 7)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+            default: 7
+      responses:
+        '200':
+          description: Historical rate observations
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateHistoryResponse'
+        '400':
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Corridor not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/reputation:
+    get:
+      summary: List all reputation scores
+      description: Returns reputation scores for all evaluated anchors
+      operationId: listReputation
+      tags:
+        - Reputation
+      responses:
+        '200':
+          description: List of reputation scores
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReputationListResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/reputation/{slug}:
+    get:
+      summary: Get anchor reputation
+      description: Returns detailed reputation score and evidence for a single anchor
+      operationId: getReputation
+      tags:
+        - Reputation
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Anchor slug
+          schema:
+            type: string
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+            maxLength: 100
+            example: zeam
+      responses:
+        '200':
+          description: Anchor reputation detail
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReputationDetailResponse'
+        '400':
+          description: Invalid anchor slug
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Anchor not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    AnchorStatus:
+      type: string
+      enum:
+        - LIVE
+        - DEGRADED
+        - DOWN
+        - UNKNOWN
+      description: Last persisted synchronization status
+
+    AnchorSummary:
+      type: object
+      required:
+        - slug
+        - name
+        - homeDomain
+        - status
+        - seps
+        - isTransferCapable
+        - corridorCount
+        - lastSyncedAt
+      properties:
+        slug:
+          type: string
+          example: zeam
+        name:
+          type: string
+          example: Zeam
+        homeDomain:
+          type: string
+          example: zeam.money
+        status:
+          $ref: '#/components/schemas/AnchorStatus'
+        seps:
+          type: array
+          items:
+            type: integer
+          description: Sorted array of advertised SEP numbers
+          example: [1, 24, 38]
+        isTransferCapable:
+          type: boolean
+          description: Derived from SEP-6, SEP-24, or SEP-31 presence
+          example: true
+        corridorCount:
+          type: integer
+          description: Number of associated corridors
+          example: 1
+        lastSyncedAt:
+          type: string
+          format: date-time
+          description: Last recorded synchronization timestamp (UTC ISO 8601)
+          example: "2026-01-15T14:35:22.000Z"
+
+    AnchorCorridor:
+      type: object
+      required:
+        - slug
+        - sourceAsset
+        - sourceCountry
+        - destinationAsset
+        - destinationCountry
+      properties:
+        slug:
+          type: string
+          example: usdc-us-brl-br
+        sourceAsset:
+          type: string
+          example: USDC
+        sourceCountry:
+          type: string
+          example: US
+        destinationAsset:
+          type: string
+          example: BRL
+        destinationCountry:
+          type: string
+          example: BR
+
+    AnchorDetail:
+      type: object
+      required:
+        - slug
+        - name
+        - homeDomain
+        - status
+        - seps
+        - isTransferCapable
+        - lastSyncedAt
+        - corridors
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        homeDomain:
+          type: string
+        status:
+          $ref: '#/components/schemas/AnchorStatus'
+        seps:
+          type: array
+          items:
+            type: integer
+        isTransferCapable:
+          type: boolean
+        lastSyncedAt:
+          type: string
+          format: date-time
+        corridors:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnchorCorridor'
+
+    AnchorsResponse:
+      type: object
+      required:
+        - anchors
+        - count
+      properties:
+        anchors:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnchorSummary'
+        count:
+          type: integer
+          example: 1
+
+    AnchorDetailResponse:
+      type: object
+      required:
+        - anchor
+      properties:
+        anchor:
+          $ref: '#/components/schemas/AnchorDetail'
+
+    CorridorSummary:
+      type: object
+      required:
+        - slug
+        - sourceAsset
+        - sourceCountry
+        - destinationAsset
+        - destinationCountry
+        - anchorCount
+      properties:
+        slug:
+          type: string
+          example: usdc-us-brl-br
+        sourceAsset:
+          type: string
+          example: USDC
+        sourceCountry:
+          type: string
+          example: US
+        destinationAsset:
+          type: string
+          example: BRL
+        destinationCountry:
+          type: string
+          example: BR
+        anchorCount:
+          type: integer
+          example: 1
+
+    CorridorAnchor:
+      type: object
+      required:
+        - slug
+        - name
+        - homeDomain
+        - status
+        - seps
+        - isTransferCapable
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        homeDomain:
+          type: string
+        status:
+          $ref: '#/components/schemas/AnchorStatus'
+        seps:
+          type: array
+          items:
+            type: integer
+        isTransferCapable:
+          type: boolean
+
+    CorridorDetail:
+      type: object
+      required:
+        - slug
+        - sourceAsset
+        - sourceCountry
+        - destinationAsset
+        - destinationCountry
+        - anchorCount
+        - anchors
+      properties:
+        slug:
+          type: string
+        sourceAsset:
+          type: string
+        sourceCountry:
+          type: string
+        destinationAsset:
+          type: string
+        destinationCountry:
+          type: string
+        anchorCount:
+          type: integer
+        anchors:
+          type: array
+          items:
+            $ref: '#/components/schemas/CorridorAnchor'
+
+    CorridorsResponse:
+      type: object
+      required:
+        - corridors
+        - count
+      properties:
+        corridors:
+          type: array
+          items:
+            $ref: '#/components/schemas/CorridorSummary'
+        count:
+          type: integer
+
+    CorridorDetailResponse:
+      type: object
+      required:
+        - corridor
+      properties:
+        corridor:
+          $ref: '#/components/schemas/CorridorDetail'
+
+    RateFreshness:
+      type: object
+      required:
+        - state
+        - ageMs
+      properties:
+        state:
+          type: string
+          enum:
+            - fresh
+            - stale
+            - future
+            - invalid
+        ageMs:
+          type: integer
+          nullable: true
+          description: Age in milliseconds, null for invalid
+
+    RateObservation:
+      type: object
+      required:
+        - anchor
+        - rate
+        - sourceAmount
+        - destinationAmount
+        - fee
+        - capturedAt
+        - freshness
+        - eligibleForMedian
+      properties:
+        anchor:
+          type: object
+          required:
+            - slug
+            - name
+          properties:
+            slug:
+              type: string
+            name:
+              type: string
+        rate:
+          type: string
+          description: Decimal string with up to 18 decimal places
+          example: "0.100000000000000001"
+        sourceAmount:
+          type: string
+          example: "100"
+        destinationAmount:
+          type: string
+          example: "1000"
+        fee:
+          type: string
+          example: "1"
+        capturedAt:
+          type: string
+          format: date-time
+        freshness:
+          $ref: '#/components/schemas/RateFreshness'
+        eligibleForMedian:
+          type: boolean
+
+    RatesResponse:
+      type: object
+      required:
+        - corridor
+        - evaluatedAt
+        - state
+        - medianRate
+        - sourceCount
+        - freshSourceCount
+        - reviewedCandidateConfiguration
+        - medianRequirement
+        - observations
+      properties:
+        corridor:
+          $ref: '#/components/schemas/AnchorCorridor'
+        evaluatedAt:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum:
+            - healthy
+            - insufficient_fresh_sources
+            - empty
+        medianRate:
+          type: string
+          nullable: true
+          description: Null when state is not healthy
+        sourceCount:
+          type: integer
+        freshSourceCount:
+          type: integer
+        reviewedCandidateConfiguration:
+          type: object
+          required:
+            - candidateCount
+            - uniqueAnchorCount
+          properties:
+            candidateCount:
+              type: integer
+            uniqueAnchorCount:
+              type: integer
+        medianRequirement:
+          type: object
+          required:
+            - minimumFreshIndependentSources
+          properties:
+            minimumFreshIndependentSources:
+              type: integer
+        observations:
+          type: array
+          items:
+            $ref: '#/components/schemas/RateObservation'
+
+    RateHistoryObservation:
+      type: object
+      required:
+        - anchor
+        - rate
+        - sourceAmount
+        - destinationAmount
+        - fee
+        - capturedAt
+      properties:
+        anchor:
+          type: object
+          required:
+            - slug
+            - name
+          properties:
+            slug:
+              type: string
+            name:
+              type: string
+        rate:
+          type: string
+        sourceAmount:
+          type: string
+        destinationAmount:
+          type: string
+        fee:
+          type: string
+        capturedAt:
+          type: string
+          format: date-time
+
+    RateHistoryResponse:
+      type: object
+      required:
+        - corridor
+        - days
+        - observations
+        - count
+      properties:
+        corridor:
+          $ref: '#/components/schemas/AnchorCorridor'
+        days:
+          type: integer
+        observations:
+          type: array
+          items:
+            $ref: '#/components/schemas/RateHistoryObservation'
+        count:
+          type: integer
+
+    ReputationState:
+      type: string
+      enum:
+        - established
+        - insufficient_evidence
+        - not_evaluated
+      description: |
+        - established: Score is published
+        - insufficient_evidence: Evidence exists but is too sparse
+        - not_evaluated: No evaluation has occurred yet
+
+    ReputationScoreBand:
+      type: string
+      enum:
+        - green
+        - amber
+        - red
+      description: |
+        - green: 95-100
+        - amber: 80-94
+        - red: 0-79
+
+    ReputationSummary:
+      type: object
+      required:
+        - anchor
+        - state
+        - score
+        - scoreBand
+        - computedAt
+      properties:
+        anchor:
+          type: object
+          required:
+            - slug
+            - name
+          properties:
+            slug:
+              type: string
+            name:
+              type: string
+        state:
+          $ref: '#/components/schemas/ReputationState'
+        score:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 100
+          description: Null when state is not established
+        scoreBand:
+          allOf:
+            - $ref: '#/components/schemas/ReputationScoreBand'
+          nullable: true
+          description: Null when state is not established
+        computedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    ReputationEvidence:
+      type: object
+      required:
+        - outcomeCount
+      properties:
+        outcomeCount:
+          type: integer
+          description: Number of transfer outcomes in evaluation window
+
+    ReputationMetrics:
+      type: object
+      required:
+        - fillRate7d
+        - fillRate30d
+        - fillRate90d
+        - settleP50Ms
+        - settleP95Ms
+        - slippageP50
+        - slippageP95
+      properties:
+        fillRate7d:
+          type: number
+          nullable: true
+        fillRate30d:
+          type: number
+          nullable: true
+        fillRate90d:
+          type: number
+          nullable: true
+        settleP50Ms:
+          type: integer
+          nullable: true
+        settleP95Ms:
+          type: integer
+          nullable: true
+        slippageP50:
+          type: number
+          nullable: true
+        slippageP95:
+          type: number
+          nullable: true
+
+    ReputationDetail:
+      type: object
+      required:
+        - anchor
+        - state
+        - score
+        - scoreBand
+        - evidence
+        - metrics
+        - computedAt
+      properties:
+        anchor:
+          type: object
+          required:
+            - slug
+            - name
+          properties:
+            slug:
+              type: string
+            name:
+              type: string
+        state:
+          $ref: '#/components/schemas/ReputationState'
+        score:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 100
+        scoreBand:
+          allOf:
+            - $ref: '#/components/schemas/ReputationScoreBand'
+          nullable: true
+        evidence:
+          allOf:
+            - $ref: '#/components/schemas/ReputationEvidence'
+          nullable: true
+        metrics:
+          allOf:
+            - $ref: '#/components/schemas/ReputationMetrics'
+          nullable: true
+        computedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    ReputationListResponse:
+      type: object
+      required:
+        - reputations
+        - count
+      properties:
+        reputations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReputationSummary'
+        count:
+          type: integer
+
+    ReputationDetailResponse:
+      type: object
+      required:
+        - reputation
+      properties:
+        reputation:
+          $ref: '#/components/schemas/ReputationDetail'
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              enum:
+                - invalid_anchor_slug
+                - anchor_not_found
+                - invalid_corridor_slug
+                - corridor_not_found
+                - missing_corridor
+                - invalid_corridor
+                - invalid_days
+                - invalid_pagination
+                - internal_error
+                - rate_limited
+                - upstream_unavailable
+              description: Stable error code
+            message:
+              type: string
+              description: Human-readable error message

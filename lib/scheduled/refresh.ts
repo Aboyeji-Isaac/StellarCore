@@ -47,7 +47,10 @@ export async function runScheduledRefresh(
     rates = preparationFailure();
   }
 
-  const reputation = await dependencies.evaluateReputation({ evaluatedAt: startedAt });
+  // Obtain evaluation timestamp after rate capture completes so newly captured
+  // observations (timestamped during capture) are not rejected as future.
+  const evaluatedAt = dependencies.now();
+  const reputation = await dependencies.evaluateReputation({ evaluatedAt });
   const completedAt = dependencies.now();
 
   return Object.freeze({

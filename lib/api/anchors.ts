@@ -107,6 +107,7 @@ export function serializeAnchors(
         seps,
         isTransferCapable: transferCapable(seps),
         corridorCount: record.corridorCount,
+        lastSyncedAt: record.lastSyncedAt.toISOString(),
       }) satisfies PublicAnchorSummary;
     }));
 
@@ -134,12 +135,31 @@ export function serializeAnchorDetail(
     status: record.status,
     seps,
     isTransferCapable: transferCapable(seps),
+    lastSyncedAt: record.lastSyncedAt.toISOString(),
     corridors,
   });
 }
 
 function sortedSeps(seps: readonly number[]): readonly number[] {
   return Object.freeze([...seps].sort((left, right) => left - right));
+}
+
+function formatLastSyncedAt(isoString: string): string {
+  try {
+    const date = new Date(isoString);
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZone: "UTC",
+      timeZoneName: "short",
+    }).format(date);
+  } catch {
+    return isoString;
+  }
 }
 
 function reportError(

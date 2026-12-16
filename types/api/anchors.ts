@@ -8,6 +8,7 @@ export type PublicAnchorSummary = Readonly<{
   seps: readonly number[];
   isTransferCapable: boolean;
   corridorCount: number;
+  lastSyncedAt: string;
 }>;
 
 export type PublicAnchorCorridor = Readonly<{
@@ -25,6 +26,7 @@ export type PublicAnchorDetail = Readonly<{
   status: PublicAnchorStatus;
   seps: readonly number[];
   isTransferCapable: boolean;
+  lastSyncedAt: string;
   corridors: readonly PublicAnchorCorridor[];
 }>;
 

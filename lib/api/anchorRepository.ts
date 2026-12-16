@@ -7,6 +7,7 @@ export type AnchorDirectoryRecord = Readonly<{
   status: PublicAnchorStatus;
   seps: readonly number[];
   corridorCount: number;
+  lastSyncedAt: Date;
 }>;
 
 export type AnchorDetailRecord = Readonly<{
@@ -15,6 +16,7 @@ export type AnchorDetailRecord = Readonly<{
   homeDomain: string;
   status: PublicAnchorStatus;
   seps: readonly number[];
+  lastSyncedAt: Date;
   corridors: readonly Readonly<{
     slug: string;
     assetCodeFrom: string;
@@ -40,6 +42,7 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
         homeDomain: true,
         status: true,
         seps: true,
+        updatedAt: true,
         _count: { select: { corridors: true } },
       },
     });
@@ -51,6 +54,7 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
       status: anchor.status,
       seps: Object.freeze([...anchor.seps]),
       corridorCount: anchor._count.corridors,
+      lastSyncedAt: anchor.updatedAt,
     })));
   },
 
@@ -64,6 +68,7 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
         homeDomain: true,
         status: true,
         seps: true,
+        updatedAt: true,
         corridors: {
           orderBy: { corridor: { slug: "asc" } },
           select: {
@@ -89,6 +94,7 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
       homeDomain: anchor.homeDomain,
       status: anchor.status,
       seps: Object.freeze([...anchor.seps]),
+      lastSyncedAt: anchor.updatedAt,
       corridors: Object.freeze(anchor.corridors.map(({ corridor }) =>
         Object.freeze({ ...corridor }))),
     });
