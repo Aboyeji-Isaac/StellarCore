@@ -13,7 +13,7 @@ import type {
 } from "@/types/api/reputation";
 import { Badge } from "@/components/dashboard/Badge";
 import { ReputationMetricsList } from "@/components/reputation/ReputationMetricsList";
-import { EvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
+import { EvidenceTimestamp, formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import {
   SectionEmpty,
   SectionError,
@@ -201,7 +201,7 @@ function ReputationCards({
               </p>
             ) : (
               <p className="mt-3 text-[10px] uppercase tracking-wide text-[var(--muted)]">
-                Computed {new Date(entry.computedAt).toLocaleString()}
+                Computed {formatEvidenceTimestamp(entry.computedAt)}
               </p>
             )
           ) : null}

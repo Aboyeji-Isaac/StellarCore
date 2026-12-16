@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import { useEffect, useReducer, useRef } from "react";
 import Link from "next/link";
 import {
@@ -226,7 +227,7 @@ export function RateHistoryTableView({
           className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
         >
           <p className="font-medium">
-            Displaying verified stale history snapshot from {new Date(history.evaluatedAt).toLocaleString()} due to temporary database unavailability.
+            Displaying verified stale history snapshot from {formatEvidenceTimestamp(history.evaluatedAt)} due to temporary database unavailability.
           </p>
         </div>
       ) : null}
@@ -290,7 +291,7 @@ export function RateHistoryTableView({
                   <tbody>
                     {history.points.flatMap((point, pointIndex) => {
                       const obsCount = point.observations.length;
-                      const formattedTime = new Date(point.timestamp).toLocaleString();
+                      const formattedTime = formatEvidenceTimestamp(point.timestamp);
                       const medianDisplay = point.medianRate !== null ? point.medianRate : "Unavailable";
                       const stateDisplay = point.state === "healthy" ? "Healthy" : "Insufficient fresh sources";
 
@@ -352,7 +353,7 @@ export function RateHistoryTableView({
                             {obs.fee || "—"}
                           </td>
                           <td className="px-3 py-3 font-mono text-xs text-[var(--muted)]">
-                            {new Date(obs.capturedAt).toLocaleString()}
+                            {formatEvidenceTimestamp(obs.capturedAt)}
                           </td>
                         </tr>
                       ));

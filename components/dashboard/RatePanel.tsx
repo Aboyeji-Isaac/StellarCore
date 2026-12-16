@@ -10,7 +10,7 @@ import {
   SectionEmpty,
   SectionError,
 } from "@/components/dashboard/SectionStates";
-import { EvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
+import { EvidenceTimestamp, formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import {
   StaleEvidenceNotice,
   readDegradedMetadata,
@@ -162,9 +162,7 @@ export function RatePanelView({
             data-testid="rate-evidence-freshness"
           >
             {latestCapturedAt
-              ? `Latest observation captured ${new Date(
-                  latestCapturedAt,
-                ).toLocaleString()}`
+              ? `Latest observation captured ${formatEvidenceTimestamp(latestCapturedAt)}`
               : "Freshness unavailable — no valid observation time"}
           </p>
         </div>

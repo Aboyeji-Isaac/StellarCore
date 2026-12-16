@@ -41,6 +41,10 @@ with your pull request.
 
 ### Fixed
 
+- Made the reputation metric availability page load the public reputation list and report stale, empty and failed reads separately (#768).
+- Showed anchors in the settlement percentile inspector, which previously always reported no data.
+- Reported a failed corridor read on the membership-count page as unavailable instead of an empty directory.
+- Displayed evidence times in UTC across all pages, which also removed a browser rendering error outside the UTC time zone.
 - Prevented stale pooled PostgreSQL connections from being reused indefinitely after transient primary termination or endpoint rotation (#209).
 
 ## [Prior work] — 2026-09-25

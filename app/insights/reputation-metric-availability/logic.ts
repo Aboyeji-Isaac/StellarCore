@@ -1,101 +1,79 @@
+import type {
+  PublicReputation,
+  PublicReputationMetrics,
+  PublicReputationState,
+} from "@/types/api/reputation";
+
 export const REPUTATION_METRIC_KEYS = [
-  'fillRate7d',
-  'fillRate30d',
-  'fillRate90d',
-  'settlementP50',
-  'settlementP95',
-  'slippageP50',
-  'slippageP95',
-] as const;
+  "fillRate7d",
+  "fillRate30d",
+  "fillRate90d",
+  "settleP50Ms",
+  "settleP95Ms",
+  "slippageP50",
+  "slippageP95",
+] as const satisfies readonly (keyof PublicReputationMetrics)[];
 
 export type ReputationMetricKey = (typeof REPUTATION_METRIC_KEYS)[number];
-export type FieldPresence = 'PRESENT' | 'NULL' | 'METRICS_OBJECT_UNAVAILABLE';
+export type FieldPresence = "PRESENT" | "NULL" | "METRICS_OBJECT_UNAVAILABLE";
 
-export interface ReputationMetricsShape {
-  fillRate7d?: number | null;
-  fillRate30d?: number | null;
-  fillRate90d?: number | null;
-  settlementP50?: number | null;
-  settlementP95?: number | null;
-  slippageP50?: number | null;
-  slippageP95?: number | null;
-}
+export type MetricField = Readonly<{
+  presence: FieldPresence;
+  rawValue: number | null;
+}>;
 
-export interface ReputationEntryInput {
+export type AnchorMetricAvailabilityRow = Readonly<{
   anchorSlug: string;
   anchorName: string;
-  evidenceState: string; // e.g., 'PUBLISHED' | 'UNPUBLISHED' | 'ESTABLISHED'
+  state: PublicReputationState;
   computedAt: string | null;
-  metrics: ReputationMetricsShape | null | undefined;
-}
+  fields: Readonly<Record<ReputationMetricKey, MetricField>>;
+}>;
 
-export interface AnchorMetricAvailabilityRow {
-  anchorSlug: string;
-  anchorName: string;
-  evidenceState: string;
-  computedAt: string | null;
-  metricsObjectAvailable: boolean;
-  fields: Record<ReputationMetricKey, { presence: FieldPresence; rawValue: number | null }>;
-  availableCount: number;
-}
-
-export interface ReputationAvailabilityAudit {
-  rows: AnchorMetricAvailabilityRow[];
-  aggregateCounts: Record<ReputationMetricKey, number>;
+export type ReputationAvailabilityAudit = Readonly<{
+  rows: readonly AnchorMetricAvailabilityRow[];
+  aggregateCounts: Readonly<Record<ReputationMetricKey, number>>;
   totalAnchors: number;
-  evaluatedAt: string;
-}
+}>;
 
-/**
- * Availability means a non-null finite numeric field only.
- * Zero (0) explicitly counts as PRESENT; missing/null is NEVER coerced to 0.
- */
+/** Zero is present. A missing or null value is never treated as zero. */
 export function isNumericMetricPresent(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
+  return typeof value === "number" && Number.isFinite(value);
 }
 
+function readField(
+  metrics: PublicReputationMetrics | null,
+  key: ReputationMetricKey,
+): MetricField {
+  if (!metrics) {
+    return { presence: "METRICS_OBJECT_UNAVAILABLE", rawValue: null };
+  }
+  const value: unknown = metrics[key];
+  return isNumericMetricPresent(value)
+    ? { presence: "PRESENT", rawValue: value }
+    : { presence: "NULL", rawValue: null };
+}
+
+/** Reports which published metric fields hold a value. It never scores anchors. */
 export function auditReputationMetricAvailability(
-  entries: readonly ReputationEntryInput[],
-  evaluatedAt: string = new Date().toISOString(),
+  entries: readonly PublicReputation[],
 ): ReputationAvailabilityAudit {
+  const rows = entries.map((entry): AnchorMetricAvailabilityRow => ({
+    anchorSlug: entry.anchor.slug,
+    anchorName: entry.anchor.name,
+    state: entry.state,
+    computedAt: entry.computedAt,
+    fields: Object.fromEntries(
+      REPUTATION_METRIC_KEYS.map((key) => [key, readField(entry.metrics, key)]),
+    ) as Record<ReputationMetricKey, MetricField>,
+  }));
+
   const aggregateCounts = Object.fromEntries(
-    REPUTATION_METRIC_KEYS.map((key) => [key, 0]),
+    REPUTATION_METRIC_KEYS.map((key) => [
+      key,
+      rows.filter(({ fields }) => fields[key].presence === "PRESENT").length,
+    ]),
   ) as Record<ReputationMetricKey, number>;
 
-  const rows: AnchorMetricAvailabilityRow[] = entries.map((entry) => {
-    const metricsObjectAvailable = entry.metrics !== null && entry.metrics !== undefined;
-    let availableCount = 0;
-
-    const fields = Object.fromEntries(
-      REPUTATION_METRIC_KEYS.map((key) => {
-        if (!metricsObjectAvailable) {
-          return [key, { presence: 'METRICS_OBJECT_UNAVAILABLE' as const, rawValue: null }];
-        }
-        const val = entry.metrics?.[key];
-        if (isNumericMetricPresent(val)) {
-          aggregateCounts[key] += 1;
-          availableCount += 1;
-          return [key, { presence: 'PRESENT' as const, rawValue: val }];
-        }
-        return [key, { presence: 'NULL' as const, rawValue: null }];
-      }),
-    ) as AnchorMetricAvailabilityRow['fields'];
-
-    return {
-      anchorSlug: entry.anchorSlug,
-      anchorName: entry.anchorName,
-      evidenceState: entry.evidenceState,
-      computedAt: entry.computedAt ?? null,
-      metricsObjectAvailable,
-      fields,
-      availableCount,
-    };
-  });
-
-  return {
-    rows,
-    aggregateCounts,
-    totalAnchors: rows.length,
-    evaluatedAt,
-  };
+  return { rows, aggregateCounts, totalAnchors: rows.length };
 }

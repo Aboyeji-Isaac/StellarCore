@@ -1,3 +1,4 @@
+import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -233,7 +234,7 @@ function ReputationEvidence({ reputation }: { reputation: PublicReputation }) {
 
       {reputation.computedAt ? (
         <p className="mt-3 text-[10px] uppercase tracking-wide text-[var(--muted)]">
-          Computed {new Date(reputation.computedAt).toLocaleString()}
+          Computed {formatEvidenceTimestamp(reputation.computedAt)}
         </p>
       ) : null}
     </div>
