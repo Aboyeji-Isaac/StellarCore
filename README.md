@@ -435,6 +435,9 @@ npm run audit:compatibility
 # Read-only persisted evidence integrity audit
 npm run audit:integrity
 
+# Check that a pg_dump backup can be restored (local PostgreSQL server only)
+BACKUP_CHECK_SERVER_URL=postgresql://... npm run backup:check -- <file>
+
 # Inventory reviewed Prisma raw-SQL boundaries
 npm run audit:sql
 
