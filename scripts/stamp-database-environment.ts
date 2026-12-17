@@ -3,6 +3,7 @@ import "dotenv/config";
 import { pathToFileURL } from "node:url";
 
 import { DATABASE_ENVIRONMENT_IDS } from "@/lib/config/environmentGuard";
+import { RuntimeConfigValidationError } from "@/lib/config/runtimeConfig";
 
 /**
  * Stamps the target database with its explicit environment identity (#143).
@@ -14,7 +15,8 @@ import { DATABASE_ENVIRONMENT_IDS } from "@/lib/config/environmentGuard";
  *
  * Usage: STELLARCORE_STAMP_ENVIRONMENT=production npm run stamp:environment
  * (DATABASE_URL must point at the database being stamped; the URL is never
- * printed.)
+ * printed. The shared database client also needs a valid runtime configuration
+ * for that environment, including STELLARCORE_ENVIRONMENT.)
  */
 async function main(): Promise<void> {
   const requested = process.env.STELLARCORE_STAMP_ENVIRONMENT?.trim().toLowerCase();
@@ -78,8 +80,18 @@ async function main(): Promise<void> {
 const entrypoint = process.argv[1];
 if (entrypoint && import.meta.url === pathToFileURL(entrypoint).href) {
   void main()
-    .catch(() => {
-      console.error(JSON.stringify({ ok: false, code: "STAMP_FAILURE" }));
+    .catch((error: unknown) => {
+      // Configuration errors name only a code and a variable, never a value.
+      console.error(JSON.stringify(
+        error instanceof RuntimeConfigValidationError
+          ? {
+              ok: false,
+              code: "STAMP_CONFIGURATION_INVALID",
+              reason: error.code,
+              variable: error.variable ?? null,
+            }
+          : { ok: false, code: "STAMP_FAILURE" },
+      ));
       process.exitCode = 1;
     });
 }
