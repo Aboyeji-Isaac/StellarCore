@@ -83,6 +83,16 @@ export default async function AnchorPage({ params }: Props) {
               Status describes the last persisted synchronization result. Advertised interfaces reflect the last
               successful SEP-1 synchronization, not current operation or availability.
             </p>
+            <div className="mt-4 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5">
+              <dl className="text-sm">
+                <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">
+                  Last recorded sync
+                </dt>
+                <dd className="mt-2 text-[var(--white)]">
+                  {formatLastSyncedAt(anchor.lastSyncedAt)}
+                </dd>
+              </dl>
+            </div>
           </section>
 
           <section aria-labelledby="seps-heading" className="mt-10">
@@ -277,6 +287,32 @@ function bandTone(band: PublicReputationScoreBand) {
       return "warning" as const;
     case "red":
       return "negative" as const;
+  }
+}
+
+function formatMetric(value: number | null): string {
+  return value === null ? "—" : String(value);
+}
+
+function formatMs(value: number | null): string {
+  return value === null ? "—" : `${value} ms`;
+}
+
+function formatLastSyncedAt(isoString: string): string {
+  try {
+    const date = new Date(isoString);
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZone: "UTC",
+      timeZoneName: "short",
+    }).format(date);
+  } catch {
+    return isoString;
   }
 }
 

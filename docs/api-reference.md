@@ -1,5 +1,10 @@
 # Public API Reference
 
+**Machine-readable OpenAPI specification:** [Download openapi.yaml](/openapi.yaml)
+
+The OpenAPI 3.1 specification can be imported into Swagger UI, Postman, Insomnia,
+and other OpenAPI-compatible tools for interactive exploration and client generation.
+
 This document describes the **current public HTTP API** of StellarCore as
 implemented under `app/api/`. It was produced by reading the route handlers,
 the API service layer in `lib/api/`, and the serializers' unit tests — **not**

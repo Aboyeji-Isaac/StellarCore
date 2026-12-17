@@ -20,6 +20,24 @@ function statusPresentation(status: PublicAnchorStatus) {
   }
 }
 
+function formatLastSyncedAt(isoString: string): string {
+  try {
+    const date = new Date(isoString);
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZone: "UTC",
+      timeZoneName: "short",
+    }).format(date);
+  } catch {
+    return isoString;
+  }
+}
+
 export async function AnchorsSection({
   dependencies,
 }: {
@@ -98,6 +116,17 @@ export function AnchorsSectionView({
                 </dd>
               </div>
             </dl>
+
+            <div className="mt-4 border-t border-[var(--ghost)] pt-3">
+              <dl className="text-xs">
+                <dt className="uppercase tracking-wide text-[var(--muted)]">
+                  Last recorded sync
+                </dt>
+                <dd className="mt-1 text-[var(--white)]">
+                  {formatLastSyncedAt(anchor.lastSyncedAt)}
+                </dd>
+              </dl>
+            </div>
 
             <div className="mt-4 border-t border-[var(--ghost)] pt-3 text-xs">
               <Badge

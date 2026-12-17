@@ -1,87 +1,63 @@
 export type WatchlistItem = Readonly<{
-  id: string;
   type: "anchor" | "corridor";
   slug: string;
-  name: string;
+  addedAt: string; // ISO 8601
 }>;
 
-export type WatchlistStore = Readonly<{
+export type WatchlistBookmarks = Readonly<{
   items: readonly WatchlistItem[];
-  add: (item: WatchlistItem) => WatchlistStore;
-  /** Removes a single bookmarked identity, not all records sharing a slug. */
-  remove: (id: string) => WatchlistStore;
+  version: number;
 }>;
 
-const MAX_ITEMS = 200;
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export type AnchorSnapshot = Readonly<{
+  slug: string;
+  status: string;
+  seps: readonly number[];
+  reviewedAt: string; // ISO 8601
+}>;
 
-export function isWatchlistItem(value: unknown): value is WatchlistItem {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const item = value as Record<string, unknown>;
-  return (item.type === "anchor" || item.type === "corridor")
-    && typeof item.slug === "string"
-    && item.slug.length > 0
-    && item.slug.length <= 100
-    && SLUG_PATTERN.test(item.slug)
-    && item.id === `${item.type}-${item.slug}`
-    && typeof item.name === "string"
-    && item.name.trim().length > 0
-    && item.name.length <= 200;
-}
+export type CorridorSnapshot = Readonly<{
+  slug: string;
+  latestRate: string | null;
+  latestCapturedAt: string | null;
+  medianAvailable: boolean;
+  reviewedAt: string; // ISO 8601
+}>;
 
-/** All storage operations are best effort. No server calls or monitoring. */
-export function createWatchlistStore(
-  storageKey: string = "stellarcore-watchlist",
-): WatchlistStore {
-  const saved: WatchlistItem[] = [];
-  try {
-    if (typeof window !== "undefined") {
-      const raw = window.localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          const unique = new Set<string>();
-          for (const candidate of parsed.slice(0, MAX_ITEMS)) {
-            if (!isWatchlistItem(candidate) || unique.has(candidate.id)) continue;
-            saved.push(candidate);
-            unique.add(candidate.id);
-          }
-        }
-      }
-    }
-  } catch {
-    // Corrupt or blocked localStorage is handled as an empty watchlist.
-  }
+export type WatchlistSnapshot = Readonly<{
+  anchors: Record<string, AnchorSnapshot>;
+  corridors: Record<string, CorridorSnapshot>;
+  version: number;
+}>;
 
-  const persist = (items: readonly WatchlistItem[]) => {
-    try {
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(storageKey, JSON.stringify(items));
-      }
-    } catch {
-      // Private browsing and denied storage must not break read-only navigation.
-    }
+export type AnchorChange = Readonly<{
+  slug: string;
+  type: "status" | "seps_added" | "seps_removed";
+  previous: string | readonly number[];
+  current: string | readonly number[];
+  description: string;
+}>;
+
+export type CorridorChange = Readonly<{
+  slug: string;
+  type: "new_rate" | "rate_changed" | "median_availability";
+  previous: {
+    rate?: string;
+    capturedAt?: string;
+    medianAvailable?: boolean;
   };
-
-  const snapshot = (items: readonly WatchlistItem[]): WatchlistStore => {
-    const current: WatchlistStore = Object.freeze({
-      items: Object.freeze([...items]),
-      add(item: WatchlistItem): WatchlistStore {
-        if (!isWatchlistItem(item) || current.items.length >= MAX_ITEMS
-          || current.items.some((existing) => existing.id === item.id)) return current;
-        const next = [...current.items, item];
-        persist(next);
-        return snapshot(next);
-      },
-      remove(id: string): WatchlistStore {
-        const next = current.items.filter((item) => item.id !== id);
-        if (next.length === current.items.length) return current;
-        persist(next);
-        return snapshot(next);
-      },
-    });
-    return current;
+  current: {
+    rate?: string;
+    capturedAt?: string;
+    medianAvailable?: boolean;
   };
+  description: string;
+}>;
 
-  return snapshot(saved);
-}
+export type ChangesSummary = Readonly<{
+  hasSnapshot: boolean;
+  anchorChanges: readonly AnchorChange[];
+  corridorChanges: readonly CorridorChange[];
+  failedChecks: readonly string[];
+  removedItems: readonly string[];
+}>;
