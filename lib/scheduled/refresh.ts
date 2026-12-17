@@ -24,8 +24,9 @@ export type ScheduledRefreshDependencies = Readonly<{
 /**
  * Executes one scheduler cycle. Rate ingestion intentionally precedes reputation
  * evaluation so the evaluation can use observations written in the same run.
- * A rate preparation failure is isolated; a fatal reputation-run failure reaches
- * the HTTP boundary as a safe 500 response.
+ * A source that cannot be prepared is reported on its own, and a failure of the
+ * whole rate run is isolated from reputation evaluation. A fatal reputation-run
+ * failure reaches the HTTP boundary as a safe 500 response.
  */
 export async function runScheduledRefresh(
   dependencies: ScheduledRefreshDependencies = DEFAULT_DEPENDENCIES,
