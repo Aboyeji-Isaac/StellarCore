@@ -1,4 +1,9 @@
+import { ANCHOR_REGISTRY } from "@/constants/anchors";
+import { CORRIDOR_REGISTRY } from "@/constants/corridors";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
+
+const REVIEWED_ANCHOR_SLUGS = ANCHOR_REGISTRY.map(({ slug }) => slug);
+const REVIEWED_CORRIDOR_SLUGS = CORRIDOR_REGISTRY.map(({ slug }) => slug);
 
 export type CorridorDirectoryRecord = Readonly<{
   slug: string;
@@ -35,7 +40,11 @@ export type CorridorDetailRepository = Readonly<{
 export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
   async findAll(): Promise<readonly CorridorDirectoryRecord[]> {
     const { db } = await import("@/lib/dbClient");
+
     const corridors = await db.corridor.findMany({
+      where: {
+        slug: { in: REVIEWED_CORRIDOR_SLUGS },
+      },
       orderBy: { slug: "asc" },
       select: {
         slug: true,
@@ -43,22 +52,39 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
         countryFrom: true,
         assetCodeTo: true,
         countryTo: true,
-        _count: { select: { anchors: true } },
+        _count: {
+          select: {
+            anchors: {
+              where: {
+                anchor: {
+                  slug: { in: REVIEWED_ANCHOR_SLUGS },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
-    return Object.freeze(corridors.map((corridor) => Object.freeze({
-      slug: corridor.slug,
-      assetCodeFrom: corridor.assetCodeFrom,
-      countryFrom: corridor.countryFrom,
-      assetCodeTo: corridor.assetCodeTo,
-      countryTo: corridor.countryTo,
-      anchorCount: corridor._count.anchors,
-    })));
+    return Object.freeze(
+      corridors.map((corridor) =>
+        Object.freeze({
+          slug: corridor.slug,
+          assetCodeFrom: corridor.assetCodeFrom,
+          countryFrom: corridor.countryFrom,
+          assetCodeTo: corridor.assetCodeTo,
+          countryTo: corridor.countryTo,
+          anchorCount: corridor._count.anchors,
+        }),
+      ),
+    );
   },
 
   async findBySlug(slug: string): Promise<CorridorDetailRecord | null> {
     const { db } = await import("@/lib/dbClient");
+
+    // Keep persisted records readable internally so the API layer can
+    // distinguish a retired corridor from a completely unknown slug.
     const corridor = await db.corridor.findUnique({
       where: { slug },
       select: {
@@ -68,6 +94,11 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
         assetCodeTo: true,
         countryTo: true,
         anchors: {
+          where: {
+            anchor: {
+              slug: { in: REVIEWED_ANCHOR_SLUGS },
+            },
+          },
           orderBy: { anchor: { slug: "asc" } },
           select: {
             anchor: {
@@ -92,10 +123,14 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
       countryFrom: corridor.countryFrom,
       assetCodeTo: corridor.assetCodeTo,
       countryTo: corridor.countryTo,
-      anchors: Object.freeze(corridor.anchors.map(({ anchor }) => Object.freeze({
-        ...anchor,
-        seps: Object.freeze([...anchor.seps]),
-      }))),
+      anchors: Object.freeze(
+        corridor.anchors.map(({ anchor }) =>
+          Object.freeze({
+            ...anchor,
+            seps: Object.freeze([...anchor.seps]),
+          }),
+        ),
+      ),
     });
   },
 }) satisfies CorridorDirectoryRepository & CorridorDetailRepository;

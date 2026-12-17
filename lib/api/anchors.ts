@@ -1,3 +1,4 @@
+import { ANCHOR_REGISTRY } from "@/constants/anchors";
 import {
   PRISMA_ANCHOR_DIRECTORY_REPOSITORY,
   type AnchorDetailRecord,
@@ -27,6 +28,9 @@ import type {
 
 const ANCHOR_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_ANCHOR_SLUG_LENGTH = 100;
+const REVIEWED_ANCHOR_SLUGS = new Set(
+  ANCHOR_REGISTRY.map(({ slug }) => slug),
+);
 
 export type AnchorsApiDependencies = Readonly<{
   repository?: AnchorDirectoryRepository;
@@ -44,6 +48,7 @@ export async function getAnchorsApiResult(
   pagination: PaginationQuery = NO_PAGINATION_QUERY,
 ): Promise<AnchorsApiResult> {
   const parsed = parsePagination(pagination);
+
   if (!parsed.ok) {
     return publicApiErrorResult("invalid_pagination", parsed.message);
   }
@@ -51,8 +56,10 @@ export async function getAnchorsApiResult(
   try {
     const repository = dependencies.repository
       ?? PRISMA_ANCHOR_DIRECTORY_REPOSITORY;
+
     const body = serializeAnchors(await repository.findAll());
     const anchors = paginate(body.anchors, parsed.pagination);
+
     return Object.freeze({
       status: 200,
       body: Object.freeze({ anchors, count: anchors.length }),
@@ -77,9 +84,18 @@ export async function getAnchorApiResult(
   try {
     const repository = dependencies.repository
       ?? PRISMA_ANCHOR_DIRECTORY_REPOSITORY;
+
     const anchor = await repository.findBySlug(slug);
+
     if (!anchor) {
       return publicApiErrorResult("anchor_not_found", "Anchor not found.");
+    }
+
+    if (!REVIEWED_ANCHOR_SLUGS.has(anchor.slug)) {
+      return publicApiErrorResult(
+        "anchor_not_found",
+        "Anchor is not in the reviewed list.",
+      );
     }
 
     return Object.freeze({
@@ -95,20 +111,23 @@ export async function getAnchorApiResult(
 export function serializeAnchors(
   records: readonly AnchorDirectoryRecord[],
 ): PublicAnchorsResponse {
-  const anchors = Object.freeze([...records]
-    .sort((left, right) => left.slug.localeCompare(right.slug))
-    .map((record) => {
-      const seps = sortedSeps(record.seps);
-      return Object.freeze({
-        slug: record.slug,
-        name: record.name,
-        homeDomain: record.homeDomain,
-        status: record.status,
-        seps,
-        isTransferCapable: transferCapable(seps),
-        corridorCount: record.corridorCount,
-      }) satisfies PublicAnchorSummary;
-    }));
+  const anchors = Object.freeze(
+    [...records]
+      .sort((left, right) => left.slug.localeCompare(right.slug))
+      .map((record) => {
+        const seps = sortedSeps(record.seps);
+
+        return Object.freeze({
+          slug: record.slug,
+          name: record.name,
+          homeDomain: record.homeDomain,
+          status: record.status,
+          seps,
+          isTransferCapable: transferCapable(seps),
+          corridorCount: record.corridorCount,
+        }) satisfies PublicAnchorSummary;
+      }),
+  );
 
   return Object.freeze({ anchors, count: anchors.length });
 }
@@ -117,15 +136,20 @@ export function serializeAnchorDetail(
   record: AnchorDetailRecord,
 ): PublicAnchorDetail {
   const seps = sortedSeps(record.seps);
-  const corridors = Object.freeze([...record.corridors]
-    .sort((left, right) => left.slug.localeCompare(right.slug))
-    .map((corridor) => Object.freeze({
-      slug: corridor.slug,
-      sourceAsset: corridor.assetCodeFrom,
-      sourceCountry: corridor.countryFrom,
-      destinationAsset: corridor.assetCodeTo,
-      destinationCountry: corridor.countryTo,
-    }) satisfies PublicAnchorCorridor));
+
+  const corridors = Object.freeze(
+    [...record.corridors]
+      .sort((left, right) => left.slug.localeCompare(right.slug))
+      .map((corridor) =>
+        Object.freeze({
+          slug: corridor.slug,
+          sourceAsset: corridor.assetCodeFrom,
+          sourceCountry: corridor.countryFrom,
+          destinationAsset: corridor.assetCodeTo,
+          destinationCountry: corridor.countryTo,
+        }) satisfies PublicAnchorCorridor,
+      ),
+  );
 
   return Object.freeze({
     slug: record.slug,

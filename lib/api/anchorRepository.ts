@@ -1,4 +1,9 @@
+import { ANCHOR_REGISTRY } from "@/constants/anchors";
+import { CORRIDOR_REGISTRY } from "@/constants/corridors";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
+
+const REVIEWED_ANCHOR_SLUGS = ANCHOR_REGISTRY.map(({ slug }) => slug);
+const REVIEWED_CORRIDOR_SLUGS = CORRIDOR_REGISTRY.map(({ slug }) => slug);
 
 export type AnchorDirectoryRecord = Readonly<{
   slug: string;
@@ -32,7 +37,11 @@ export type AnchorDirectoryRepository = Readonly<{
 export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
   async findAll(): Promise<readonly AnchorDirectoryRecord[]> {
     const { db } = await import("@/lib/dbClient");
+
     const anchors = await db.anchor.findMany({
+      where: {
+        slug: { in: REVIEWED_ANCHOR_SLUGS },
+      },
       orderBy: { slug: "asc" },
       select: {
         slug: true,
@@ -40,22 +49,40 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
         homeDomain: true,
         status: true,
         seps: true,
-        _count: { select: { corridors: true } },
+        _count: {
+          select: {
+            corridors: {
+              where: {
+                corridor: {
+                  slug: { in: REVIEWED_CORRIDOR_SLUGS },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
-    return Object.freeze(anchors.map((anchor) => Object.freeze({
-      slug: anchor.slug,
-      name: anchor.name,
-      homeDomain: anchor.homeDomain,
-      status: anchor.status,
-      seps: Object.freeze([...anchor.seps]),
-      corridorCount: anchor._count.corridors,
-    })));
+    return Object.freeze(
+      anchors.map((anchor) =>
+        Object.freeze({
+          slug: anchor.slug,
+          name: anchor.name,
+          homeDomain: anchor.homeDomain,
+          status: anchor.status,
+          seps: Object.freeze([...anchor.seps]),
+          corridorCount: anchor._count.corridors,
+        }),
+      ),
+    );
   },
 
   async findBySlug(slug: string): Promise<AnchorDetailRecord | null> {
     const { db } = await import("@/lib/dbClient");
+
+    // Deliberately read the persisted anchor before checking its reviewed
+    // status in the API layer. This allows the API to distinguish a retired
+    // persisted anchor from a slug that has never existed.
     const anchor = await db.anchor.findUnique({
       where: { slug },
       select: {
@@ -65,6 +92,11 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
         status: true,
         seps: true,
         corridors: {
+          where: {
+            corridor: {
+              slug: { in: REVIEWED_CORRIDOR_SLUGS },
+            },
+          },
           orderBy: { corridor: { slug: "asc" } },
           select: {
             corridor: {
@@ -89,8 +121,11 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
       homeDomain: anchor.homeDomain,
       status: anchor.status,
       seps: Object.freeze([...anchor.seps]),
-      corridors: Object.freeze(anchor.corridors.map(({ corridor }) =>
-        Object.freeze({ ...corridor }))),
+      corridors: Object.freeze(
+        anchor.corridors.map(({ corridor }) =>
+          Object.freeze({ ...corridor }),
+        ),
+      ),
     });
   },
 }) satisfies AnchorDirectoryRepository;
