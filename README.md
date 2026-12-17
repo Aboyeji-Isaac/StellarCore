@@ -237,7 +237,8 @@ An external scheduler invokes GET /api/internal/cron/refresh:
        → Each calculation upserts its single current ReputationScore.
   5. Return a bounded, no-store JSON run summary.
 
-Rate preparation failures are returned as a safe rate failure while reputation
+A source that cannot be prepared is returned as a safe failure with its anchor,
+corridor, and code while the other sources are still captured, and reputation
 evaluation still runs. A fatal reputation-run failure returns a safe HTTP 500;
 ```
 
