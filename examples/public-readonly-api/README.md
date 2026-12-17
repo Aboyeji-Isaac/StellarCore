@@ -54,22 +54,22 @@ node examples/public-readonly-api/get-anchors.js circle
 node examples/public-readonly-api/get-corridors.js
 
 # Query specific corridor by slug
-node examples/public-readonly-api/get-corridors.js usdc-brl
+node examples/public-readonly-api/get-corridors.js usdc-us-brl-br
 ```
 
 ### 3. Rates
 ```bash
-# Query all rates or specific corridor
-node examples/public-readonly-api/get-rates.js usdc-brl
+# Query rates for specific corridor (corridor is required)
+node examples/public-readonly-api/get-rates.js usdc-us-brl-br
 ```
 
 ### 4. Rate History
 ```bash
 # Query rate history for a corridor over 30 days (default)
-node examples/public-readonly-api/get-rate-history.js usdc-brl
+node examples/public-readonly-api/get-rate-history.js usdc-us-brl-br
 
 # Query rate history for a specific number of days (1-365)
-node examples/public-readonly-api/get-rate-history.js usdc-brl 14
+node examples/public-readonly-api/get-rate-history.js usdc-us-brl-br 14
 ```
 
 ### 5. Reputation
@@ -78,7 +78,7 @@ node examples/public-readonly-api/get-rate-history.js usdc-brl 14
 node examples/public-readonly-api/get-reputation.js
 
 # Query anchor reputation by slug
-node examples/public-readonly-api/get-reputation.js circle
+node examples/public-readonly-api/get-reputation.js zeam
 ```
 
 ---
@@ -99,26 +99,47 @@ node --test examples/public-readonly-api/test/public-readonly-api.test.js
 
 ### Sample: Rate History Output
 ```text
-[INFO] Querying rate history for corridor 'usdc-brl' over 30 day(s)...
+[INFO] Querying rate history for corridor 'usdc-us-brl-br' over 30 day(s)...
 [SUCCESS] Status: 200
 Retrieved 2 history point(s):
-  [2026-11-20T00:00:00Z] Rate: 5.42
-  [2026-11-21T00:00:00Z] Rate: 5.45
+  [2026-11-20T00:00:00Z] Rate: 5.42, Sources: 2
+  [2026-11-21T00:00:00Z] Rate: 5.45, Sources: 2
 
 Full JSON Payload:
 {
-  "corridor": "usdc-brl",
-  "days": 30,
-  "history": [
-    { "timestamp": "2026-11-20T00:00:00Z", "rate": 5.42 },
-    { "timestamp": "2026-11-21T00:00:00Z", "rate": 5.45 }
+  "corridor": {
+    "slug": "usdc-us-brl-br",
+    "sourceAsset": "USDC",
+    "sourceCountry": "US",
+    "destinationAsset": "BRL",
+    "destinationCountry": "BR"
+  },
+  "evaluatedAt": "2026-11-21T12:00:00.000Z",
+  "windowDays": 30,
+  "points": [
+    { 
+      "timestamp": "2026-11-20T00:00:00Z",
+      "medianRate": "5.420000000000000000",
+      "state": "healthy",
+      "sourceCount": 2,
+      "freshSourceCount": 2,
+      "observations": []
+    },
+    {
+      "timestamp": "2026-11-21T00:00:00Z",
+      "medianRate": "5.450000000000000000",
+      "state": "healthy",
+      "sourceCount": 2,
+      "freshSourceCount": 2,
+      "observations": []
+    }
   ]
 }
 ```
 
 ### Sample: Degraded / Insufficient Evidence Output
 ```text
-[INFO] Querying rate history for corridor 'usdc-zar' over 30 day(s)...
+[INFO] Querying rate history for corridor 'ngnt-ng-ngn-ng' over 30 day(s)...
 [SUCCESS] Status: 200
 [WARNING] Response indicates degraded or stale history observations.
 Retrieved 0 history point(s):
@@ -127,6 +148,6 @@ Retrieved 0 history point(s):
 
 ### Sample: Rate Limit (429) Handling
 ```text
-[ERROR] Failed to fetch rate history: Rate limit exceeded (429) on http://localhost:3000/api/rates/history?corridor=usdc-brl&days=30. Retry after: 60s
+[ERROR] Failed to fetch rate history: Rate limit exceeded (429) on http://localhost:3000/api/rates/history?corridor=usdc-us-brl-br&days=30. Retry after: 60s
   Status code: 429 (RATE_LIMITED)
 ```

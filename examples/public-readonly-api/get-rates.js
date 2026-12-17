@@ -17,38 +17,36 @@ import { pathToFileURL } from 'node:url';
 async function main() {
   const corridor = process.argv[2];
 
+  if (!corridor) {
+    console.error('[ERROR] corridor parameter is required');
+    console.error('Usage: node get-rates.js <corridor>');
+    console.error('Example: node get-rates.js usdc-us-brl-br');
+    process.exitCode = 1;
+    return;
+  }
+
   try {
-    console.log(
-      `[INFO] Querying current rates${corridor ? ` for corridor: ${corridor}` : ' across all corridors'}...`,
-    );
+    console.log(`[INFO] Querying current rates for corridor: ${corridor}...`);
     const { data, status, degraded } = await getRates({ corridor });
     console.log(`[SUCCESS] Status: ${status}`);
 
     if (degraded) {
       console.warn(
-        '[WARNING] Response indicates stale or degraded evidence (x-stale-evidence header present).',
+        '[WARNING] Response indicates stale or degraded evidence.',
       );
     }
 
-    if (Array.isArray(data)) {
-      console.log(`Received ${data.length} rate snapshot(s):`);
-      for (const rate of data) {
-        const medianDisplay =
-          rate.medianRate !== null && rate.medianRate !== undefined
-            ? rate.medianRate
-            : '(null - insufficient evidence)';
-        console.log(`  - Corridor: ${rate.corridor || 'unknown'}`);
-        console.log(`    Median Rate: ${medianDisplay}`);
-        console.log(`    Sample Count: ${rate.sampleCount ?? rate.quotes?.length ?? 'N/A'}`);
-      }
-    } else if (data && typeof data === 'object') {
+    if (data && typeof data === 'object') {
+      const corridorData = data.corridor || {};
       const medianDisplay =
         data.medianRate !== null && data.medianRate !== undefined
           ? data.medianRate
           : '(null - insufficient evidence)';
-      console.log(`  - Corridor: ${data.corridor || corridor || 'unknown'}`);
+      console.log(`  - Corridor: ${corridorData.slug || corridor}`);
       console.log(`    Median Rate: ${medianDisplay}`);
-      console.log(`    Sample Count: ${data.sampleCount ?? data.quotes?.length ?? 'N/A'}`);
+      console.log(`    Source Count: ${data.sourceCount ?? 'N/A'}`);
+      console.log(`    Fresh Source Count: ${data.freshSourceCount ?? 'N/A'}`);
+      console.log(`    State: ${data.state || 'unknown'}`);
     }
 
     console.log('\nFull JSON Payload:');

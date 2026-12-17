@@ -69,8 +69,8 @@ async function safePublicGet(path, { baseUrl = DEFAULT_BASE_URL, fetchFn = fetch
   }
 
   const isDegraded =
-    response.headers?.get('x-stale-evidence') === 'true' ||
-    response.headers?.get('x-evidence-degraded') === 'true';
+    response.headers?.get('x-evidence-state') === 'stale' ||
+    false;
 
   let body = null;
   const contentType = response.headers?.get('content-type') || '';
@@ -84,6 +84,9 @@ async function safePublicGet(path, { baseUrl = DEFAULT_BASE_URL, fetchFn = fetch
       });
     }
   }
+
+  // Check for degraded flag in response body as well
+  const bodyDegraded = body && typeof body === 'object' && body.degraded !== undefined;
 
   if (response.status === 429) {
     const retryAfter = response.headers?.get('retry-after');
@@ -110,14 +113,14 @@ async function safePublicGet(path, { baseUrl = DEFAULT_BASE_URL, fetchFn = fetch
   return {
     data: body,
     status: response.status,
-    degraded: isDegraded,
+    degraded: isDegraded || bodyDegraded,
   };
 }
 
-async function getAnchors({ limit, page, baseUrl, fetchFn } = {}) {
+async function getAnchors({ limit, offset, baseUrl, fetchFn } = {}) {
   const params = new URLSearchParams();
   if (limit !== undefined) params.set('limit', String(limit));
-  if (page !== undefined) params.set('page', String(page));
+  if (offset !== undefined) params.set('offset', String(offset));
   const qs = params.toString() ? `?${params.toString()}` : '';
   return safePublicGet(`/api/anchors${qs}`, { baseUrl, fetchFn });
 }
@@ -127,10 +130,10 @@ async function getAnchorBySlug(slug, { baseUrl, fetchFn } = {}) {
   return safePublicGet(`/api/anchors/${encodeURIComponent(validSlug)}`, { baseUrl, fetchFn });
 }
 
-async function getCorridors({ limit, page, baseUrl, fetchFn } = {}) {
+async function getCorridors({ limit, offset, baseUrl, fetchFn } = {}) {
   const params = new URLSearchParams();
   if (limit !== undefined) params.set('limit', String(limit));
-  if (page !== undefined) params.set('page', String(page));
+  if (offset !== undefined) params.set('offset', String(offset));
   const qs = params.toString() ? `?${params.toString()}` : '';
   return safePublicGet(`/api/corridors${qs}`, { baseUrl, fetchFn });
 }
@@ -141,21 +144,23 @@ async function getCorridorBySlug(slug, { baseUrl, fetchFn } = {}) {
 }
 
 async function getRates({ corridor, baseUrl, fetchFn } = {}) {
-  const params = new URLSearchParams();
-  if (corridor) {
-    validateSlug(corridor, 'corridor');
-    params.set('corridor', corridor);
+  if (!corridor) {
+    throw new TypeError('corridor parameter is required for getRates');
   }
+  const params = new URLSearchParams();
+  validateSlug(corridor, 'corridor');
+  params.set('corridor', corridor);
   const qs = params.toString() ? `?${params.toString()}` : '';
   return safePublicGet(`/api/rates${qs}`, { baseUrl, fetchFn });
 }
 
 async function getRateHistory({ corridor, days, baseUrl, fetchFn } = {}) {
-  const params = new URLSearchParams();
-  if (corridor) {
-    validateSlug(corridor, 'corridor');
-    params.set('corridor', corridor);
+  if (!corridor) {
+    throw new TypeError('corridor parameter is required for getRateHistory');
   }
+  const params = new URLSearchParams();
+  validateSlug(corridor, 'corridor');
+  params.set('corridor', corridor);
   if (days !== undefined) {
     validateDays(days);
     params.set('days', String(days));
