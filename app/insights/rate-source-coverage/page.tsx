@@ -2,13 +2,20 @@ import type { Metadata } from "next";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import { CoverageClient } from "./CoverageClient";
 
+type Props = Readonly<{
+  searchParams?: Promise<Readonly<{ corridor?: string | string[] }>>;
+}>;
+
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Rate-source coverage — StellarCore",
   description:
     "Why a corridor median is or is not published: reviewed candidates, persisted observations, fresh independent sources, and the required minimum.",
 };
 
-export default function RateSourceCoveragePage() {
+export default async function RateSourceCoveragePage({ searchParams }: Props) {
+  const params = searchParams ? await searchParams : {};
   return (
     <>
       <ProductHeader current="dashboard" />
@@ -29,7 +36,7 @@ export default function RateSourceCoveragePage() {
             </p>
           </header>
 
-          <CoverageClient />
+          <CoverageClient initialCorridorParam={params.corridor} />
         </div>
       </main>
     </>

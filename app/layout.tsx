@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { ProductFooter } from "@/components/ui/ProductFooter";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +15,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <ProductFooter />
+      </body>
     </html>
   );
 }

@@ -167,11 +167,11 @@ test("top-level corridor-fetch failure keeps its own single main and alert", () 
   assert.match(html, /role="alert"[^>]*>Unable to load corridor\.</);
 });
 
-test("the route only uses the nested-main error helper for the corridor-fetch failure", () => {
+test("the route throws on corridor-fetch failure and delegates scoped rate failure to the view", () => {
   const page = read("app/corridors/[slug]/page.tsx");
   const view = read("app/corridors/[slug]/CorridorDetailView.tsx");
-  assert.equal(count(page, /<CorridorPageError /g), 1);
-  assert.match(page, /status === 404 \|\| corridorResult\.status === 400\) notFound\(\)/);
+  assert.match(page, /resolveDetailRecord\("corridor", \(\) => getCorridorApiResult\(slug\)\)/);
+  assert.match(page, /if \(!corridorResult\) notFound\(\)/);
   assert.doesNotMatch(view, /<CorridorPageError /);
   assert.match(view, /<CorridorRateUnavailable message=\{ratesResult\.body\.error\.message\} \/>/);
 });

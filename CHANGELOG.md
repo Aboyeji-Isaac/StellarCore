@@ -11,6 +11,9 @@ with your pull request.
 
 ### Added
 
+- URL `corridor` and `days` query-state persistence, browser history (`pushState`/`popstate`), parameter validation, and sequenced request cancellation on `/insights/rate-history-coverage` and `/insights/rate-source-coverage` (#868).
+- Shared `ProductFooter` across all public pages with dynamic server-rendered UTC year, read-only disclaimer, dashboard and API reference links, and accessible external GitHub link (#865).
+- Reviewed corridor selector on the dashboard rate panel synced with `?corridor=` URL state, browser history (`pushState`/`popstate`), corridor detail links, and safe unknown/empty corridor handling without reloading sibling panels (#867).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
 - Pull-request malware detection for payloads hidden in configuration files, long whitespace runs, and newer PolinRider markers.
 - End-to-end evidence provenance walkthrough documenting the journey from reviewed registry configuration to dashboard-rendered rate observation (#597).
@@ -43,6 +46,7 @@ with your pull request.
 
 ### Fixed
 
+- Returned HTTP 5xx server error status via route error boundaries when primary anchor or corridor detail records fail to load, while keeping 404 responses for unknown slugs, 200 responses for secondary panel failures, and accessible retry/dashboard navigation (#866).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
 - Made the reputation metric availability page load the public reputation list and report stale, empty and failed reads separately (#768).
 - Showed anchors in the settlement percentile inspector, which previously always reported no data.
