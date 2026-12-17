@@ -11,7 +11,7 @@ function read(relativePath: string): string {
   return readFileSync(new URL(`../../../${relativePath}`, import.meta.url), "utf8");
 }
 
-const ratePanelSource = read("components/dashboard/RatePanel.tsx");
+const ratePanelSource = read("components/dashboard/RatePanelView.tsx");
 const corridorRateEvidenceSource = read("components/corridors/CorridorRateEvidence.tsx");
 const chartSource = read("components/corridors/CorridorRateHistoryChart.tsx");
 

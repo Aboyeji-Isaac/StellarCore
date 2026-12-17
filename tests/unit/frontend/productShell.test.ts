@@ -27,7 +27,7 @@ const anchorsSource = readFileSync(
   "utf8",
 );
 const ratePanelSource = readFileSync(
-  new URL("../../../components/dashboard/RatePanel.tsx", import.meta.url),
+  new URL("../../../components/dashboard/RatePanelView.tsx", import.meta.url),
   "utf8",
 );
 const globalStyles = readFileSync(
@@ -76,7 +76,7 @@ test("visible landing calls to action point to their stated destinations", () =>
   assert.match(landingSource, /href="\/dashboard">\s*Inspect the dashboard/);
   assert.match(landingSource, /href="\/dashboard">Open dashboard/);
   assert.match(landingSource, /href="#evidence-model" aria-label="Scroll to the evidence model"/);
-  assert.match(landingSource, /href="\/api\/anchors">Anchor API/);
+  assert.doesNotMatch(landingSource, /<footer\b/);
 });
 
 test("shared header keeps real home and dashboard navigation available", () => {
@@ -93,7 +93,7 @@ test("dashboard shell retains the four evidence sections and avoids live metadat
   for (const component of [
     "<AnchorsSection />",
     "<CorridorsSection />",
-    "<RatePanel />",
+    "<RatePanel",
     "<ReputationSection />",
   ]) {
     assert.equal(dashboardSource.includes(component), true, `missing ${component}`);
