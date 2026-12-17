@@ -16,8 +16,16 @@ import { getRateHistory } from './client.js';
 import { pathToFileURL } from 'node:url';
 
 async function main() {
-  const corridor = process.argv[2] || 'usdc-brl';
+  const corridor = process.argv[2];
   const days = process.argv[3] !== undefined ? Number(process.argv[3]) : 30;
+
+  if (!corridor) {
+    console.error('[ERROR] corridor parameter is required');
+    console.error('Usage: node get-rate-history.js <corridor> [days]');
+    console.error('Example: node get-rate-history.js usdc-us-brl-br 30');
+    process.exitCode = 1;
+    return;
+  }
 
   try {
     console.log(
@@ -32,20 +40,17 @@ async function main() {
       );
     }
 
-    const points = Array.isArray(data?.history)
-      ? data.history
-      : Array.isArray(data)
-        ? data
-        : [];
+    const points = Array.isArray(data?.points) ? data.points : [];
 
     console.log(`Retrieved ${points.length} history point(s):`);
     if (points.length === 0) {
       console.log('  (No observation points available for this corridor and window)');
     } else {
-      points.slice(0, 5).forEach((p, idx) => {
-        const rate = p.medianRate ?? p.rate ?? '(insufficient evidence)';
-        const time = p.timestamp || p.date || p.evaluatedAt || `Point #${idx + 1}`;
-        console.log(`  [${time}] Rate: ${rate}`);
+      points.slice(0, 5).forEach((point) => {
+        const rate = point.medianRate ?? '(insufficient evidence)';
+        const time = point.timestamp || '(unknown time)';
+        const sourceCount = point.sourceCount ?? 0;
+        console.log(`  [${time}] Rate: ${rate}, Sources: ${sourceCount}`);
       });
       if (points.length > 5) {
         console.log(`  ... and ${points.length - 5} more point(s)`);
