@@ -73,6 +73,10 @@ use isolated synthetic fixtures (randomized slugs, cleaned up in `finally`):
 - `RUN_DATABASE_INTEGRATION=1` enables the API/registry database tests.
 - `RUN_REPUTATION_DATABASE_INTEGRATION=1` enables the reputation engine and
   snapshot-coherence tests.
+- `RUN_BACKUP_CHECK_DATABASE_INTEGRATION=1` enables the `backup:check` tests. They
+  also need `pg_dump` and `pg_restore`, and `BACKUP_CHECK_SERVER_URL` naming a
+  local throwaway server. CI runs them on every pull request
+  (`.github/workflows/test-backup-check.yml`).
 
 Database-backed tests additionally exercise the environment isolation guard
 (#143): the runtime identity (e.g. `NODE_ENV=test` resolving to `test`) must
