@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import {
@@ -84,20 +83,6 @@ const PRODUCT_CONTRACT = Object.freeze([
   Object.freeze({ title: "Freshness shown", copy: "Recent and stale observations remain distinct." }),
   Object.freeze({ title: "Null stays null", copy: "Missing evidence never becomes a fabricated zero." }),
 ]);
-
-function BrandLogo() {
-  return (
-    <Image
-      className="brand-logo"
-      src="/StellarCore-logo.png"
-      alt=""
-      width={135}
-      height={128}
-      priority
-      aria-hidden="true"
-    />
-  );
-}
 
 function Arrow() {
   return <span aria-hidden="true">↗</span>;
@@ -344,16 +329,6 @@ function ProductContractSection() {
         <p><span>See what is known.</span><br /><span>See what is not.</span></p>
         <Link href="/dashboard">Open dashboard <Arrow /></Link>
       </div>
-      <footer>
-        <Link className="brand" href="/"><BrandLogo /> StellarCore</Link>
-        <p>Read-only evidence for an open financial network.</p>
-        <div>
-          <Link href="/">Home</Link>
-          <Link href="/dashboard">Dashboard</Link>
-          <Link href="/api/anchors">Anchor API</Link>
-        </div>
-        <span>Stellar intelligence · 2026</span>
-      </footer>
     </section>
   );
 }
@@ -405,9 +380,6 @@ export function LandingPage({ reviewedCorridors }: { reviewedCorridors: readonly
         ".stats-section .eyebrow",
         ".stats-copy h2 > *",
         ".contract-grid article > *",
-        "footer p",
-        "footer > div a",
-        "footer > span",
       ].join(", "));
 
       scrollText.forEach((element) => {
@@ -489,12 +461,19 @@ export function LandingPage({ reviewedCorridors }: { reviewedCorridors: readonly
           const yTo = gsap.quickTo(cursor, "y", { duration: 0.35, ease: "power3.out" });
           const move = (event: PointerEvent) => { xTo(event.clientX); yTo(event.clientY); };
           window.addEventListener("pointermove", move);
+          const container = root.current;
+          const hideCursor = () => { cursor.style.opacity = "0"; };
+          const showCursor = () => { cursor.style.opacity = "1"; };
+          container?.addEventListener("pointerleave", hideCursor);
+          container?.addEventListener("pointerenter", showCursor);
           const interactive = gsap.utils.toArray<HTMLElement>("a, .anchor-card");
           const enter = () => cursor.classList.add("is-active");
           const leave = () => cursor.classList.remove("is-active");
           interactive.forEach((item) => { item.addEventListener("pointerenter", enter); item.addEventListener("pointerleave", leave); });
           return () => {
             window.removeEventListener("pointermove", move);
+            container?.removeEventListener("pointerleave", hideCursor);
+            container?.removeEventListener("pointerenter", showCursor);
             interactive.forEach((item) => { item.removeEventListener("pointerenter", enter); item.removeEventListener("pointerleave", leave); });
           };
         }
