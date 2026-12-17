@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { SEPS } from "@/constants/seps";
 import { getAnchorApiResult } from "@/lib/api/anchors";
+import { resolveDetailRecord } from "@/lib/api/detailPageHelpers";
 import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
 import { ProductHeader } from "@/components/ui/ProductHeader";
@@ -23,27 +24,28 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const result = await getAnchorApiResult(slug);
-  if (result.status === 200) {
-    const { anchor } = result.body;
-    return {
-      title: `${anchor.name} — StellarCore`,
-      description: `Read-only anchor detail for ${anchor.name} (${anchor.homeDomain}).`,
-    };
+  try {
+    const result = await getAnchorApiResult(slug);
+    if (result.status === 200) {
+      const { anchor } = result.body;
+      return {
+        title: `${anchor.name} — StellarCore`,
+        description: `Read-only anchor detail for ${anchor.name} (${anchor.homeDomain}).`,
+      };
+    }
+    if (result.status === 400 || result.status === 404) {
+      return { title: "Anchor not found — StellarCore" };
+    }
+    return { title: "Anchor unavailable — StellarCore" };
+  } catch {
+    return { title: "Anchor unavailable — StellarCore" };
   }
-  if (result.status === 400 || result.status === 404) {
-    return { title: "Anchor not found — StellarCore" };
-  }
-  return { title: "Anchor unavailable — StellarCore" };
 }
 
 export default async function AnchorPage({ params }: Props) {
   const { slug } = await params;
-  const anchorResult = await getAnchorApiResult(slug);
-  if (anchorResult.status === 404 || anchorResult.status === 400) notFound();
-  if (anchorResult.status !== 200) {
-    return <ErrorState message={anchorResult.body.error.message} />;
-  }
+  const anchorResult = await resolveDetailRecord("anchor", () => getAnchorApiResult(slug));
+  if (!anchorResult) notFound();
 
   const { anchor } = anchorResult.body;
   const sync = syncPresentation(anchor.status);
@@ -297,15 +299,5 @@ function Badge({ tone, label }: { tone: BadgeTone; label: string }) {
     >
       {label}
     </span>
-  );
-}
-
-function ErrorState({ message }: { message: string }) {
-  return (
-    <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-10 text-[var(--white)] sm:px-8">
-      <div className="mx-auto max-w-3xl rounded-lg border border-[rgba(238,143,129,0.35)] p-6 text-[#ee8f81]" role="alert">
-        {message}
-      </div>
-    </main>
   );
 }
