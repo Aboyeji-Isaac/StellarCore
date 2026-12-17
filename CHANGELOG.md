@@ -11,6 +11,9 @@ with your pull request.
 
 ### Added
 
+- Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
+- Pull-request malware detection for payloads hidden in configuration files, long whitespace runs, and newer PolinRider markers.
+- End-to-end evidence provenance walkthrough documenting the journey from reviewed registry configuration to dashboard-rendered rate observation (#597).
 - Public API rate limiting, current API reference, reputation methodology documentation, and reputation property tests (#22, #24, #25, #26).
 - Anchor detail UI, median property tests, transfer-outcome webhook schema RFC, and SEP-38 USDC→BRL source research (#5, #7, #18, #21).
 - Public API reference and reputation methodology docs, verified public-route rate limiting, and reputation property coverage recovered from PR #83 (#22, #24, #25, #26).
@@ -40,6 +43,11 @@ with your pull request.
 
 ### Fixed
 
+- `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
+- Made the reputation metric availability page load the public reputation list and report stale, empty and failed reads separately (#768).
+- Showed anchors in the settlement percentile inspector, which previously always reported no data.
+- Reported a failed corridor read on the membership-count page as unavailable instead of an empty directory.
+- Displayed evidence times in UTC across all pages, which also removed a browser rendering error outside the UTC time zone.
 - Prevented stale pooled PostgreSQL connections from being reused indefinitely after transient primary termination or endpoint rotation (#209).
 
 ## [Prior work] — 2026-09-25
