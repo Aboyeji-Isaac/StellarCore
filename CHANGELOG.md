@@ -43,6 +43,7 @@ with your pull request.
 
 ### Fixed
 
+- Anchor sync marks an anchor as failed when its domain cannot be found, instead of reporting a policy block and keeping the old status (#824).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
 - Made the reputation metric availability page load the public reputation list and report stale, empty and failed reads separately (#768).
 - Showed anchors in the settlement percentile inspector, which previously always reported no data.
