@@ -1,3 +1,4 @@
+import { CORRIDOR_REGISTRY } from "@/constants/corridors";
 import {
   PRISMA_CORRIDOR_DIRECTORY_REPOSITORY,
   type CorridorDetailRecord,
@@ -28,6 +29,9 @@ import type {
 
 const CORRIDOR_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_CORRIDOR_SLUG_LENGTH = 100;
+const REVIEWED_CORRIDOR_SLUGS = new Set(
+  CORRIDOR_REGISTRY.map(({ slug }) => slug),
+);
 
 export type CorridorsApiDependencies = Readonly<{
   repository?: CorridorDirectoryRepository;
@@ -50,6 +54,7 @@ export async function getCorridorsApiResult(
   pagination: PaginationQuery = NO_PAGINATION_QUERY,
 ): Promise<CorridorsApiResult> {
   const parsed = parsePagination(pagination);
+
   if (!parsed.ok) {
     return publicApiErrorResult("invalid_pagination", parsed.message);
   }
@@ -57,8 +62,10 @@ export async function getCorridorsApiResult(
   try {
     const repository = dependencies.repository
       ?? PRISMA_CORRIDOR_DIRECTORY_REPOSITORY;
+
     const body = serializeCorridors(await repository.findAll());
     const corridors = paginate(body.corridors, parsed.pagination);
+
     return Object.freeze({
       status: 200,
       body: Object.freeze({ corridors, count: corridors.length }),
@@ -83,10 +90,18 @@ export async function getCorridorApiResult(
   try {
     const repository = dependencies.repository
       ?? PRISMA_CORRIDOR_DIRECTORY_REPOSITORY;
+
     const corridor = await repository.findBySlug(slug);
 
     if (!corridor) {
       return publicApiErrorResult("corridor_not_found", "Corridor not found.");
+    }
+
+    if (!REVIEWED_CORRIDOR_SLUGS.has(corridor.slug)) {
+      return publicApiErrorResult(
+        "corridor_not_found",
+        "Corridor is not in the reviewed list.",
+      );
     }
 
     return Object.freeze({
@@ -102,16 +117,20 @@ export async function getCorridorApiResult(
 export function serializeCorridors(
   records: readonly CorridorDirectoryRecord[],
 ): PublicCorridorsResponse {
-  const corridors = Object.freeze([...records]
-    .sort((left, right) => left.slug.localeCompare(right.slug))
-    .map((record) => Object.freeze({
-      slug: record.slug,
-      sourceAsset: record.assetCodeFrom,
-      sourceCountry: record.countryFrom,
-      destinationAsset: record.assetCodeTo,
-      destinationCountry: record.countryTo,
-      anchorCount: record.anchorCount,
-    }) satisfies PublicCorridor));
+  const corridors = Object.freeze(
+    [...records]
+      .sort((left, right) => left.slug.localeCompare(right.slug))
+      .map((record) =>
+        Object.freeze({
+          slug: record.slug,
+          sourceAsset: record.assetCodeFrom,
+          sourceCountry: record.countryFrom,
+          destinationAsset: record.assetCodeTo,
+          destinationCountry: record.countryTo,
+          anchorCount: record.anchorCount,
+        }) satisfies PublicCorridor,
+      ),
+  );
 
   return Object.freeze({ corridors, count: corridors.length });
 }
@@ -119,19 +138,24 @@ export function serializeCorridors(
 export function serializeCorridorDetail(
   record: CorridorDetailRecord,
 ): PublicCorridorDetail {
-  const anchors = Object.freeze([...record.anchors]
-    .sort((left, right) => left.slug.localeCompare(right.slug))
-    .map((anchor) => {
-      const seps = Object.freeze([...anchor.seps].sort((left, right) => left - right));
-      return Object.freeze({
-        slug: anchor.slug,
-        name: anchor.name,
-        homeDomain: anchor.homeDomain,
-        status: anchor.status,
-        seps,
-        isTransferCapable: transferCapable(seps),
-      }) satisfies PublicCorridorAnchor;
-    }));
+  const anchors = Object.freeze(
+    [...record.anchors]
+      .sort((left, right) => left.slug.localeCompare(right.slug))
+      .map((anchor) => {
+        const seps = Object.freeze(
+          [...anchor.seps].sort((left, right) => left - right),
+        );
+
+        return Object.freeze({
+          slug: anchor.slug,
+          name: anchor.name,
+          homeDomain: anchor.homeDomain,
+          status: anchor.status,
+          seps,
+          isTransferCapable: transferCapable(seps),
+        }) satisfies PublicCorridorAnchor;
+      }),
+  );
 
   return Object.freeze({
     slug: record.slug,
