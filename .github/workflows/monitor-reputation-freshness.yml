@@ -1,0 +1,79 @@
+name: Monitor scheduled reputation freshness
+
+on:
+  schedule:
+    - cron: "37 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monitor-reputation-freshness
+  cancel-in-progress: false
+
+jobs:
+  monitor-reputation-freshness:
+    name: monitor scheduled reputation freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci --ignore-scripts
+
+      - name: Check public reputation freshness
+        env:
+          STELLARCORE_SITE_URL: ${{ vars.STELLARCORE_SITE_URL }}
+        run: node --import tsx scripts/check-reputation-freshness.ts --output freshness-result.json
+
+      - name: Open freshness alert issue if needed
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require("node:fs");
+            const result = JSON.parse(fs.readFileSync("freshness-result.json", "utf8"));
+
+            core.info(result.message);
+            if (!result.shouldOpenIssue || !result.issue) {
+              return;
+            }
+
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 100,
+            });
+
+            const existing = openIssues.find(
+              (issue) =>
+                !issue.pull_request &&
+                typeof issue.body === "string" &&
+                issue.body.includes(result.issue.marker),
+            );
+
+            if (existing) {
+              core.info(`Freshness alert issue #${existing.number} is already open; skipping.`);
+              return;
+            }
+
+            const created = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: result.issue.title,
+              body: result.issue.body,
+            });
+            core.info(`Opened freshness alert issue #${created.data.number}.`);
