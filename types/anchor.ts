@@ -24,6 +24,25 @@ export type DiscoveredAnchorAsset = Readonly<{
   anchorAsset?: string;
 }>;
 
+export type Sep1IgnoredReason =
+  | "INVALID_VALUE"
+  | "UNSUPPORTED_SCHEME"
+  | "MISSING_CODE"
+  | "CODE_TEMPLATE"
+  | "LINKED_CURRENCY_FILE";
+
+/**
+ * One optional field or currency that was dropped from an otherwise valid
+ * stellar.toml. It holds only a fixed field name, a position and a reason code,
+ * never text supplied by the anchor.
+ */
+export type Sep1IgnoredItem = Readonly<{
+  scope: "FIELD" | "CURRENCY";
+  field?: string;
+  index?: number;
+  reason: Sep1IgnoredReason;
+}>;
+
 export type Sep1Data = Readonly<{
   organizationName: string;
   organizationUrl?: string;
@@ -32,6 +51,8 @@ export type Sep1Data = Readonly<{
   endpoints: DiscoveredAnchorEndpoints;
   signingKey?: string;
   assets: readonly DiscoveredAnchorAsset[];
+  /** Bounded list of optional fields or currencies that were ignored. */
+  ignored: readonly Sep1IgnoredItem[];
 }>;
 
 export type DiscoveredAnchor = Readonly<{

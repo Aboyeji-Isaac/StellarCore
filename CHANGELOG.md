@@ -43,6 +43,7 @@ with your pull request.
 
 ### Fixed
 
+- A `stellar.toml` with an empty or invalid optional field, an `http://` organization website, or a currency given by `code_template` or a linked file is no longer rejected; the valid parts are kept and a bounded list of what was ignored is returned (#825).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
 - Made the reputation metric availability page load the public reputation list and report stale, empty and failed reads separately (#768).
 - Showed anchors in the settlement percentile inspector, which previously always reported no data.
