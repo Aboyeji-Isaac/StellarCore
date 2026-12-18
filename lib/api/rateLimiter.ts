@@ -14,6 +14,8 @@
  *   leak memory after the window passes.
  */
 
+import { PUBLIC_API_CORS_HEADERS } from "@/lib/api/http";
+
 export const PUBLIC_RATE_LIMIT = 100;
 export const PUBLIC_RATE_LIMIT_WINDOW_MS = 60_000;
 
@@ -63,7 +65,10 @@ export function createRateLimiter(
           allowed: false,
           response: Response.json(RATE_LIMIT_ERROR_BODY, {
             status: 429,
-            headers: Object.freeze({ "Cache-Control": "no-store" }),
+            headers: Object.freeze({
+              ...PUBLIC_API_CORS_HEADERS,
+              "Cache-Control": "no-store",
+            }),
           }),
         });
       }
