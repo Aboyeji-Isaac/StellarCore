@@ -11,6 +11,7 @@ with your pull request.
 
 ### Added
 
+- Read-only Atom feed of a corridor's recorded rate observations at `/corridors/<slug>/feed.xml`, linked from the corridor page, rate limited, and marked when served from a saved older copy (#792).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
 - Pull-request malware detection for payloads hidden in configuration files, long whitespace runs, and newer PolinRider markers.
 - End-to-end evidence provenance walkthrough documenting the journey from reviewed registry configuration to dashboard-rendered rate observation (#597).

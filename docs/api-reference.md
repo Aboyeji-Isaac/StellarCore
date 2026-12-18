@@ -663,12 +663,37 @@ lists.
 
 ---
 
+## GET /corridors/{slug}/feed.xml
+
+Read-only [Atom](https://www.rfc-editor.org/rfc/rfc4287) feed of a corridor's
+recorded rate observations, served by
+`app/corridors/[slug]/feed.xml/route.ts`. It is built from the same read as
+`GET /api/rates/history` with its default 30-day window, with one entry per
+recorded observation, newest first, up to 50.
+
+- Each entry gives the anchor, the rate with its unit (for USDC to BRL,
+  "5.1 USDC per 1 BRL": the amount of the source asset for one unit of the
+  destination asset), the capture time, and a link to the corridor page. Every
+  entry says it is a recorded indicative rate, not an offer or a firm quote.
+- Entry IDs are `urn:stellarcore:corridor:{slug}:observation:{anchor}:{capturedAt}`,
+  so an observation keeps its ID on every read and appears once. The feed's
+  `updated` time is its newest observation (or the read time when there are none).
+- A corridor with no observations returns a valid, empty feed.
+- An unknown or malformed corridor returns `404` and a read failure returns
+  `500`, both as the JSON error envelope, never as an empty feed.
+- When the last saved copy is served after a transient database failure, the
+  feed's `subtitle` says so and the `X-Evidence-*` and `Warning` headers are set.
+- Responses are `Cache-Control: no-store` and share the public rate limit.
+
+---
+
 ## Rate limiting
 
 Introduced in this change set. All **eight** public GET routes
 (`/api/anchors`, `/api/anchors/{slug}`, `/api/corridors`,
 `/api/corridors/{slug}`, `/api/rates`, `/api/rates/history`, `/api/reputation`,
-`/api/reputation/{slug}`) are limited to **100 requests per minute per client
+`/api/reputation/{slug}`) and the corridor Atom feed
+(`/corridors/{slug}/feed.xml`) are limited to **100 requests per minute per client
 IP** (`lib/api/rateLimiter.ts`).
 
 - **Client identity:** the first entry of the `x-forwarded-for` header, then

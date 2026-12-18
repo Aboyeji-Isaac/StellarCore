@@ -52,6 +52,7 @@ test("corridor metadata is truthful for success, not-found, and read failures", 
   assert.deepEqual(await generateCorridorMetadata({ params: Promise.resolve({ slug: "usdc-brl" }) }), {
     title: "USDC → BRL — StellarCore",
     description: "Read-only evidence for the US to BR corridor.",
+    alternates: { types: { "application/atom+xml": "/corridors/usdc-brl/feed.xml" } },
   });
   corridorResult.current = { status: 404, body: { error: { code: "corridor_not_found", message: "Corridor not found." } } };
   assert.deepEqual(await generateCorridorMetadata({ params: Promise.resolve({ slug: "missing" }) }), { title: "Corridor not found — StellarCore" });
