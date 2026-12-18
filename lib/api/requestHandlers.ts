@@ -69,18 +69,15 @@ export async function handleRatesRequest(
     );
 
     if (corridorValues.length > 1 || hasUnsupportedParameter) {
-      return Response.json(
-        {
+      return publicApiJsonResponse({
+        status: 400,
+        body: {
           error: {
             code: "invalid_query",
             message: "The query parameters are invalid.",
           },
         },
-        {
-          status: 400,
-          headers: { "Cache-Control": "no-store" },
-        },
-      );
+      });
     }
 
     const corridor = readQueryParameter(searchParams, "corridor");

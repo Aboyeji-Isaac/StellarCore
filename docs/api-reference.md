@@ -33,8 +33,32 @@ by copying README examples.
 ```
 
 - **Rate limiting:** all eight public routes are rate limited per client IP
-  (see [Rate limiting](#rate-limiting) at the end). The single internal cron
-  route is **not** rate limited.
+  (see [Rate limiting](#rate-limiting) at the end). Internal cron routes under
+  `/api/internal/*` are **not** rate limited.
+- **CORS (public read-only routes):** all eight public `GET` routes send
+  `Access-Control-Allow-Origin: *` and
+  `Access-Control-Expose-Headers: X-Evidence-State, X-Evidence-Generated-At, X-Evidence-Expires-At, X-Evidence-Source-Time, Warning`
+  on success, error, and `429` rate-limited responses.
+  `Access-Control-Allow-Credentials` is never sent. Internal routes under
+  `/api/internal/*` send no CORS headers.
+
+### Browser `fetch` example
+
+Because the public endpoints are read-only `GET` routes with
+`Access-Control-Allow-Origin: *`, browser code on another website can read them
+directly without a proxy server:
+
+```js
+const response = await fetch("https://api.example.com/api/rates?corridor=usdc-us-brl-br");
+if (!response.ok) {
+  const { error } = await response.json();
+  throw new Error(`${error.code}: ${error.message}`);
+}
+
+const evidenceState = response.headers.get("X-Evidence-State"); // "stale" when fallback is active, otherwise null
+const data = await response.json();
+console.log({ evidenceState, medianRate: data.medianRate });
+```
 
 ---
 
@@ -701,6 +725,10 @@ call the limiter.
   aliases; the paths above are the only public surface.
 - **GET only.** Every route module exports only `GET` and never
   `POST`/`PUT`/`PATCH`/`DELETE`.
-- **No cookies, no CORS headers** are set by these handlers.
+- **No cookies; public read-only CORS.** All eight public `GET` routes send
+  `Access-Control-Allow-Origin: *` and `Access-Control-Expose-Headers` on
+  success, error, and `429` rate-limited responses, and never send
+  `Access-Control-Allow-Credentials`. Internal routes under `/api/internal/*`
+  send no CORS headers.
 - **`Cache-Control: no-store`** is set on all success and error responses,
   including the 429 rate-limit response.
