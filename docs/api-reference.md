@@ -129,12 +129,32 @@ Derived from `serializeAnchorDetail` in `lib/api/anchors.ts`.
         "destinationAsset": "BRL",
         "destinationCountry": "BR"
       }
-    ]
+    ],
+    "publishedDetails": {
+      "sourceUrl": "https://zeam.money/.well-known/stellar.toml",
+      "recordedAt": "2026-12-17T09:30:00.000Z",
+      "network": "Public Global Stellar Network ; September 2015",
+      "services": [
+        { "field": "TRANSFER_SERVER_SEP0024", "url": "https://zeam.money/sep24" }
+      ],
+      "assets": [
+        { "code": "USDC", "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
+        { "code": "BRL", "issuer": null }
+      ]
+    }
   }
 }
 ```
 
 An anchor with no mapped corridors returns `"corridors": []` with a `200`.
+
+`publishedDetails` is optional and additive. It holds what the anchor publishes
+in its own `stellar.toml`, as saved by the last successful sync: `recordedAt` is
+that sync's time, `services` lists the validated HTTPS service addresses (in a
+fixed order), and `assets` lists each listed asset with its full issuer, or
+`null` when the anchor lists none. A failed sync does not change it. The field
+is omitted for an anchor that has not been synced since it was introduced. These
+are values the anchor publishes, not a statement that any service works.
 
 ### 400 Bad Request
 

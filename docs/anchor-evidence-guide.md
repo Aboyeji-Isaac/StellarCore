@@ -82,6 +82,14 @@ empty or invalid is ignored and the rest of the file is kept:
 Parsing returns a bounded list (at most 25) of what was ignored, as field names,
 currency positions and reason codes only, never text from the anchor.
 
+### Published technical details
+
+Each successful sync also saves the validated service addresses, listed assets
+(code and full issuer) and network, with the time of that sync. The anchor page
+and `GET /api/anchors/{slug}` (`publishedDetails`) show them as what the anchor
+publishes, not as a claim that any service works. A failed sync keeps the last
+saved details and their original time.
+
 The dashboard uses the known advertised SEP numbers to display descriptive capability labels. The currently recognized labels include:
 
 | SEP | Dashboard description |

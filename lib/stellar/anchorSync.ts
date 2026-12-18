@@ -5,6 +5,7 @@ import {
   Sep1DiscoveryError,
   type Sep1ErrorCode,
 } from "@/lib/stellar/sep1";
+import { toPublishedDetails } from "@/lib/stellar/anchorPublishedDetails";
 import type {
   AnchorRegistryEntry,
   DiscoveredAnchor,
@@ -63,12 +64,15 @@ export async function persistDiscoveredAnchor(
   order: bigint,
 ): Promise<PersistedAnchor | null> {
   const { db } = await import("@/lib/dbClient");
+  const publishedDetails = JSON.stringify(toPublishedDetails(anchor));
   const affected = await db.$executeRaw`
-    INSERT INTO anchors (slug, name, home_domain, toml_url, seps, is_transfer_capable, status, last_sync_order)
-    VALUES (${anchor.slug}, ${anchor.name}, ${anchor.homeDomain}, ${anchor.tomlUrl}, ${[...anchor.seps]}, ${anchor.isTransferCapable}, 'LIVE'::anchor_status, ${order})
+    INSERT INTO anchors (slug, name, home_domain, toml_url, seps, is_transfer_capable, status, last_sync_order, published_details, published_details_recorded_at)
+    VALUES (${anchor.slug}, ${anchor.name}, ${anchor.homeDomain}, ${anchor.tomlUrl}, ${[...anchor.seps]}, ${anchor.isTransferCapable}, 'LIVE'::anchor_status, ${order}, ${publishedDetails}::jsonb, CURRENT_TIMESTAMP)
     ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, home_domain = EXCLUDED.home_domain,
       toml_url = EXCLUDED.toml_url, seps = EXCLUDED.seps, is_transfer_capable = EXCLUDED.is_transfer_capable,
-      status = EXCLUDED.status, last_sync_order = EXCLUDED.last_sync_order, updated_at = CURRENT_TIMESTAMP
+      status = EXCLUDED.status, last_sync_order = EXCLUDED.last_sync_order,
+      published_details = EXCLUDED.published_details, published_details_recorded_at = EXCLUDED.published_details_recorded_at,
+      updated_at = CURRENT_TIMESTAMP
     WHERE anchors.last_sync_order < EXCLUDED.last_sync_order
   `;
   if (affected === 0) return null;

@@ -24,6 +24,17 @@ export type DiscoveredAnchorAsset = Readonly<{
   anchorAsset?: string;
 }>;
 
+/**
+ * What an anchor's validated stellar.toml publishes about its services and
+ * assets. This is exactly what is saved after a successful sync; nothing is
+ * fetched from the anchor to produce it.
+ */
+export type AnchorPublishedDetails = Readonly<{
+  network: string;
+  endpoints: DiscoveredAnchorEndpoints;
+  assets: readonly Readonly<{ code: string; issuer?: string }>[];
+}>;
+
 export type Sep1IgnoredReason =
   | "INVALID_VALUE"
   | "UNSUPPORTED_SCHEME"
