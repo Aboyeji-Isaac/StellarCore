@@ -53,6 +53,14 @@ enum ScheduledSourceSuppressionState {
   @@map("scheduled_source_suppression_state")
 }
 
+enum AnchorCheckOutcome {
+  SUCCEEDED
+  FAILED
+  NOT_ATTEMPTED
+
+  @@map("anchor_check_outcome")
+}
+
 model Anchor {
   id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug              String       @unique
@@ -228,4 +236,20 @@ model ScheduledSourceSuppression {
   @@unique([anchorSlug, corridorSlug], map: "scheduled_source_suppressions_source_key")
   @@index([state], map: "scheduled_source_suppressions_state_idx")
   @@map("scheduled_source_suppressions")
+}
+
+/// Append-only history of daily SEP-1 stellar.toml checks (#787).
+/// Each sync run inserts one row per reviewed anchor and never updates or
+/// deletes earlier rows. Anchor slug is stored directly so failures for
+/// reviewed anchors without an existing row in `anchors` are still recorded.
+model AnchorCheck {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  anchorSlug  String             @map("anchor_slug")
+  checkedAt   DateTime           @default(now()) @map("checked_at") @db.Timestamptz(6)
+  outcome     AnchorCheckOutcome
+  failureCode String?            @map("failure_code")
+  durationMs  Int                @map("duration_ms")
+
+  @@index([anchorSlug, checkedAt(sort: Desc), id(sort: Desc)], map: "anchor_checks_anchor_slug_checked_at_id_idx")
+  @@map("anchor_checks")
 }
