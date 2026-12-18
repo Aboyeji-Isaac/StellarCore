@@ -61,6 +61,24 @@ export function advancePermanentSuppression(
   });
 }
 
+/**
+ * Applies a successful capture to a source's counter. The count tracks
+ * *consecutive* failures, so a success clears it. A source that is already
+ * suppressed is returned unchanged: a success never reactivates it, only the
+ * reviewed manual reactivation path does.
+ */
+export function resetConsecutiveFailures(
+  previous: SuppressionCounterState,
+): SuppressionCounterState {
+  if (previous.state === "SUPPRESSED") return previous;
+
+  return Object.freeze({
+    state: "ACTIVE",
+    consecutiveFailures: 0,
+    suppressedAt: null,
+  });
+}
+
 export function reactivatePermanentSuppression(): SuppressionCounterState {
   return Object.freeze({
     state: "ACTIVE",
