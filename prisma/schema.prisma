@@ -63,6 +63,11 @@ model Anchor {
   isTransferCapable Boolean      @default(false) @map("is_transfer_capable")
   status            AnchorStatus @default(UNKNOWN)
   lastSyncOrder     BigInt       @default(0) @map("last_sync_order")
+  // What the anchor's validated stellar.toml published at the last successful
+  // sync (network, service addresses, listed assets). Null until recorded; a
+  // failed sync leaves both columns unchanged.
+  publishedDetails           Json?     @map("published_details")
+  publishedDetailsRecordedAt DateTime? @map("published_details_recorded_at") @db.Timestamptz(6)
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 

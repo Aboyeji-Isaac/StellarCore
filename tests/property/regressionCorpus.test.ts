@@ -41,7 +41,7 @@ function loadExpectations(): Array<[string, { error: string | null; invariant?: 
     // Corpus seeded with the structural cases the fuzzer explores. Each pins
     // a parser decision that must not change unnoticed.
     ["sep1/invalid-array-document.toml", { error: "INVALID_TOML" }],
-    ["sep1/https-only-endpoints.toml", { error: "INVALID_DATA" }],
+    ["sep1/https-only-endpoints.toml", { error: null, invariant: "insecure-endpoint-ignored" }],
     ["sep1/minimal-valid.toml", { error: null, invariant: "frozen-and-normalized" }],
     ["sep1/duplicate-currency.toml", { error: null, invariant: "assets-preserved" }],
     ["sep1/type-confused-network-passphrase.toml", { error: "MISSING_REQUIRED_DATA" }],
@@ -105,6 +105,11 @@ function assertSep1Outcome(
     if (expected.invariant === "frozen-and-normalized") {
       assert.equal(Object.isFrozen(data), true);
       assert.ok(data.organizationName.length > 0);
+    }
+    if (expected.invariant === "insecure-endpoint-ignored") {
+      assert.equal(data.endpoints.transferServer, undefined, `${fixture}: http address must not be advertised`);
+      assert.equal(data.seps.includes(6), false, `${fixture}: SEP-6 must not be inferred`);
+      assert.deepEqual(data.ignored, [{ scope: "FIELD", field: "TRANSFER_SERVER", reason: "UNSUPPORTED_SCHEME" }]);
     }
     if (expected.invariant === "assets-preserved") {
       assert.ok(data.assets.length >= 2, `${fixture}: assets must survive`);

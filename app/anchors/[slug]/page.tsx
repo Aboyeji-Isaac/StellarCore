@@ -8,6 +8,7 @@ import { getAnchorApiResult } from "@/lib/api/anchors";
 import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
 import { ProductHeader } from "@/components/ui/ProductHeader";
+import { PublishedTechnicalDetails } from "@/components/anchors/PublishedTechnicalDetails";
 import { ReputationMetricsList } from "@/components/reputation/ReputationMetricsList";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 import type {
@@ -129,6 +130,8 @@ export default async function AnchorPage({ params }: Props) {
               </div>
             )}
           </section>
+
+          <PublishedTechnicalDetails details={anchor.publishedDetails} status={anchor.status} />
 
           <section aria-labelledby="corridors-heading" className="mt-10">
             <p className="eyebrow">Associated corridors</p>
