@@ -1,5 +1,6 @@
 
 import { publicApiErrorResult } from "@/lib/api/errors";
+import { API_SECURITY_HEADERS } from "@/lib/security/browserHeaders";
 import type { PublicApiErrorCode } from "@/types/api/errors";
 
 export type PublicApiHttpResult = Readonly<{
@@ -58,6 +59,10 @@ export function publicApiJsonResponse(
 
   if (isError || !hasCacheControl) {
     mergedHeaders["Cache-Control"] = "no-store";
+  }
+
+  for (const [key, value] of Object.entries(API_SECURITY_HEADERS)) {
+    mergedHeaders[key] = value;
   }
 
   return Response.json(result.body, {
