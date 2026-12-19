@@ -18,7 +18,7 @@ import type {
 test("empty persisted directory is a successful immutable response", async () => {
   const result = await getAnchorsApiResult({ repository: repository([]) });
 
-  assert.deepEqual(result, { status: 200, body: { anchors: [], count: 0 } });
+  assert.deepEqual(result, { status: 200, body: { anchors: [], count: 0, total: 0 } });
   assert.equal(Object.isFrozen(result.body), true);
   if (result.status === 200) assert.equal(Object.isFrozen(result.body.anchors), true);
 });
@@ -37,6 +37,7 @@ test("one anchor serializes sorted SEPs and corridor count without UUIDs", () =>
       corridorCount: 1,
     }],
     count: 1,
+    total: 1,
   });
   assert.equal("id" in body.anchors[0]!, false);
   assert.doesNotThrow(() => JSON.stringify(body));
@@ -192,10 +193,18 @@ test("list pagination returns the full registry by default and slices only when 
   const beyond = await getAnchorsApiResult({ repository: directory }, { limit: "2", offset: "9" });
   if (unpaginated.status !== 200 || limitOnly.status !== 200 || offsetOnly.status !== 200 || windowed.status !== 200 || beyond.status !== 200) assert.fail("expected pagination requests to succeed");
   assert.deepEqual(unpaginated.body.anchors.map(({ slug }) => slug), ["cowrie", "moneygram", "zeam"]);
+  assert.equal(unpaginated.body.count, 3);
+  assert.equal(unpaginated.body.total, 3);
   assert.deepEqual(limitOnly.body.anchors.map(({ slug }) => slug), ["cowrie", "moneygram"]);
+  assert.equal(limitOnly.body.count, 2);
+  assert.equal(limitOnly.body.total, 3);
   assert.deepEqual(offsetOnly.body.anchors.map(({ slug }) => slug), ["moneygram", "zeam"]);
+  assert.equal(offsetOnly.body.count, 2);
+  assert.equal(offsetOnly.body.total, 3);
   assert.deepEqual(windowed.body.anchors.map(({ slug }) => slug), ["moneygram"]);
-  assert.deepEqual(beyond.body, { anchors: [], count: 0 });
+  assert.equal(windowed.body.count, 1);
+  assert.equal(windowed.body.total, 3);
+  assert.deepEqual(beyond.body, { anchors: [], count: 0, total: 3 });
 });
 
 test("invalid pagination returns 400 before repository access", async () => {

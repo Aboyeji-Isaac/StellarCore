@@ -76,7 +76,8 @@ Derived from `serializeAnchors` in `lib/api/anchors.ts` and its unit tests.
       "corridorCount": 1
     }
   ],
-  "count": 1
+  "count": 1,
+  "total": 1
 }
 ```
 
@@ -89,7 +90,7 @@ Notes on the fields:
 - The empty directory is still a `200`:
 
 ```json
-{ "anchors": [], "count": 0 }
+{ "anchors": [], "count": 0, "total": 0 }
 ```
 
 ### 500 Internal Server Error
@@ -180,14 +181,15 @@ Derived from `serializeCorridors` in `lib/api/corridors.ts`.
       "anchorCount": 1
     }
   ],
-  "count": 1
+  "count": 1,
+  "total": 1
 }
 ```
 
 Empty directory:
 
 ```json
-{ "corridors": [], "count": 0 }
+{ "corridors": [], "count": 0, "total": 0 }
 ```
 
 ### 500 Internal Server Error
@@ -492,7 +494,8 @@ without a persisted reputation score are `"not_evaluated"`.
       "computedAt": null
     }
   ],
-  "count": 1
+  "count": 1,
+  "total": 1
 }
 ```
 
