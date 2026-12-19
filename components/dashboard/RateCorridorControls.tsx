@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SectionEmpty } from "@/components/dashboard/SectionStates";
 import {
   DEFAULT_RATE_CORRIDOR_SLUG,
   type CorridorSelection,
@@ -110,26 +109,6 @@ export function UnknownCorridorNotice({
           Show USDC (US) → BRL (BR)
         </Link>
       )}
-    </div>
-  );
-}
-
-export function ReviewedCorridorNoRates({
-  corridor,
-}: Readonly<{
-  corridor: ReviewedCorridorOption;
-}>) {
-  return (
-    <div className="rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-6">
-      <h3
-        className="text-xl text-[var(--white)]"
-        style={{ fontFamily: "var(--display)" }}
-      >
-        {corridor.label}
-      </h3>
-      <div className="mt-4">
-        <SectionEmpty message="No rate observations are currently persisted for this corridor." />
-      </div>
     </div>
   );
 }

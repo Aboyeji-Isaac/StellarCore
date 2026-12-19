@@ -5,21 +5,20 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   RateCorridorControls,
-  ReviewedCorridorNoRates,
   UnknownCorridorNotice,
 } from "@/components/dashboard/RateCorridorControls";
+import { RatePanelView } from "@/components/dashboard/RatePanelView";
 import { CORRIDOR_REGISTRY } from "@/constants/corridors";
 import {
   buildDashboardCorridorUrl,
   DEFAULT_RATE_CORRIDOR_SLUG,
-  isReviewedCorridorEmptyResult,
   readCorridorParamFromSearch,
   resolveSelectedCorridor,
   REVIEWED_CORRIDOR_OPTIONS,
 } from "@/lib/rates/corridorSelection";
 import { createDashboardRateLoader } from "@/lib/rates/dashboardRateRequests";
 import type { RatesApiResult } from "@/types/api/rates";
-import { exposeReactForClassicJsx } from "../../support/dashboardContracts";
+import { exposeReactForClassicJsx, withTestAppRouter } from "../../support/dashboardContracts";
 
 exposeReactForClassicJsx();
 
@@ -124,23 +123,63 @@ test("unknown corridor values show a clear message and never substitute another 
   assert.match(ratePanelSource, /if \(selection\.kind === "unknown"\)/);
 });
 
-test("a reviewed corridor with no persisted rates states so plainly", () => {
-  assert.equal(isReviewedCorridorEmptyResult(404, "corridor_not_found"), true);
-  assert.equal(isReviewedCorridorEmptyResult(500, "internal_error"), false);
-
+test("a reviewed corridor with no persisted rates or unpersisted corridor renders clear states", () => {
   const selection = resolveSelectedCorridor("ngnt-ng-ngn-ng");
   assert.equal(selection.kind, "selected");
   if (selection.kind !== "selected") return;
 
-  const html = renderToStaticMarkup(
-    createElement(ReviewedCorridorNoRates, {
-      corridor: selection.corridor,
+  const emptyHtml = renderToStaticMarkup(
+    createElement(RatePanelView, {
+      corridorSlug: selection.slug,
+      result: {
+        status: 200,
+        body: {
+          corridor: {
+            slug: "ngnt-ng-ngn-ng",
+            sourceAsset: "NGNT",
+            sourceCountry: "NG",
+            destinationAsset: "NGN",
+            destinationCountry: "NG",
+          },
+          evaluatedAt: "2026-12-17T00:00:00.000Z",
+          state: "insufficient_fresh_sources",
+          medianRate: null,
+          sourceCount: 0,
+          freshSourceCount: 0,
+          reviewedCandidateConfiguration: { candidateCount: 2, uniqueAnchorCount: 2 },
+          medianRequirement: { minimumFreshIndependentSources: 2 },
+          observations: [],
+        },
+      },
     }),
   );
-  assert.match(html, /NGNT \(NG\) → NGN \(NG\)/);
-  assert.match(html, /No rate observations are currently persisted for this corridor\./);
-  assert.match(html, /role="status"/);
-  assert.doesNotMatch(html, /role="alert"/);
+  assert.match(emptyHtml, /NGNT \(NG\) → NGN \(NG\)/);
+  assert.match(emptyHtml, /No rate observations are currently persisted for this corridor\./);
+  assert.match(emptyHtml, /data-evidence-state="empty"/);
+  assert.match(emptyHtml, /role="status"/);
+  assert.doesNotMatch(emptyHtml, /role="alert"/);
+  assert.match(emptyHtml, /href="\/corridors\/ngnt-ng-ngn-ng"/);
+
+  const notFoundHtml = renderToStaticMarkup(
+    withTestAppRouter(
+      createElement(RatePanelView, {
+        corridorSlug: selection.slug,
+        result: {
+          status: 404,
+          body: {
+            error: {
+              code: "corridor_not_found",
+              message: "Corridor not found.",
+            },
+          },
+        },
+      }),
+    ),
+  );
+  assert.match(notFoundHtml, /Corridor not found\./);
+  assert.match(notFoundHtml, /data-evidence-state="unavailable"/);
+  assert.match(notFoundHtml, /role="alert"/);
+  assert.match(notFoundHtml, /href="\/corridors\/ngnt-ng-ngn-ng"/);
 });
 
 test("failed read surfaces safe error state and rejects mismatched corridor payloads", async () => {

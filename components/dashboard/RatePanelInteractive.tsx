@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   RateCorridorControls,
-  ReviewedCorridorNoRates,
   UnknownCorridorNotice,
 } from "@/components/dashboard/RateCorridorControls";
 import { RatePanelView } from "@/components/dashboard/RatePanelView";
@@ -11,7 +10,6 @@ import { SectionSkeleton } from "@/components/dashboard/SectionStates";
 import {
   buildDashboardCorridorUrl,
   DEFAULT_RATE_CORRIDOR_SLUG,
-  isReviewedCorridorEmptyResult,
   readCorridorParamFromSearch,
   resolveSelectedCorridorFromOptions,
   type CorridorSelection,
@@ -136,13 +134,6 @@ export function RatePanelInteractive({
 
     if (loadingSlug !== null || result === null) {
       return <SectionSkeleton label="rates" />;
-    }
-
-    if (
-      result.status !== 200 &&
-      isReviewedCorridorEmptyResult(result.status, result.body.error.code)
-    ) {
-      return <ReviewedCorridorNoRates corridor={selection.corridor} />;
     }
 
     return <RatePanelView result={result} corridorSlug={selection.slug} />;

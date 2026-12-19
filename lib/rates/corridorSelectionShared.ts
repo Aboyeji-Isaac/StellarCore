@@ -96,10 +96,3 @@ export function buildDashboardCorridorUrl(
   params.set("corridor", corridorSlug);
   return `/dashboard?${params.toString()}`;
 }
-
-export function isReviewedCorridorEmptyResult(
-  status: number,
-  errorCode: string | undefined,
-): boolean {
-  return status === 404 && errorCode === "corridor_not_found";
-}

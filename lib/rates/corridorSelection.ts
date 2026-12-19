@@ -8,7 +8,6 @@ import {
 export {
   buildDashboardCorridorUrl,
   DEFAULT_RATE_CORRIDOR_SLUG,
-  isReviewedCorridorEmptyResult,
   readCorridorParamFromSearch,
   resolveSelectedCorridorFromOptions,
   type CorridorSelection,
