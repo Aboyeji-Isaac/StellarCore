@@ -1,5 +1,11 @@
 
-import { publicApiErrorResult } from "@/lib/api/errors";
+import {
+  consolePublicApiErrorReporter,
+  generateRequestId,
+  publicApiErrorResult,
+  REQUEST_ID_HEADER,
+  type PublicApiErrorReporter,
+} from "@/lib/api/errors";
 import type { PublicApiErrorCode } from "@/types/api/errors";
 
 export type PublicApiHttpResult = Readonly<{
@@ -40,12 +46,17 @@ export async function respondUnlessRequestAborted(
 export function publicApiJsonResponse(
   result: PublicApiHttpResult,
   headers: Readonly<Record<string, string>> = {},
+  options: Readonly<{ requestId?: string }> = {},
 ): Response {
   const isError = result.status >= 400;
   const mergedHeaders: Record<string, string> = {};
 
   for (const [key, value] of Object.entries(headers)) {
-    if (isError && key.toLowerCase() === "cache-control") {
+    const lower = key.toLowerCase();
+    if (isError && lower === "cache-control") {
+      continue;
+    }
+    if (lower === REQUEST_ID_HEADER.toLowerCase()) {
       continue;
     }
 
@@ -59,6 +70,8 @@ export function publicApiJsonResponse(
   if (isError || !hasCacheControl) {
     mergedHeaders["Cache-Control"] = "no-store";
   }
+
+  mergedHeaders[REQUEST_ID_HEADER] = options.requestId ?? generateRequestId();
 
   return Response.json(result.body, {
     status: result.status,
@@ -87,21 +100,38 @@ export function publicApiErrorResponse<Code extends PublicApiErrorCode>(
   code: Code,
   message: string,
   headers: Readonly<Record<string, string>> = {},
+  options: Readonly<{ requestId?: string }> = {},
 ): Response {
   return publicApiJsonResponse(
     publicApiErrorResult(code, message),
     headers,
+    options,
   );
 }
 
 export function publicApiUnexpectedErrorResponse(
-  _error?: unknown,
+  error?: unknown,
   message: string = "An unexpected error occurred.",
   headers: Readonly<Record<string, string>> = {},
+  options: Readonly<{
+    route?: string;
+    operation?: string;
+    reportError?: PublicApiErrorReporter;
+  }> = {},
 ): Response {
+  const requestId = generateRequestId();
+  if (error !== undefined) {
+    (options.reportError ?? consolePublicApiErrorReporter)(error, {
+      operation: options.operation ?? "public-api.unexpected",
+      code: "internal_error",
+      requestId,
+      ...(options.route ? { route: options.route } : {}),
+    });
+  }
   return publicApiErrorResponse(
     "internal_error",
     message,
     headers,
+    { requestId },
   );
 }

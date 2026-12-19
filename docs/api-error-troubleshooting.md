@@ -182,6 +182,23 @@ Never include the following in a public report:
 - Customer information or unrelated personal data.
 - Raw exception output that may contain secrets or infrastructure details.
 
+## Reporting a failed request (`X-Request-Id`)
+
+Every public API JSON response includes a server-generated `X-Request-Id`
+header containing a random UUID reference. Caller-supplied `X-Request-Id`
+values are never reused.
+
+When reporting an unexpected `500 internal_error` to maintainers, include:
+
+- The `X-Request-Id` response header value
+- The endpoint path and HTTP status code
+- The approximate UTC timestamp of the request
+
+Maintainers can correlate that `X-Request-Id` with the single structured JSON
+error log entry emitted by the server (`requestId`, `operation`, `code`, and a
+safe error description without connection strings, hostnames, query text, or
+request headers).
+
 ## 5. Handling HTTP 429 rate limiting
 
 The public API applies a shared in-memory fixed-window rate limiter to its
