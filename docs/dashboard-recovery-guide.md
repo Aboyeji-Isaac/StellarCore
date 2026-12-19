@@ -121,9 +121,11 @@ This is idempotent and safe to re-run.
 
 ### 429 Rate Limited → Too Many Requests
 - **Cause**: >100 requests/minute from same IP (per-instance limit)
-- **Headers**: `Retry-After: 60` (seconds until window resets)
+- **Headers**: `Retry-After: <1–60>` (whole seconds until this instance's current window resets)
 
-**Action**: Wait 60 seconds, then refresh. No server action needed.
+Because each server instance counts separately in memory, `Retry-After` is not an exact promise across instances.
+
+**Action**: Wait at least `Retry-After` seconds, then refresh. No server action needed.
 
 ---
 

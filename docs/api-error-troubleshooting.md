@@ -215,6 +215,7 @@ serverless instances.
 ```http
 HTTP/1.1 429 Too Many Requests
 Cache-Control: no-store
+Retry-After: 42
 Content-Type: application/json
 ```
 
@@ -229,14 +230,15 @@ Content-Type: application/json
 
 ### Retry behavior
 
+Every `429` response includes `Retry-After` set to a whole number of seconds
+(`1`–`60`) until the current fixed window ends on the responding instance.
+Because each server instance counts separately in memory, `Retry-After` is not
+an exact global promise across instances.
+
 The current 429 response does **not** include:
 
-- `Retry-After`
 - `X-RateLimit-Reset`
 - A request ID or `X-Request-Id` header.
-
-Therefore, a client cannot calculate an exact retry time from a response
-header.
 
 When a client receives `429`:
 
