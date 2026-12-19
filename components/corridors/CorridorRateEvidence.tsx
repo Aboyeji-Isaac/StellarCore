@@ -57,10 +57,20 @@ export function CorridorRateEvidence({ rates }: Props) {
 
         {rates.observations.length === 0 ? (
           <p className="mt-5 border-t border-[var(--ghost)] pt-4 text-sm text-[var(--muted)]">
-            No rate observations are currently persisted for this corridor.
+            {(rates.suppressedSourceCount ?? 0) > 0
+              ? "Stored rates exist for this corridor, but they are not shown because their source was stopped after repeated errors."
+              : "No rate observations are currently persisted for this corridor."}
           </p>
         ) : (
           <>
+            {(rates.suppressedSourceCount ?? 0) > 0 ? (
+              <p className="mt-5 border-t border-[var(--ghost)] pt-4 text-sm text-[var(--muted)]">
+                {rates.suppressedSourceCount}{" "}
+                {rates.suppressedSourceCount === 1
+                  ? "stored rate source is not shown because it was stopped after repeated errors."
+                  : "stored rate sources are not shown because they were stopped after repeated errors."}
+              </p>
+            ) : null}
             <p id="rate-observations-scroll-hint" className="sr-only">
               The observations table scrolls horizontally. Focus it and use the left and right arrow keys to reveal every column.
             </p>

@@ -90,6 +90,7 @@ export function RatePanelView({
     medianRate,
     sourceCount,
     freshSourceCount,
+    suppressedSourceCount = 0,
     reviewedCandidateConfiguration,
     medianRequirement,
     observations,
@@ -257,10 +258,24 @@ export function RatePanelView({
 
       {observations.length === 0 ? (
         <div className="mt-6">
-          <SectionEmpty message="No rate observations are currently persisted for this corridor." />
+          <SectionEmpty
+            message={
+              suppressedSourceCount > 0
+                ? "Stored rates exist for this corridor, but they are not shown because their source was stopped after repeated errors."
+                : "No rate observations are currently persisted for this corridor."
+            }
+          />
         </div>
       ) : (
         <div className="mt-6 overflow-x-auto">
+          {suppressedSourceCount > 0 ? (
+            <p className="mb-3 text-sm text-[var(--muted)]">
+              {suppressedSourceCount}{" "}
+              {suppressedSourceCount === 1
+                ? "stored rate source is not shown because it was stopped after repeated errors."
+                : "stored rate sources are not shown because they were stopped after repeated errors."}
+            </p>
+          ) : null}
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[var(--ghost)] text-xs uppercase tracking-wide text-[var(--muted)]">

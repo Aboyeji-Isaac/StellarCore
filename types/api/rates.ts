@@ -42,6 +42,7 @@ export type PublicRatesResponse = Readonly<{
   medianRate: string | null;
   sourceCount: number;
   freshSourceCount: number;
+  suppressedSourceCount?: number;
   reviewedCandidateConfiguration: PublicReviewedCandidateConfiguration;
   medianRequirement: PublicMedianRequirement;
   observations: readonly PublicRateObservation[];

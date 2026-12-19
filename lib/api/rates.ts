@@ -146,6 +146,7 @@ export function serializeRates(result: LatestCorridorRate): PublicRatesResponse 
     medianRate: result.median,
     sourceCount: result.totalIndependentSources,
     freshSourceCount: result.freshSourceCount,
+    suppressedSourceCount: result.suppressedSourceCount ?? 0,
     reviewedCandidateConfiguration,
     medianRequirement: Object.freeze({
       minimumFreshIndependentSources: MIN_FRESH_SOURCES,
