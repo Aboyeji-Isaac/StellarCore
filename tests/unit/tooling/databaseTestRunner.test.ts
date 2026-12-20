@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
@@ -32,22 +31,26 @@ test("database test command accepts only local, clearly named test databases", (
   }
 });
 
-test("the command refuses a non-test database before starting any test", () => {
-  const result = spawnSync(
-    process.execPath,
-    ["--import", "tsx", "scripts/run-database-tests.ts"],
-    {
-      cwd: new URL("../../..", import.meta.url).pathname,
-      env: {
-        ...process.env,
-        DATABASE_URL: "postgresql://user:pass@db.example.com:5432/stellarcore",
-      },
-      encoding: "utf8",
-    },
+test("non-local and non-test database URLs are refused with bounded messages", () => {
+  const remote = validateTestDatabaseUrl(
+    "postgresql://user:pass@db.example.com:5432/stellarcore_test",
   );
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /Refusing to run database tests/);
-  assert.doesNotMatch(result.stderr, /pass@|db\.example\.com/);
+  assert.equal(remote.ok, false);
+  if (!remote.ok) {
+    assert.equal(remote.code, "NON_LOCAL_DATABASE");
+    assert.match(remote.message, /Refusing to run database tests/);
+    assert.doesNotMatch(remote.message, /pass@|db\.example\.com/);
+  }
+
+  const nonTest = validateTestDatabaseUrl(
+    "postgresql://user:pass@localhost:5432/stellarcore",
+  );
+  assert.equal(nonTest.ok, false);
+  if (!nonTest.ok) {
+    assert.equal(nonTest.code, "NON_TEST_DATABASE");
+    assert.match(nonTest.message, /Refusing to run database tests/);
+    assert.doesNotMatch(nonTest.message, /pass@|user:/);
+  }
 });
 
 test("the runner collects every database integration file except the live TLS pair", () => {

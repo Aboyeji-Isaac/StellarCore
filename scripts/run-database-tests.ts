@@ -1,6 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { run } from "node:test";
+import { tap } from "node:test/reporters";
 import { pathToFileURL } from "node:url";
 
 /**
@@ -193,7 +194,7 @@ export function evaluateDatabaseTestOutput(output: string): DatabaseTestOutputVe
   return Object.freeze({ ok: true, summary });
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
   const databaseValidation = validateTestDatabaseUrl(databaseUrl, "DATABASE_URL");
   if (!databaseValidation.ok) {
@@ -219,48 +220,39 @@ function main(): void {
     return;
   }
 
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
+  Object.assign(process.env, {
     NODE_ENV: "test",
     STELLARCORE_ENVIRONMENT: "test",
-    RATES_TEST_DATABASE_URL: ratesUrl ?? databaseUrl,
-  };
-  for (const flag of DATABASE_TEST_FLAGS) env[flag] = "1";
-  delete env.RUN_DATABASE_TLS_INTEGRATION;
+    RATES_TEST_DATABASE_URL: ratesUrl ?? databaseUrl ?? "",
+  });
+  for (const flag of DATABASE_TEST_FLAGS) process.env[flag] = "1";
+  delete process.env.RUN_DATABASE_TLS_INTEGRATION;
 
-  const result = spawnSync(
-    process.execPath,
-    [
-      "--experimental-test-module-mocks",
-      "--import",
-      "tsx",
-      "--test",
-      "--test-reporter=tap",
-      ...testFiles,
-    ],
-    {
-      stdio: ["ignore", "pipe", "pipe"],
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-      env,
-    },
-  );
-
-  if (result.stdout) process.stdout.write(result.stdout);
-  if (result.stderr) process.stderr.write(result.stderr);
-
-  if (result.error) {
-    console.error(`Unable to start the database test runner: ${result.error.message}`);
+  let output = "";
+  try {
+    const stream = run({
+      files: testFiles,
+      isolation: "process",
+      concurrency: false,
+      execArgv: ["--experimental-test-module-mocks", "--import", "tsx"],
+    }).compose(tap);
+    for await (const chunk of stream) {
+      const text =
+        typeof chunk === "string"
+          ? chunk
+          : Buffer.from(chunk as Uint8Array).toString("utf8");
+      output += text;
+      process.stdout.write(text);
+    }
+  } catch (error) {
+    console.error(
+      `Unable to run the database tests: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
     process.exitCode = 1;
     return;
   }
 
-  const verdict = evaluateDatabaseTestOutput(result.stdout ?? "");
-  if (result.status !== 0) {
-    process.exitCode = result.status ?? 1;
-    return;
-  }
-
+  const verdict = evaluateDatabaseTestOutput(output);
   if (!verdict.ok) {
     console.error(`Database integration test run failed: ${verdict.reason}.`);
     process.exitCode = 1;
@@ -275,5 +267,5 @@ function main(): void {
 
 const entrypoint = process.argv[1];
 if (entrypoint && import.meta.url === pathToFileURL(entrypoint).href) {
-  main();
+  void main();
 }
