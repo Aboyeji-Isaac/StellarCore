@@ -147,16 +147,4 @@ export function CorridorRateUnavailable({ message }: Readonly<{ message: string 
   );
 }
 
-/**
- * Top-level failure to read the corridor itself (not a 404). Rendered as the
- * page's only main landmark; unchanged from the original page behavior.
- */
-export function CorridorPageError({ message }: Readonly<{ message: string }>) {
-  return (
-    <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-10 text-[var(--white)] sm:px-8">
-      <div className="mx-auto max-w-3xl rounded-lg border border-[rgba(238,143,129,0.35)] p-6 text-[#ee8f81]" role="alert">
-        {message}
-      </div>
-    </main>
-  );
-}
+export { CorridorPageError } from "./CorridorErrorState";

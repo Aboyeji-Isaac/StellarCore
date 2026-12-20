@@ -9,6 +9,7 @@ import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import { ReputationMetricsList } from "@/components/reputation/ReputationMetricsList";
+import { AnchorErrorState } from "./AnchorErrorState";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 import type {
   PublicReputation,
@@ -42,7 +43,7 @@ export default async function AnchorPage({ params }: Props) {
   const anchorResult = await getAnchorApiResult(slug);
   if (anchorResult.status === 404 || anchorResult.status === 400) notFound();
   if (anchorResult.status !== 200) {
-    return <ErrorState message={anchorResult.body.error.message} />;
+    return <AnchorErrorState message={anchorResult.body.error.message} />;
   }
 
   const { anchor } = anchorResult.body;
@@ -300,12 +301,4 @@ function Badge({ tone, label }: { tone: BadgeTone; label: string }) {
   );
 }
 
-function ErrorState({ message }: { message: string }) {
-  return (
-    <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-10 text-[var(--white)] sm:px-8">
-      <div className="mx-auto max-w-3xl rounded-lg border border-[rgba(238,143,129,0.35)] p-6 text-[#ee8f81]" role="alert">
-        {message}
-      </div>
-    </main>
-  );
-}
+
