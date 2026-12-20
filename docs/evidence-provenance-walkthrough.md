@@ -147,8 +147,8 @@ anchors, corridors, and rate sources StellarCore recognizes.
 
 [`constants/anchors.ts`](../constants/anchors.ts) exports a frozen, validated
 array of `AnchorRegistryEntry` objects. Each entry has a `slug`, `name`, and
-`homeDomain`. The current registry contains three anchors: MoneyGram, Cowrie,
-and Zeam. Validation in
+`homeDomain`. The current registry contains five anchors: MoneyGram, Cowrie,
+Zeam, LINK, and SofizPay. Validation in
 [`lib/stellar/anchorRegistry.ts`](../lib/stellar/anchorRegistry.ts) rejects
 duplicates, invalid slugs, and missing home domains before the array is
 exported.
@@ -159,7 +159,8 @@ exported.
 arrays. The `CORRIDOR_REGISTRY` defines corridors by their asset pair and
 countries (for example, `usdc-us-brl-br` maps USDC/US to BRL/BR). The
 `ANCHOR_CORRIDOR_REGISTRY` maps each anchor slug to the corridors it
-supports. Zeam is associated with `usdc-us-brl-br`. Both arrays are validated
+supports. Zeam is associated with `usdc-us-brl-br`, LINK with
+`ngnc-ng-ngn-ng`, and SofizPay with `dzt-dz-dzd-dz`. Both arrays are validated
 by [`lib/stellar/corridorRegistry.ts`](../lib/stellar/corridorRegistry.ts)
 against the anchor registry so a corridor cannot reference an unregistered
 anchor.

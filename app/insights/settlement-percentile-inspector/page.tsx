@@ -42,8 +42,7 @@ function PageShell({
           <header className="mt-8 max-w-3xl">
             <p className="eyebrow">Settlement percentile evidence</p>
             <h1
-              className="mt-2 text-3xl leading-tight sm:text-4xl"
-              style={{ fontFamily: "var(--display)" }}
+              className="mt-2 text-3xl leading-tight sm:text-4xl display-font"
             >
               {title}
             </h1>
@@ -135,8 +134,7 @@ export default async function SettlementPercentileInspectorPage() {
           >
             <div className="flex items-start justify-between gap-3">
               <h2
-                className="text-lg text-[var(--white)]"
-                style={{ fontFamily: "var(--display)" }}
+                className="text-lg text-[var(--white)] display-font"
               >
                 {entry.anchor.name}
               </h2>
