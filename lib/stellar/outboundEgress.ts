@@ -7,6 +7,8 @@ import ipaddr from "ipaddr.js";
 import { canonicalizeHostname } from "@/lib/stellar/hostnameCanonicalization";
 
 const DEFAULT_DNS_TIMEOUT_MS = 2_000;
+export const OUTBOUND_USER_AGENT =
+  "StellarCore (+https://github.com/Aboyeji-Isaac/StellarCore)";
 const ALLOWED_RANGES = new Set(["unicast"]);
 const DISALLOWED_IPV6_PREFIXES = Object.freeze([
   ipaddr.parseCIDR("64:ff9b::/96"),
@@ -129,7 +131,11 @@ export function createEgressFetch(options: EgressFetchOptions = {}): typeof fetc
       throw error;
     }
     logDecision(logger, canonicalHostname, "allow", "PUBLIC_ADDRESSES", approved.length);
-    return request(url, init, approved[0]);
+    return request(
+      url,
+      { ...init, headers: withOutboundUserAgent(init.headers) },
+      approved[0],
+    );
   }) as typeof fetch;
 }
 
@@ -227,7 +233,9 @@ export async function pinnedHttpsRequest(
   pinned: ResolvedAddress,
 ): Promise<Response> {
   return new Promise((resolve, reject) => {
-    const headers = Object.fromEntries(new Headers(init.headers).entries());
+    const headers = Object.fromEntries(
+      withOutboundUserAgent(init.headers).entries(),
+    );
     const request = https.request(
       url,
       {
@@ -299,6 +307,14 @@ function logDecision(
     reason,
     addressCount,
   }));
+}
+
+function withOutboundUserAgent(headersInit?: HeadersInit): Headers {
+  const headers = new Headers(headersInit);
+  if (!headers.has("user-agent")) {
+    headers.set("user-agent", OUTBOUND_USER_AGENT);
+  }
+  return headers;
 }
 
 function defaultSecurityLogger(decision: Parameters<EgressSecurityLogger>[0]): void {

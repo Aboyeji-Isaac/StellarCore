@@ -64,7 +64,7 @@ export function ReadinessView({
                 className="flex flex-col rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-lg text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>{entry.anchorName}</h3>
+                  <h3 className="text-lg text-[var(--white)] display-font">{entry.anchorName}</h3>
                   <Badge tone={STATE_TONE[entry.state]} label={description.stateLabel} />
                 </div>
 

@@ -6,6 +6,7 @@ import {
   createEgressFetch,
   EgressPolicyError,
   isPublicAddress,
+  OUTBOUND_USER_AGENT,
   type ResolvedAddress,
 } from "@/lib/stellar/outboundEgress";
 
@@ -131,4 +132,57 @@ test("egress resolves and requests the canonical hostname", async () => {
 
   await fetcher("https://MÜNCHEN.DE./path");
   assert.deepEqual(seen, ["xn--mnchen-3ya.de", "xn--mnchen-3ya.de"]);
+});
+
+test("egress sets fixed StellarCore User-Agent across request types and preserves existing headers", async () => {
+  const captured: Array<{ path: string; userAgent: string | null; accept: string | null; auth: string | null }> = [];
+  const fetcher = createEgressFetch({
+    resolver: async () => [{ address: "8.8.8.8", family: 4 }],
+    request: async (url, init) => {
+      const headers = new Headers(init.headers);
+      captured.push({
+        path: url.pathname,
+        userAgent: headers.get("user-agent"),
+        accept: headers.get("accept"),
+        auth: headers.get("authorization"),
+      });
+      return new Response("ok");
+    },
+    logger: () => {},
+  });
+
+  // SEP-1 stellar.toml discovery
+  await fetcher("https://anchor.example/.well-known/stellar.toml", {
+    headers: { Accept: "text/plain, application/toml;q=0.9, */*;q=0.1" },
+  });
+  // SEP-38 indicative prices
+  await fetcher("https://anchor.example/sep38/prices", {
+    headers: { Accept: "application/json" },
+  });
+  // SEP-10 authentication request with existing headers
+  await fetcher("https://anchor.example/auth", {
+    headers: { Accept: "application/json", Authorization: "Bearer synthetic" },
+  });
+
+  assert.equal(OUTBOUND_USER_AGENT, "StellarCore (+https://github.com/Aboyeji-Isaac/StellarCore)");
+  assert.deepEqual(captured, [
+    {
+      path: "/.well-known/stellar.toml",
+      userAgent: OUTBOUND_USER_AGENT,
+      accept: "text/plain, application/toml;q=0.9, */*;q=0.1",
+      auth: null,
+    },
+    {
+      path: "/sep38/prices",
+      userAgent: OUTBOUND_USER_AGENT,
+      accept: "application/json",
+      auth: null,
+    },
+    {
+      path: "/auth",
+      userAgent: OUTBOUND_USER_AGENT,
+      accept: "application/json",
+      auth: "Bearer synthetic",
+    },
+  ]);
 });

@@ -95,7 +95,7 @@ test("blank names fall back to the reviewed slug and blank slugs render plain te
 
   assert.deepEqual(anchorHrefs(html), ["/anchors/anchor-one"]);
   assert.match(html, />anchor-one<span class="sr-only">/);
-  assert.match(html, /<td class="px-3 py-3 text-\[var\(--white\)\]">Unavailable<\/td>/);
+  assert.match(html, /<th scope="row" class="px-3 py-3 text-\[var\(--white\)\] font-normal">Unavailable<\/th>/);
 });
 
 test("unsafe slug characters cannot turn an observation link into an external target", () => {

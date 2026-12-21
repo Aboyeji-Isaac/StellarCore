@@ -1,0 +1,75 @@
+name: Database integration tests
+
+# Runs every PostgreSQL-backed integration test (except the live TLS pair)
+# against a temporary local PostgreSQL service. Uses no repository secrets and
+# cannot reach production: the service is reachable only on localhost and the
+# test runner refuses any non-local or non-test database URL.
+on:
+  pull_request:
+    branches: [contributions, development]
+  push:
+    branches: [contributions, development]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-integration-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database-tests:
+    name: Database integration tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: stellarcore_test
+          POSTGRES_PASSWORD: stellarcore_test_password
+          POSTGRES_DB: stellarcore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://stellarcore_test:stellarcore_test_password@localhost:5432/stellarcore_test
+      RATES_TEST_DATABASE_URL: postgresql://stellarcore_test:stellarcore_test_password@localhost:5432/stellarcore_test
+      STELLARCORE_ENVIRONMENT: test
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22 with npm caching
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply committed migrations to the temporary test database
+        run: npx prisma migrate deploy
+
+      - name: Stamp the temporary test database as test
+        env:
+          STELLARCORE_STAMP_ENVIRONMENT: test
+        run: npm run stamp:environment
+
+      - name: Run database integration tests
+        run: npm run test:database

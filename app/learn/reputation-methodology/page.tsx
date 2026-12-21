@@ -61,7 +61,7 @@ export default function ReputationMethodologyPage() {
 
           <header className="mt-8 max-w-3xl">
             <p className="eyebrow">Learn</p>
-            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={{ fontFamily: "var(--display)" }}>
+            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
               Reputation methodology
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
@@ -73,7 +73,7 @@ export default function ReputationMethodologyPage() {
 
           <section aria-labelledby="weights-heading" className="mt-10">
             <p className="eyebrow">Scoring components</p>
-            <h2 id="weights-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="weights-heading" className="mt-2 text-xl display-font">
               Current weights ({totalWeight} total)
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
@@ -111,7 +111,7 @@ export default function ReputationMethodologyPage() {
 
           <section aria-labelledby="eligibility-heading" className="mt-10">
             <p className="eyebrow">Eligibility</p>
-            <h2 id="eligibility-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="eligibility-heading" className="mt-2 text-xl display-font">
               When a score is published
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
@@ -135,7 +135,7 @@ export default function ReputationMethodologyPage() {
 
           <section aria-labelledby="bands-heading" className="mt-10">
             <p className="eyebrow">Score bands</p>
-            <h2 id="bands-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="bands-heading" className="mt-2 text-xl display-font">
               Band thresholds
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
@@ -158,7 +158,7 @@ export default function ReputationMethodologyPage() {
           </section>
 
           <section aria-labelledby="limits-heading" className="mt-10 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5">
-            <h2 id="limits-heading" className="text-lg" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="limits-heading" className="text-lg display-font">
               Evidence limits
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">

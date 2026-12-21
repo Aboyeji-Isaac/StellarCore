@@ -27,7 +27,7 @@ export default function DashboardPage() {
         <div className="mx-auto max-w-6xl">
           <header className="max-w-3xl">
             <p className="eyebrow">Public evidence console</p>
-            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={{ fontFamily: "var(--display)" }}>
+            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
               Persisted signals, clearly separated.
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--muted)]">

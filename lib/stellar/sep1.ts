@@ -13,11 +13,14 @@ import type {
   DiscoveredAnchorAsset,
   DiscoveredAnchorEndpoints,
   Sep1Data,
+  Sep1IgnoredItem,
+  Sep1IgnoredReason,
 } from "@/types/anchor";
 import { parse } from "smol-toml";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_TOML_BYTES = 100_000;
+const MAX_IGNORED_ITEMS = 25;
 const SUPPORTED_SEPS = new Set<number>(Object.values(SEPS));
 
 export type Sep1ErrorCode =
@@ -118,6 +121,7 @@ export function parseSep1Toml(
     );
   }
 
+  const ignored = createIgnoredCollector();
   const networkPassphrase = requireString(
     document,
     "NETWORK_PASSPHRASE",
@@ -129,14 +133,17 @@ export function parseSep1Toml(
     "ORG_NAME",
     tomlUrl,
   );
-  const organizationUrl = optionalHttpsUrl(
+  // SEP-1 lists ORG_URL as an informational field, not a service address, so
+  // an http:// website is kept for display and only unusable values are ignored.
+  const organizationUrl = optionalUrl(
     documentation,
     "ORG_URL",
-    tomlUrl,
+    ignored,
+    { protocols: ["https:", "http:"] },
   );
-  const endpoints = parseEndpoints(document, tomlUrl);
-  const signingKey = optionalString(document, "SIGNING_KEY", tomlUrl);
-  const assets = parseAssets(document.CURRENCIES, tomlUrl);
+  const endpoints = parseEndpoints(document, ignored);
+  const signingKey = optionalString(document, "SIGNING_KEY", ignored);
+  const assets = parseAssets(document.CURRENCIES, ignored);
   const seps = detectSupportedSeps(endpoints);
 
   return Object.freeze({
@@ -147,6 +154,7 @@ export function parseSep1Toml(
     endpoints,
     ...(signingKey ? { signingKey } : {}),
     assets,
+    ignored: ignored.items(),
   });
 }
 
@@ -253,97 +261,89 @@ export async function discoverAnchor(
   });
 }
 
+const ENDPOINT_FIELDS = [
+  ["transferServer", "TRANSFER_SERVER"],
+  ["transferServerSep24", "TRANSFER_SERVER_SEP0024"],
+  ["webAuthEndpoint", "WEB_AUTH_ENDPOINT"],
+  ["kycServer", "KYC_SERVER"],
+  ["directPaymentServer", "DIRECT_PAYMENT_SERVER"],
+  ["anchorQuoteServer", "ANCHOR_QUOTE_SERVER"],
+] as const;
+
+/**
+ * Service addresses must be HTTPS (SEP-1 "General Information": "uses
+ * `https://`"). An address that is empty, malformed or not HTTPS is ignored
+ * rather than advertised, and the rest of the file is kept.
+ */
 function parseEndpoints(
   document: Record<string, unknown>,
-  tomlUrl: string,
+  ignored: IgnoredCollector,
 ): DiscoveredAnchorEndpoints {
-  const transferServer = optionalHttpsUrl(
-    document,
-    "TRANSFER_SERVER",
-    tomlUrl,
-  );
-  const transferServerSep24 = optionalHttpsUrl(
-    document,
-    "TRANSFER_SERVER_SEP0024",
-    tomlUrl,
-  );
-  const webAuthEndpoint = optionalHttpsUrl(
-    document,
-    "WEB_AUTH_ENDPOINT",
-    tomlUrl,
-  );
-  const kycServer = optionalHttpsUrl(document, "KYC_SERVER", tomlUrl);
-  const directPaymentServer = optionalHttpsUrl(
-    document,
-    "DIRECT_PAYMENT_SERVER",
-    tomlUrl,
-  );
-  const anchorQuoteServer = optionalHttpsUrl(
-    document,
-    "ANCHOR_QUOTE_SERVER",
-    tomlUrl,
-  );
+  const endpoints: Record<string, string> = {};
 
-  return Object.freeze({
-    ...(transferServer ? { transferServer } : {}),
-    ...(transferServerSep24 ? { transferServerSep24 } : {}),
-    ...(webAuthEndpoint ? { webAuthEndpoint } : {}),
-    ...(kycServer ? { kycServer } : {}),
-    ...(directPaymentServer ? { directPaymentServer } : {}),
-    ...(anchorQuoteServer ? { anchorQuoteServer } : {}),
-  });
+  for (const [property, key] of ENDPOINT_FIELDS) {
+    const value = optionalUrl(document, key, ignored, { protocols: ["https:"] });
+    if (value) endpoints[property] = value;
+  }
+
+  return Object.freeze(endpoints) as DiscoveredAnchorEndpoints;
 }
 
+/**
+ * A `[[CURRENCIES]]` entry is kept when it has a `code`. Entries described only
+ * by `code_template` or by a link to their own file (`toml`) are valid SEP-1 but
+ * cannot be represented without fetching more data or storing more fields, so
+ * they are skipped and reported. Optional currency fields that are empty or of
+ * the wrong type are dropped without discarding the currency.
+ */
 function parseAssets(
   value: unknown,
-  tomlUrl: string,
+  ignored: IgnoredCollector,
 ): readonly DiscoveredAnchorAsset[] {
   if (value === undefined) return Object.freeze([]);
 
   if (!Array.isArray(value)) {
-    throw new Sep1DiscoveryError(
-      "INVALID_DATA",
-      `CURRENCIES must be an array of TOML tables: ${tomlUrl}`,
-      tomlUrl,
-    );
+    ignored.add({ scope: "FIELD", field: "CURRENCIES", reason: "INVALID_VALUE" });
+    return Object.freeze([]);
   }
 
-  const assets = value.map((currency, index) => {
+  const assets: DiscoveredAnchorAsset[] = [];
+
+  value.forEach((currency, index) => {
     if (!isRecord(currency)) {
-      throw new Sep1DiscoveryError(
-        "INVALID_DATA",
-        `CURRENCIES[${index}] must be a TOML table: ${tomlUrl}`,
-        tomlUrl,
-      );
+      ignored.add({ scope: "CURRENCY", index, reason: "INVALID_VALUE" });
+      return;
     }
 
-    const code = requireString(currency, "code", tomlUrl);
-    const issuer = optionalString(currency, "issuer", tomlUrl);
-    const status = optionalString(currency, "status", tomlUrl);
-    const isAssetAnchored = optionalBoolean(
-      currency,
-      "is_asset_anchored",
-      tomlUrl,
-    );
-    const anchorAssetType = optionalString(
-      currency,
-      "anchor_asset_type",
-      tomlUrl,
-    );
-    const anchorAsset = optionalAssetMetadataString(
-      currency,
-      "anchor_asset",
-      tomlUrl,
-    );
+    const code = currency.code;
+    if (typeof code !== "string" || !code.trim()) {
+      const reason: Sep1IgnoredReason =
+        typeof currency.toml === "string" && currency.toml.trim()
+          ? "LINKED_CURRENCY_FILE"
+          : typeof currency.code_template === "string" && currency.code_template.trim()
+            ? "CODE_TEMPLATE"
+            : "MISSING_CODE";
+      ignored.add({ scope: "CURRENCY", index, reason });
+      return;
+    }
 
-    return Object.freeze({
-      code,
-      ...(issuer ? { issuer } : {}),
-      ...(status ? { status } : {}),
-      ...(isAssetAnchored !== undefined ? { isAssetAnchored } : {}),
-      ...(anchorAssetType ? { anchorAssetType } : {}),
-      ...(anchorAsset ? { anchorAsset } : {}),
-    });
+    const scope = ignored.forCurrency(index);
+    const issuer = optionalString(currency, "issuer", scope);
+    const status = optionalString(currency, "status", scope);
+    const isAssetAnchored = optionalBoolean(currency, "is_asset_anchored", scope);
+    const anchorAssetType = optionalString(currency, "anchor_asset_type", scope);
+    const anchorAsset = optionalString(currency, "anchor_asset", scope);
+
+    assets.push(
+      Object.freeze({
+        code: code.trim(),
+        ...(issuer ? { issuer } : {}),
+        ...(status ? { status } : {}),
+        ...(isAssetAnchored !== undefined ? { isAssetAnchored } : {}),
+        ...(anchorAssetType ? { anchorAssetType } : {}),
+        ...(anchorAsset ? { anchorAsset } : {}),
+      }),
+    );
   });
 
   return Object.freeze(assets);
@@ -385,78 +385,101 @@ function requireString(
   return value.trim();
 }
 
+type IgnoredCollector = Readonly<{
+  add: (item: Sep1IgnoredItem) => void;
+  /** A collector whose items are attributed to one currency entry. */
+  forCurrency: (index: number) => IgnoredCollector;
+  items: () => readonly Sep1IgnoredItem[];
+}>;
+
+/**
+ * Collects what was ignored. Entries only ever hold fixed field names, numeric
+ * positions and reason codes, never text supplied by the anchor, and the list is
+ * capped so a hostile file cannot grow it.
+ */
+function createIgnoredCollector(
+  items: Sep1IgnoredItem[] = [],
+  currencyIndex?: number,
+): IgnoredCollector {
+  return Object.freeze({
+    add(item: Sep1IgnoredItem) {
+      if (items.length >= MAX_IGNORED_ITEMS) return;
+      items.push(
+        Object.freeze(
+          currencyIndex === undefined ? item : { ...item, index: currencyIndex },
+        ),
+      );
+    },
+    forCurrency(index: number) {
+      return createIgnoredCollector(items, index);
+    },
+    items() {
+      return Object.freeze([...items]);
+    },
+  });
+}
+
+/**
+ * Reads an optional string. An absent or blank value means "not provided"; a
+ * value of the wrong type is ignored and reported.
+ */
 function optionalString(
   record: Record<string, unknown>,
   key: string,
-  tomlUrl: string,
+  ignored: IgnoredCollector,
 ): string | undefined {
   const value = record[key];
 
   if (value === undefined) return undefined;
 
-  if (typeof value !== "string" || !value.trim()) {
-    throw new Sep1DiscoveryError(
-      "INVALID_DATA",
-      `SEP-1 field ${key} must be a non-empty string: ${tomlUrl}`,
-      tomlUrl,
-    );
+  if (typeof value !== "string") {
+    ignored.add({ scope: "FIELD", field: key, reason: "INVALID_VALUE" });
+    return undefined;
   }
 
-  return value.trim();
-}
-
-function optionalAssetMetadataString(
-  record: Record<string, unknown>,
-  key: string,
-  tomlUrl: string,
-): string | undefined {
-  const value = record[key];
-  if (value === undefined || value === "") return undefined;
-  return optionalString(record, key, tomlUrl);
+  return value.trim() || undefined;
 }
 
 function optionalBoolean(
   record: Record<string, unknown>,
   key: string,
-  tomlUrl: string,
+  ignored: IgnoredCollector,
 ): boolean | undefined {
   const value = record[key];
 
   if (value === undefined) return undefined;
 
   if (typeof value !== "boolean") {
-    throw new Sep1DiscoveryError(
-      "INVALID_DATA",
-      `SEP-1 field ${key} must be a boolean: ${tomlUrl}`,
-      tomlUrl,
-    );
+    ignored.add({ scope: "FIELD", field: key, reason: "INVALID_VALUE" });
+    return undefined;
   }
 
   return value;
 }
 
-function optionalHttpsUrl(
+function optionalUrl(
   record: Record<string, unknown>,
   key: string,
-  tomlUrl: string,
+  ignored: IgnoredCollector,
+  options: Readonly<{ protocols: readonly string[] }>,
 ): string | undefined {
-  const value = optionalString(record, key, tomlUrl);
+  const value = optionalString(record, key, ignored);
 
   if (!value) return undefined;
 
   try {
     const url = new URL(value);
 
-    if (url.protocol !== "https:") throw new Error("URL must use HTTPS");
+    if (!options.protocols.includes(url.protocol)) {
+      ignored.add({ scope: "FIELD", field: key, reason: "UNSUPPORTED_SCHEME" });
+      return undefined;
+    }
     url.hostname = canonicalizeHostname(url.hostname);
 
     return url.toString();
   } catch {
-    throw new Sep1DiscoveryError(
-      "INVALID_DATA",
-      `SEP-1 field ${key} must be a valid HTTPS URL: ${tomlUrl}`,
-      tomlUrl,
-    );
+    ignored.add({ scope: "FIELD", field: key, reason: "INVALID_VALUE" });
+    return undefined;
   }
 }
 
