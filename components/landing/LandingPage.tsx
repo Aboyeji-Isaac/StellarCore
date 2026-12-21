@@ -227,7 +227,7 @@ function Hero({ reviewedCorridors }: { reviewedCorridors: readonly ReviewedCorri
         <div className="evidence-note"><i /> Evidence stays distinct</div>
       </div>
       <NetworkMap reviewedCorridors={reviewedCorridors} />
-      <a className="scroll-cue reveal-item" href="#evidence-model">
+      <a className="scroll-cue reveal-item" href="#evidence-model" aria-label="Scroll to the evidence model">
         <span>Inspect the model</span>
         <i />
       </a>
