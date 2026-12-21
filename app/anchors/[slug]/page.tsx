@@ -9,6 +9,7 @@ import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import { ReputationMetricsList } from "@/components/reputation/ReputationMetricsList";
+import { RetainedReputationNotice } from "@/components/reputation/RetainedReputationNotice";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 import type {
   PublicReputation,
@@ -172,6 +173,7 @@ function AnchorReputationSection({ result }: { result: ReputationApiDetailResult
       <h2 id="reputation-heading" className="mt-2 text-xl display-font">
         Evaluated outcome history
       </h2>
+      <RetainedReputationNotice result={result} />
       {result.status === 200 ? (
         <ReputationEvidence reputation={result.body.reputation} />
       ) : (
