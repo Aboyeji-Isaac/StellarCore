@@ -22,7 +22,7 @@ StellarCore is a read-only evidence and visibility platform. Documentation must 
 
 Before adding or changing a technical statement, inspect the current implementation on the branch being documented.
 
-For changes that are required to match `development`, inspect the relevant `development` implementation as well. If the contribution branch and `development` differ, identify the difference instead of silently describing behavior that is not present on the target branch.
+For changes that are required to match the target branch, inspect that branch's implementation as well. If the contribution branch and target branch differ, identify the difference instead of silently describing behavior that is not present on the target branch.
 
 Use the following source order:
 

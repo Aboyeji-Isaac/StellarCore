@@ -440,18 +440,18 @@ If the assigned issue is design-only:
 
 If you are also authorized to implement the approved design:
 
-1. Review the current `development` branch.
+1. Review the current `contributions` branch.
 2. Identify the relevant existing components and styles.
-3. Create a focused implementation branch from `development`.
+3. Create a focused implementation branch from `contributions`.
 4. Implement only the approved scope.
 5. Preserve existing application behavior and API contracts.
 6. Add or update relevant tests.
 7. Run the required contributor checks.
-8. Open a PR targeting `development`.
+8. Open a PR targeting `contributions`.
 
-For these design issues, follow their explicit contribution instruction: target `development`, never modify or target `main`.
+For these design issues, follow their explicit contribution instruction: target `contributions`, never modify or target `development` or `main`.
 
-The repository's current general [Contributing Guide](../CONTRIBUTING.md) contains a different branch-target instruction (`main`). This is a documentation-policy discrepancy that should be reconciled by maintainers. Do not use this design workflow to silently override the general contribution guide for unrelated issues.
+Follow the repository's current general [Contributing Guide](../CONTRIBUTING.md) for the authoritative branch workflow.
 
 ### Suggested implementation checks
 
