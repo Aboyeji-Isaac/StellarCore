@@ -1,4 +1,7 @@
 import type { PublicRatesResponse } from "@/types/api/rates";
+import { formatHistoricalAmount, formatHistoricalFee } from "@/lib/rates/historicalFeeRecords";
+import { formatSourceCountLabel } from "@/lib/rates/medianExtrema";
+import { formatCaptureTimeUTC } from "@/lib/rates/captureOffsets";
 
 type Props = Readonly<{ rates: PublicRatesResponse }>;
 
@@ -35,7 +38,10 @@ export function CorridorRateEvidence({ rates }: Props) {
           <div>
             <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">Fresh evidence</dt>
             <dd className="mt-1 text-[var(--white)]">
-              {rates.freshSourceCount} of {rates.medianRequirement.minimumFreshIndependentSources} required
+              {formatSourceCountLabel(
+                rates.freshSourceCount,
+                rates.medianRequirement.minimumFreshIndependentSources,
+              )}
             </dd>
           </div>
           <div>
@@ -57,12 +63,15 @@ export function CorridorRateEvidence({ rates }: Props) {
           </p>
         ) : (
           <div className="mt-5 overflow-x-auto border-t border-[var(--ghost)] pt-4">
-            <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
               <caption className="sr-only">Persisted rate observations</caption>
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-[var(--muted)]">
                   <th className="px-3 py-2 font-medium">Anchor</th>
                   <th className="px-3 py-2 font-medium">Rate</th>
+                  <th className="px-3 py-2 font-medium">Source amount</th>
+                  <th className="px-3 py-2 font-medium">Destination amount</th>
+                  <th className="px-3 py-2 font-medium">Fee</th>
                   <th className="px-3 py-2 font-medium">Captured</th>
                   <th className="px-3 py-2 font-medium">Freshness</th>
                   <th className="px-3 py-2 font-medium">Eligibility</th>
@@ -73,8 +82,11 @@ export function CorridorRateEvidence({ rates }: Props) {
                   <tr key={observation.anchor.slug} className="border-t border-[var(--ghost)] align-top">
                     <td className="px-3 py-3 text-[var(--white)]">{observation.anchor.name}</td>
                     <td className="px-3 py-3 text-[var(--white)]">{observation.rate}</td>
+                    <td className="px-3 py-3 text-[var(--white)]">{formatHistoricalAmount(observation.sourceAmount)}</td>
+                    <td className="px-3 py-3 text-[var(--white)]">{formatHistoricalAmount(observation.destinationAmount)}</td>
+                    <td className="px-3 py-3 text-[var(--white)]">{formatHistoricalFee(observation.fee)}</td>
                     <td className="px-3 py-3 text-[var(--muted)]">
-                      {new Date(observation.capturedAt).toLocaleString()}
+                      {formatCaptureTimeUTC(observation.capturedAt)}
                     </td>
                     <td className="px-3 py-3 text-[var(--muted)]">{observation.freshness.state}</td>
                     <td className="px-3 py-3 text-[var(--muted)]">

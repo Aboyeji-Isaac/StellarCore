@@ -6,6 +6,7 @@ import { parseSep38AssetIdentifier } from "@/lib/stellar/sep38";
 import type { CorridorRegistryEntry } from "@/types/corridor";
 import type { NormalizedRateObservation } from "@/types/rates";
 import type { Sep38IndicativePrice } from "@/types/sep38";
+import { parseStrictCaptureTimestamp } from "@/lib/rates/captureOffsets";
 
 export type RateNormalizationCode =
   | "INVALID_ANCHOR"
@@ -65,8 +66,8 @@ export function normalizeIndicativeRate(input: Readonly<{
 
   const capturedAt = input.capturedAt instanceof Date
     ? new Date(input.capturedAt.getTime())
-    : new Date(input.capturedAt);
-  if (!Number.isFinite(capturedAt.getTime())) fail("INVALID_TIMESTAMP");
+    : parseStrictCaptureTimestamp(input.capturedAt);
+  if (!capturedAt || !Number.isFinite(capturedAt.getTime())) fail("INVALID_TIMESTAMP");
 
   return Object.freeze({
     anchorSlug: input.anchorSlug,

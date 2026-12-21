@@ -2,6 +2,9 @@ import { getRatesApiResult } from "@/lib/api/rates";
 import type { RateFreshnessState } from "@/types/rates";
 import { Badge } from "@/components/dashboard/Badge";
 import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";
+import { formatHistoricalFee } from "@/lib/rates/historicalFeeRecords";
+import { formatSourceCountLabel } from "@/lib/rates/medianExtrema";
+import { formatCaptureTimeUTC } from "@/lib/rates/captureOffsets";
 
 const FEATURED_CORRIDOR_SLUG = "usdc-us-brl-br";
 
@@ -36,8 +39,13 @@ export async function RatePanel() {
     evaluatedAt,
   } = result.body;
   const candidateLabel = `${reviewedCandidateConfiguration.candidateCount} configured ${reviewedCandidateConfiguration.candidateCount === 1 ? "candidate" : "candidates"} across ${reviewedCandidateConfiguration.uniqueAnchorCount} ${reviewedCandidateConfiguration.uniqueAnchorCount === 1 ? "anchor" : "anchors"}`;
-  const observationLabel = `${sourceCount} latest persisted anchor ${sourceCount === 1 ? "observation" : "observations"}`;
-  const medianEvidenceLabel = `${freshSourceCount} fresh independent ${freshSourceCount === 1 ? "observation" : "observations"} of ${medianRequirement.minimumFreshIndependentSources} required`;
+  const observationLabel = typeof sourceCount === "number" && Number.isInteger(sourceCount) && sourceCount >= 0
+    ? `${sourceCount} latest persisted anchor ${sourceCount === 1 ? "observation" : "observations"}`
+    : "Latest persisted source count unavailable";
+  const medianEvidenceLabel = formatSourceCountLabel(
+    freshSourceCount,
+    medianRequirement.minimumFreshIndependentSources,
+  );
 
   return (
     <div className="rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-6">
@@ -120,9 +128,9 @@ export async function RatePanel() {
                 >
                   <td className="px-3 py-2 text-[var(--white)]">{observation.anchor.name}</td>
                   <td className="px-3 py-2 text-[var(--white)]">{observation.rate}</td>
-                  <td className="px-3 py-2 text-[var(--muted)]">{observation.fee}</td>
+                  <td className="px-3 py-2 text-[var(--muted)]">{formatHistoricalFee(observation.fee)}</td>
                   <td className="px-3 py-2 text-[var(--muted)]">
-                    {new Date(observation.capturedAt).toLocaleString()}
+                    {formatCaptureTimeUTC(observation.capturedAt)}
                   </td>
                   <td className="px-3 py-2">
                     <Badge tone={freshnessTone(observation.freshness.state)} label={observation.freshness.state} />

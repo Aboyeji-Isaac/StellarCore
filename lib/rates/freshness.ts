@@ -1,5 +1,6 @@
 import { RATE_FRESHNESS_THRESHOLD_MS } from "@/constants/rates";
 import type { RateFreshness } from "@/types/rates";
+import { parseStrictCaptureTimestamp } from "@/lib/rates/captureOffsets";
 
 export function getRateFreshness(
   capturedAt: Date | string,
@@ -7,7 +8,9 @@ export function getRateFreshness(
 ): RateFreshness {
   const capturedMs = capturedAt instanceof Date
     ? capturedAt.getTime()
-    : Date.parse(capturedAt);
+    : capturedAt.match(/^\d{4}-\d{2}-\d{2}T/)
+      ? parseStrictCaptureTimestamp(capturedAt)?.getTime() ?? Number.NaN
+      : Date.parse(capturedAt);
   const nowMs = now.getTime();
 
   if (!Number.isFinite(capturedMs) || !Number.isFinite(nowMs)) {

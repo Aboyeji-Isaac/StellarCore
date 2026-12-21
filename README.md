@@ -359,7 +359,13 @@ npx prisma migrate dev
 # 5. Bootstrap the reviewed anchor and corridor registry
 npm run bootstrap:registry
 
-# 6. Start the development server
+# 6. Stamp this database as development
+npx tsx scripts/stamp-database-environment.ts development
+
+# 7. Optionally fill deterministic made-up local evidence
+npm run sample:data
+
+# 8. Start the development server
 npm run dev
 ```
 
@@ -380,8 +386,22 @@ npm run verify:latest-rates
 # Recompute current reputation rows from the local database
 npm run verify:reputation
 
+# Fill a local development database with deterministic made-up evidence
+npm run sample:data
+
 # Print a human-readable summary of the checked-in registries
 npm run registry:print
+```
+
+`sample:data` is for local development only. It refuses non-development
+runtimes, non-development database stamps, remote database hosts, and databases
+containing evidence not created by the command. The filled rates and reputation
+records are made up and must never be used as evidence or for operational
+decisions. Stamp the database before the first run:
+
+```bash
+npx tsx scripts/stamp-database-environment.ts development
+npm run sample:data
 ```
 
 ### Running Tests

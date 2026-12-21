@@ -8,6 +8,7 @@ import type {
   LatestRateSourceObservation,
 } from "@/types/latestRates";
 import type { LatestRateRepositoryDependencies } from "@/lib/rates/latestRateRepository";
+import { parseStrictCaptureTimestamp } from "@/lib/rates/captureOffsets";
 
 export type LatestRateReadModelDependencies = Readonly<{
   repository?: LatestRateRepository;
@@ -116,12 +117,16 @@ function compareObservationOrder(
 }
 
 function timestampValue(value: Date | string): number {
-  const milliseconds = value instanceof Date ? value.getTime() : Date.parse(value);
+  const milliseconds = value instanceof Date
+    ? value.getTime()
+    : parseStrictCaptureTimestamp(value)?.getTime() ?? Number.NaN;
   return Number.isFinite(milliseconds) ? milliseconds : Number.NEGATIVE_INFINITY;
 }
 
 function formatTimestamp(value: Date | string): string {
-  const milliseconds = value instanceof Date ? value.getTime() : Date.parse(value);
+  const milliseconds = value instanceof Date
+    ? value.getTime()
+    : parseStrictCaptureTimestamp(value)?.getTime() ?? Number.NaN;
   return Number.isFinite(milliseconds)
     ? new Date(milliseconds).toISOString()
     : "invalid";
