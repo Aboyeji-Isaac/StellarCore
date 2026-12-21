@@ -13,7 +13,11 @@ import {
   initialRateHistoryPanelState,
   rateHistoryPanelReducer,
 } from "@/lib/rates/rateHistoryPanelState";
-import { historyToCsv } from "@/lib/rates/historyCsv";
+import {
+  downloadCsvFile,
+  historyCsvFilename,
+  historyToCsv,
+} from "@/lib/rates/historyCsv";
 import {
   classifyHistoryPoints,
   describeDuration,
@@ -58,7 +62,7 @@ export function CorridorRateHistoryChart({
   const { displayed: history, selectedDays, loading, failure } = panel;
   const displayedDays = history.windowDays;
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
-  const [exportCsv, setExportCsv] = useState<string | null>(null);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
   const loaderRef = useRef<RateHistoryLoader | null>(null);
 
   useEffect(() => {
@@ -102,8 +106,18 @@ export function CorridorRateHistoryChart({
 
   function handleExportCsv() {
     if (loading || !history.points.length) return;
-    const csv = historyToCsv(corridorSlug, history);
-    setExportCsv(csv);
+    try {
+      const csv = historyToCsv(corridorSlug, history);
+      const filename = historyCsvFilename(
+        corridorSlug,
+        displayedDays,
+        Boolean(history.degraded),
+      );
+      downloadCsvFile(filename, csv);
+      setExportStatus(`Downloaded ${filename}`);
+    } catch {
+      setExportStatus("The CSV export failed. Please try again.");
+    }
   }
 
   const classification = classifyHistoryPoints(history.points);
@@ -280,12 +294,14 @@ export function CorridorRateHistoryChart({
           <button
             onClick={handleExportCsv}
             disabled={loading || !history.points.length}
-            className="rounded bg-[var(--accent)] px-4 py-2 font-medium text-sm text-[var(--white)] hover:bg-[color:mix(in_srgb,var(--accent)_10%,var(--black))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            aria-label="Export rate history CSV"
+            className="rounded bg-[var(--accent)] px-4 py-2 font-medium text-sm text-[var(--black)] hover:bg-[color:mix(in_srgb,var(--accent)_10%,var(--black))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             title="Export rate history CSV"
           >
             Export CSV
           </button>
+        </div>
+        <div aria-live="polite" role="status" className="sr-only">
+          {exportStatus}
         </div>
 
       <div
