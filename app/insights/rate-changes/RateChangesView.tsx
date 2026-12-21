@@ -257,8 +257,7 @@ export function RateChangesView({
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--ghost)] pb-4">
               <h3
                 id="rate-changes-result-heading"
-                className="min-w-0 break-words text-xl text-[var(--white)]"
-                style={{ fontFamily: "var(--display)" }}
+                className="min-w-0 break-words text-xl text-[var(--white)] display-font"
               >
                 {corridorLabel}
               </h3>
@@ -328,8 +327,7 @@ function AnchorRateChangeCard({ item }: Readonly<{ item: AnchorRateChange }>) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4
           id={headingId}
-          className="min-w-0 break-words text-base text-[var(--white)]"
-          style={{ fontFamily: "var(--display)" }}
+          className="min-w-0 break-words text-base text-[var(--white)] display-font"
         >
           <Link
             href={`/anchors/${item.anchor.slug}`}

@@ -24,8 +24,7 @@ export default function AnchorNotFound() {
           </nav>
           <p className="eyebrow mt-8">Anchor not listed</p>
           <h1
-            className="mt-2 text-3xl leading-tight sm:text-4xl"
-            style={{ fontFamily: "var(--display)" }}
+            className="mt-2 text-3xl leading-tight sm:text-4xl display-font"
           >
             Anchor not in StellarCore&apos;s reviewed list
           </h1>

@@ -12,8 +12,7 @@ export default function NotFound() {
         <div className="mx-auto max-w-2xl">
           <p className="eyebrow">Page not found</p>
           <h1
-            className="mt-2 text-3xl leading-tight sm:text-4xl"
-            style={{ fontFamily: "var(--display)" }}
+            className="mt-2 text-3xl leading-tight sm:text-4xl display-font"
           >
             Page not found
           </h1>

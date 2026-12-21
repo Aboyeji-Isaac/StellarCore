@@ -34,8 +34,7 @@ export function StatusView({ report }: Readonly<{ report: DataStatusReport }>) {
           <header className="mt-8 max-w-3xl">
             <p className="eyebrow">StellarCore data</p>
             <h1
-              className="mt-2 text-3xl leading-tight sm:text-4xl"
-              style={{ fontFamily: "var(--display)" }}
+              className="mt-2 text-3xl leading-tight sm:text-4xl display-font"
             >
               Data status
             </h1>
@@ -71,8 +70,7 @@ function StatusSection({ section }: Readonly<{ section: DataStatusSection }>) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2
           id={`status-${section.key}-heading`}
-          className="text-xl text-[var(--white)]"
-          style={{ fontFamily: "var(--display)" }}
+          className="text-xl text-[var(--white)] display-font"
         >
           {section.title}
         </h2>
