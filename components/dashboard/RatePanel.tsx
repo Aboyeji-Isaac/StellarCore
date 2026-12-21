@@ -139,8 +139,7 @@ export function RatePanelView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3
-            className="text-xl text-[var(--white)]"
-            style={{ fontFamily: "var(--display)" }}
+            className="text-xl text-[var(--white)] display-font"
           >
             {corridor.sourceAsset} ({corridor.sourceCountry}) →{" "}
             {corridor.destinationAsset} ({corridor.destinationCountry})
@@ -187,12 +186,11 @@ export function RatePanelView({
           </dt>
 
           <dd
-            className={
+            className={`${
               medianRate === null
                 ? "mt-1 text-lg text-[var(--white)]"
                 : "mt-1 text-2xl text-[var(--white)] break-words"
-            }
-            style={{ fontFamily: "var(--display)" }}
+            } display-font`}
           >
             {medianRate === null ? "Median unavailable" : medianRate}
           </dd>
