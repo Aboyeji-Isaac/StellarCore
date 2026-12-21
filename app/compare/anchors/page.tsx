@@ -1,38 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  buildCompareUrl,
+  classifyComparison,
+  comparisonFromQuery,
+  copyCompareLink,
+  EMPTY_COMPARE_QUERY,
+  parseCompareQuery,
+  type CompareQuery,
+} from "@/lib/compare/compareQuery";
 import Link from "next/link";
 import type { PublicAnchorSummary } from "@/types/api/anchors";
 import { AnchorComparison } from "@/components/compare/AnchorComparison";
 import { loadPublicAnchors } from "@/lib/watchlist/publicDirectories";
-
-function readQuery(): { a: string; b: string } {
-  if (typeof window === "undefined") return { a: "", b: "" };
-  const params = new URLSearchParams(window.location.search);
-  return { a: params.get("a") ?? "", b: params.get("b") ?? "" };
-}
-
-function buildUrl(a: string, b: string): string {
-  if (typeof window === "undefined") return "";
-  const params = new URLSearchParams();
-  if (a) params.set("a", a);
-  if (b) params.set("b", b);
-  const query = params.toString();
-  const base = window.location.pathname;
-  return query ? `${base}?${query}` : base;
-}
 
 export default function CompareAnchorsPage() {
   const [anchors, setAnchors] = useState<readonly PublicAnchorSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const initial = readQuery();
-  const [selectedA, setSelectedA] = useState(initial.a);
-  const [selectedB, setSelectedB] = useState(initial.b);
-  const [comparison, setComparison] = useState<{ a: string; b: string } | null>(
-    initial.a && initial.b ? { a: initial.a, b: initial.b } : null,
-  );
+  // Start empty so the server and first browser render match; the address is read after load.
+  const [selectedA, setSelectedA] = useState(EMPTY_COMPARE_QUERY.a);
+  const [selectedB, setSelectedB] = useState(EMPTY_COMPARE_QUERY.b);
+  const [comparison, setComparison] = useState<CompareQuery | null>(null);
+  const [shareUrl, setShareUrl] = useState("");
   const [copyStatus, setCopyStatus] = useState<"idle" | "success" | "error">("idle");
 
   useEffect(() => {
@@ -47,66 +39,57 @@ export default function CompareAnchorsPage() {
   }, []);
 
   useEffect(() => {
-    const query = readQuery();
-    setSelectedA(query.a);
-    setSelectedB(query.b);
-    if (query.a && query.b) setComparison({ a: query.a, b: query.b });
-    else setComparison(null);
+    const applyAddress = () => {
+      const query = parseCompareQuery(window.location.search);
+      setSelectedA(query.a);
+      setSelectedB(query.b);
+      setComparison(comparisonFromQuery(query));
+      setShareUrl(window.location.href);
+    };
+    applyAddress();
 
     const onPopState = () => {
-      const next = readQuery();
-      setSelectedA(next.a);
-      setSelectedB(next.b);
-      if (next.a && next.b) setComparison({ a: next.a, b: next.b });
-      else setComparison(null);
+      applyAddress();
       setCopyStatus("idle");
     };
-    if (typeof window !== "undefined") {
-      window.addEventListener("popstate", onPopState);
-    }
-    return () => {
-      if (typeof window !== "undefined") {
-        window.removeEventListener("popstate", onPopState);
-      }
-    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   const first = anchors.find((anchor) => anchor.slug === comparison?.a);
   const second = anchors.find((anchor) => anchor.slug === comparison?.b);
   const canCompare = selectedA !== "" && selectedB !== "" && selectedA !== selectedB;
 
-  const sameItem = comparison !== null && comparison.a === comparison.b;
-  const unknownSlugs =
-    comparison !== null && !sameItem
-      ? [comparison.a, comparison.b].filter(
-          (slug) => !anchors.some((anchor) => anchor.slug === slug),
-        )
-      : [];
-  const hasUnknown = !loading && !error && unknownSlugs.length > 0;
-  const showComparison = !loading && !error && comparison !== null && !sameItem && unknownSlugs.length === 0;
-
-  const currentUrl = typeof window !== "undefined" ? window.location.href : "";
+  const state = classifyComparison(comparison, {
+    loading,
+    failed: error !== null,
+    slugs: anchors.map((anchor) => anchor.slug),
+  });
+  const sameItem = state.kind === "same_item";
+  const unknownSlugs = state.kind === "unknown" ? state.slugs : [];
+  const hasUnknown = state.kind === "unknown";
+  const showComparison = state.kind === "ready";
 
   async function handleCopy() {
-    try {
-      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-        throw new Error("clipboard unavailable");
-      }
-      await navigator.clipboard.writeText(currentUrl);
-      setCopyStatus("success");
-    } catch {
-      setCopyStatus("error");
-    }
+    setCopyStatus(
+      await copyCompareLink(
+        shareUrl,
+        typeof navigator === "undefined" ? undefined : navigator.clipboard,
+      ),
+    );
   }
 
   function handleCompare(event: React.FormEvent) {
     event.preventDefault();
     if (!canCompare) return;
     setComparison({ a: selectedA, b: selectedB });
-    if (typeof window !== "undefined") {
-      const url = buildUrl(selectedA, selectedB);
-      window.history.pushState({ a: selectedA, b: selectedB }, "", url);
-    }
+    window.history.pushState(
+      { a: selectedA, b: selectedB },
+      "",
+      buildCompareUrl(window.location.pathname, selectedA, selectedB),
+    );
+    setShareUrl(window.location.href);
+    setCopyStatus("idle");
   }
 
   const copyMessage =
@@ -188,7 +171,7 @@ export default function CompareAnchorsPage() {
                 <input
                   type="text"
                   readOnly
-                  value={currentUrl}
+                  value={shareUrl}
                   aria-label="Comparison link"
                   onFocus={(event) => event.target.select()}
                   className="min-w-0 flex-1 rounded border border-[var(--ghost)] bg-[var(--black)] p-2 text-sm text-[var(--white)] focus-visible:outline-2"

@@ -33,8 +33,32 @@ by copying README examples.
 ```
 
 - **Rate limiting:** all eight public routes are rate limited per client IP
-  (see [Rate limiting](#rate-limiting) at the end). The single internal cron
-  route is **not** rate limited.
+  (see [Rate limiting](#rate-limiting) at the end). Internal cron routes under
+  `/api/internal/*` are **not** rate limited.
+- **CORS (public read-only routes):** all eight public `GET` routes send
+  `Access-Control-Allow-Origin: *` and
+  `Access-Control-Expose-Headers: X-Evidence-State, X-Evidence-Generated-At, X-Evidence-Expires-At, X-Evidence-Source-Time, Warning`
+  on success, error, and `429` rate-limited responses.
+  `Access-Control-Allow-Credentials` is never sent. Internal routes under
+  `/api/internal/*` send no CORS headers.
+
+### Browser `fetch` example
+
+Because the public endpoints are read-only `GET` routes with
+`Access-Control-Allow-Origin: *`, browser code on another website can read them
+directly without a proxy server:
+
+```js
+const response = await fetch("https://api.example.com/api/rates?corridor=usdc-us-brl-br");
+if (!response.ok) {
+  const { error } = await response.json();
+  throw new Error(`${error.code}: ${error.message}`);
+}
+
+const evidenceState = response.headers.get("X-Evidence-State"); // "stale" when fallback is active, otherwise null
+const data = await response.json();
+console.log({ evidenceState, medianRate: data.medianRate });
+```
 
 ---
 
@@ -129,12 +153,32 @@ Derived from `serializeAnchorDetail` in `lib/api/anchors.ts`.
         "destinationAsset": "BRL",
         "destinationCountry": "BR"
       }
-    ]
+    ],
+    "publishedDetails": {
+      "sourceUrl": "https://zeam.money/.well-known/stellar.toml",
+      "recordedAt": "2026-12-17T09:30:00.000Z",
+      "network": "Public Global Stellar Network ; September 2015",
+      "services": [
+        { "field": "TRANSFER_SERVER_SEP0024", "url": "https://zeam.money/sep24" }
+      ],
+      "assets": [
+        { "code": "USDC", "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
+        { "code": "BRL", "issuer": null }
+      ]
+    }
   }
 }
 ```
 
 An anchor with no mapped corridors returns `"corridors": []` with a `200`.
+
+`publishedDetails` is optional and additive. It holds what the anchor publishes
+in its own `stellar.toml`, as saved by the last successful sync: `recordedAt` is
+that sync's time, `services` lists the validated HTTPS service addresses (in a
+fixed order), and `assets` lists each listed asset with its full issuer, or
+`null` when the anchor lists none. A failed sync does not change it. The field
+is omitted for an anchor that has not been synced since it was introduced. These
+are values the anchor publishes, not a statement that any service works.
 
 ### 400 Bad Request
 
@@ -663,12 +707,37 @@ lists.
 
 ---
 
+## GET /corridors/{slug}/feed.xml
+
+Read-only [Atom](https://www.rfc-editor.org/rfc/rfc4287) feed of a corridor's
+recorded rate observations, served by
+`app/corridors/[slug]/feed.xml/route.ts`. It is built from the same read as
+`GET /api/rates/history` with its default 30-day window, with one entry per
+recorded observation, newest first, up to 50.
+
+- Each entry gives the anchor, the rate with its unit (for USDC to BRL,
+  "5.1 USDC per 1 BRL": the amount of the source asset for one unit of the
+  destination asset), the capture time, and a link to the corridor page. Every
+  entry says it is a recorded indicative rate, not an offer or a firm quote.
+- Entry IDs are `urn:stellarcore:corridor:{slug}:observation:{anchor}:{capturedAt}`,
+  so an observation keeps its ID on every read and appears once. The feed's
+  `updated` time is its newest observation (or the read time when there are none).
+- A corridor with no observations returns a valid, empty feed.
+- An unknown or malformed corridor returns `404` and a read failure returns
+  `500`, both as the JSON error envelope, never as an empty feed.
+- When the last saved copy is served after a transient database failure, the
+  feed's `subtitle` says so and the `X-Evidence-*` and `Warning` headers are set.
+- Responses are `Cache-Control: no-store` and share the public rate limit.
+
+---
+
 ## Rate limiting
 
 Introduced in this change set. All **eight** public GET routes
 (`/api/anchors`, `/api/anchors/{slug}`, `/api/corridors`,
 `/api/corridors/{slug}`, `/api/rates`, `/api/rates/history`, `/api/reputation`,
-`/api/reputation/{slug}`) are limited to **100 requests per minute per client
+`/api/reputation/{slug}`) and the corridor Atom feed
+(`/corridors/{slug}/feed.xml`) are limited to **100 requests per minute per client
 IP** (`lib/api/rateLimiter.ts`).
 
 - **Client identity:** the first entry of the `x-forwarded-for` header, then
@@ -707,6 +776,10 @@ call the limiter.
   aliases; the paths above are the only public surface.
 - **GET only.** Every route module exports only `GET` and never
   `POST`/`PUT`/`PATCH`/`DELETE`.
-- **No cookies, no CORS headers** are set by these handlers.
+- **No cookies; public read-only CORS.** All eight public `GET` routes send
+  `Access-Control-Allow-Origin: *` and `Access-Control-Expose-Headers` on
+  success, error, and `429` rate-limited responses, and never send
+  `Access-Control-Allow-Credentials`. Internal routes under `/api/internal/*`
+  send no CORS headers.
 - **`Cache-Control: no-store`** is set on all success and error responses,
   including the 429 rate-limit response.

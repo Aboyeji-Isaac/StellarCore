@@ -130,6 +130,13 @@ test("every current public GET route enforces the shared limiter", () => {
     assert.match(source, new RegExp(`return ${handler}\\(request\\)`));
   }
 
+  const corridorFeedRoute = readFileSync(
+    new URL("../../../app/corridors/[slug]/feed.xml/route.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(corridorFeedRoute, /@\/lib\/api\/requestHandlers/);
+  assert.match(corridorFeedRoute, /return handleCorridorFeedRequest\(request, slug\)/);
+
   const handlerSource = readFileSync(
     new URL("../../../lib/api/requestHandlers.ts", import.meta.url),
     "utf8",
@@ -137,7 +144,7 @@ test("every current public GET route enforces the shared limiter", () => {
   assert.match(handlerSource, /@\/lib\/api\/rateLimiter/);
   assert.equal(
     [...handlerSource.matchAll(/getRateLimiter\(\)\.check\(request, Date\.now\(\)\)/g)].length,
-    delegatedRoutes.length,
+    delegatedRoutes.length + 1,
   );
 
   const internalCron = readFileSync(

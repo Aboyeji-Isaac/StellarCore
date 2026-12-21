@@ -215,6 +215,7 @@ test("repeated preparation failures never reach suppression, and working rates a
           return {} as never;
         },
         reactivate: async () => null,
+        recordSuccess: async () => undefined,
       },
       now: () => NOW,
     });

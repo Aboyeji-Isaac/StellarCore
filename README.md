@@ -439,6 +439,9 @@ npm run audit:integrity
 # Inventory reviewed Prisma raw-SQL boundaries
 npm run audit:sql
 
+# Check Markdown links for missing files and headings
+npm run audit:docs
+
 # Update canonical API contract fixtures (intentional reviewed changes only)
 npm run contract:update
 
@@ -480,6 +483,11 @@ nullability regressions, status-code changes, and ordering changes. Compatible
 additive fields are reported separately. Intentional contract changes must use
 `npm run contract:update` and the reviewed manifest workflow documented in
 [`docs/api-compatibility.md`](docs/api-compatibility.md).
+
+`audit:docs` checks every repository Markdown file for relative links to missing
+files and missing headings. It ignores code blocks, does not contact external
+sites, and reports the file, line, and link for each problem. It requires no
+database, network, or environment secrets.
 
 `registry:print` is a read-only companion to `audit:config`. It prints the
 checked-in anchors with their home domains, the corridors mapped to each anchor,

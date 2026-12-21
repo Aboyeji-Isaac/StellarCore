@@ -8,7 +8,7 @@ evidence.
 ## Getting Started
 
 Follow the setup instructions in the README's
-[Getting Started](README.md#getting-started) section.
+[Getting Started](../README.md#getting-started) section.
 
 Do not request direct write access to the repository. Fork it and work from
 your own copy.
@@ -132,6 +132,7 @@ npm test
 
 npm run audit:config
 npm run audit:sql
+npm run audit:docs
 npm run audit:compatibility
 
 npm audit --omit=dev --audit-level=critical
@@ -169,7 +170,7 @@ All new community pull requests must target `development`.
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) tracks notable changes in a lightweight
+[`CHANGELOG.md`](../CHANGELOG.md) tracks notable changes in a lightweight
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) style.
 
 If your pull request is meaningful to users, contributors, or reviewers,
@@ -208,7 +209,7 @@ you are assigned to, for example `Closes #12`.
 Bot and AI-agent accounts are permitted automatically. Contributors are not
 restricted by which coding agent they use.
 
-See [PR Participant Guard](docs/pr-participant-guard.md) for details.
+See [PR Participant Guard](pr-participant-guard.md) for details.
 
 Path-specific audit workflows may also run when a pull request touches the
 areas they cover.
