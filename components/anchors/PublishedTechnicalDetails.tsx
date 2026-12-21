@@ -20,7 +20,7 @@ export function PublishedTechnicalDetails({ details, status }: Props) {
   return (
     <section aria-labelledby="published-details-heading" className="mt-10" data-published-details={details ? "recorded" : "not-recorded"}>
       <p className="eyebrow">Anchor-published</p>
-      <h2 id="published-details-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+      <h2 id="published-details-heading" className="mt-2 text-xl display-font">
         Published technical details
       </h2>
 
