@@ -1,5 +1,4 @@
-import { randomUUID } from "node:crypto";
-
+import { currentRequestId, generateRequestId } from "@/lib/api/requestContext";
 import {
   createStructuredLogger,
   type StructuredLogger,
@@ -15,9 +14,7 @@ export const REQUEST_ID_HEADER = "X-Request-Id";
 
 const SAFE_ERROR_CODE_PATTERN = /^[A-Z0-9_]{1,32}$/;
 
-export function generateRequestId(): string {
-  return randomUUID();
-}
+export { generateRequestId } from "@/lib/api/requestContext";
 
 export function safeErrorDescription(error: unknown): string {
   if (!(error instanceof Error)) {
@@ -69,7 +66,7 @@ export function createPublicApiErrorReporter(
 ): PublicApiErrorReporter {
   return (error, context) => {
     logger.error("public_api_request_failed", {
-      requestId: context.requestId ?? generateRequestId(),
+      requestId: context.requestId ?? currentRequestId() ?? generateRequestId(),
       operation: context.operation,
       ...(context.route ? { route: context.route } : {}),
       code: context.code,

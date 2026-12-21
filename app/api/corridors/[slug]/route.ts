@@ -1,10 +1,11 @@
 import { getCorridorApiResult } from "@/lib/api/corridors";
 import { publicApiJsonResponse } from "@/lib/api/http";
 import { getRateLimiter } from "@/lib/api/rateLimiter";
+import { withRequestId } from "@/lib/api/requestContext";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
+async function handleGet(
   request: Request,
   context: Readonly<{ params: Promise<{ slug: string }> }>,
 ): Promise<Response> {
@@ -14,3 +15,5 @@ export async function GET(
   const { slug } = await context.params;
   return publicApiJsonResponse(await getCorridorApiResult(slug));
 }
+
+export const GET = withRequestId(handleGet);

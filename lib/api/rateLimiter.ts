@@ -14,6 +14,10 @@
  *   leak memory after the window passes.
  */
 
+import { PUBLIC_API_CORS_HEADERS } from "@/lib/api/http";
+import { REQUEST_ID_HEADER } from "@/lib/api/errors";
+import { currentRequestId, generateRequestId } from "@/lib/api/requestContext";
+
 export const PUBLIC_RATE_LIMIT = 100;
 export const PUBLIC_RATE_LIMIT_WINDOW_MS = 60_000;
 
@@ -59,11 +63,21 @@ export function createRateLimiter(
       const clientKey = clientIp(request);
       const count = requestCounts.get(clientKey) ?? 0;
       if (count >= limit) {
+        const windowEndMs = (window + 1) * windowMs;
+        const retryAfterSeconds = Math.max(
+          1,
+          Math.ceil((windowEndMs - now) / 1_000),
+        );
         return Object.freeze({
           allowed: false,
           response: Response.json(RATE_LIMIT_ERROR_BODY, {
             status: 429,
-            headers: Object.freeze({ "Cache-Control": "no-store" }),
+            headers: Object.freeze({
+              "Cache-Control": "no-store",
+              "Retry-After": String(retryAfterSeconds),
+              ...PUBLIC_API_CORS_HEADERS,
+              [REQUEST_ID_HEADER]: currentRequestId() ?? generateRequestId(),
+            }),
           }),
         });
       }

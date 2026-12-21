@@ -164,6 +164,7 @@ test("deterministic normalization failures are recorded but transient failures a
       recorded.push(input);
       return {} as never;
     },
+    recordSuccess: async () => undefined,
     reactivate: async () => null,
   };
 
