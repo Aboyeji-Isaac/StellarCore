@@ -90,7 +90,7 @@ Development and test runtimes use the validated `STELLARCORE_ENVIRONMENT`
 identity from the shared runtime configuration boundary and keep permissive behavior: local
 Postgres without TLS keeps working, and explicitly requested TLS modes are
 honored. The exception cannot silently activate in production: the decision
-branches exclusively on `NODE_ENV`/`STELLARCORE_DEPLOYMENT` values, and the
+branches exclusively on `NODE_ENV`/`STELLARCORE_ENVIRONMENT` values, and the
 same configuration that resolves to plaintext in development resolves to a
 hard rejection in production (covered by tests).
 
