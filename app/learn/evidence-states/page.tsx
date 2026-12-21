@@ -110,8 +110,7 @@ export default function EvidenceStatesGuidePage() {
           <header className="max-w-3xl">
             <p className="eyebrow">Evidence literacy</p>
             <h1
-              className="mt-2 text-3xl leading-tight sm:text-4xl"
-              style={{ fontFamily: "var(--display)" }}
+              className="mt-2 text-3xl leading-tight sm:text-4xl display-font"
             >
               How to read StellarCore evidence states
             </h1>

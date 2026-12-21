@@ -15,11 +15,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const result = await getCorridorApiResult(slug);
   if (result.status === 200) {
     const { corridor } = result.body;
-    return sharingMetadata({
+    const metadata = sharingMetadata({
       title: `${corridor.sourceAsset} → ${corridor.destinationAsset} — StellarCore`,
       description: `Read-only evidence for the ${corridor.sourceCountry} to ${corridor.destinationCountry} corridor.`,
       path: `/corridors/${slug}`,
     });
+    return {
+      ...metadata,
+      alternates: {
+        ...metadata.alternates,
+        types: {
+          "application/atom+xml": `/corridors/${slug}/feed.xml`,
+        },
+      },
+    };
   }
   if (result.status === 400 || result.status === 404) {
     return { title: "Corridor not found — StellarCore" };

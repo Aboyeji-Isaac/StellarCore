@@ -85,7 +85,7 @@ curl --fail-with-body \
 
 The detail route returns the anchor and its persisted associated corridors. A valid but unknown slug returns `404`; a malformed slug returns `400`.
 
-See [GET /api/anchors](api-reference.md#get-api-anchors) and [GET /api/anchors/{slug}](api-reference.md#get-api-anchorsslug).
+See [GET /api/anchors](api-reference.md#get-apianchors) and [GET /api/anchors/{slug}](api-reference.md#get-apianchorsslug).
 
 ## 3. List persisted corridors
 
@@ -209,7 +209,7 @@ curl --fail-with-body \
 
 The `days` parameter accepts an integer from 1 through 365 and defaults to 30 when omitted. Historical points can also have a null median when evidence is insufficient.
 
-See [GET /api/rates](api-reference.md#get-apiratescorridorslug) and [GET /api/rates/history](api-reference.md#get-apirateshistory).
+See [GET /api/rates](api-reference.md#get-apiratescorridorslug) and [GET /api/rates/history](api-reference.md#get-apirateshistorycorridorslugdays1365).
 
 ## 5. Read reputation evaluations
 

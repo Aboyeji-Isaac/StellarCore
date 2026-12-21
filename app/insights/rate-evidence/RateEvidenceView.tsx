@@ -42,8 +42,7 @@ export function RateEvidenceExplanation() {
     >
       <h2
         id="rate-evidence-explanation-heading"
-        className="text-base text-[var(--white)]"
-        style={{ fontFamily: "var(--display)" }}
+        className="text-base text-[var(--white)] display-font"
       >
         What this evidence shows
       </h2>
@@ -190,8 +189,7 @@ export function RateEvidenceView({
               </p>
               <h2
                 id="rate-evidence-list-heading"
-                className="mt-1 text-xl text-[var(--white)]"
-                style={{ fontFamily: "var(--display)" }}
+                className="mt-1 text-xl text-[var(--white)] display-font"
               >
                 {corridorLabel}
               </h2>

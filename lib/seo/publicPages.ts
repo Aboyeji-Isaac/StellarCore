@@ -37,6 +37,7 @@ export const STATIC_PUBLIC_PAGES = Object.freeze([
   "/insights/median-exclusions",
   "/insights/median-extrema",
   "/insights/observed-rate-range",
+  "/insights/rate-changes",
   "/insights/rate-evidence",
   "/insights/rate-history-coverage",
   "/insights/rate-history-table",
@@ -52,7 +53,9 @@ export const STATIC_PUBLIC_PAGES = Object.freeze([
   "/insights/snapshot-source-overlap",
   "/learn/evidence-states",
   "/learn/reputation-methodology",
+  "/learn/stellar-seps",
   "/monitoring",
+  "/status",
   "/watchlist",
 ] as const);
 

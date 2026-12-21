@@ -1,0 +1,23 @@
+{
+  "reputation": [
+    {
+      "anchor": { "slug": "moneygram", "name": "MoneyGram" },
+      "state": "insufficient_evidence",
+      "score": null,
+      "scoreBand": null,
+      "evidence": { "outcomeCount": 0 },
+      "metrics": null,
+      "computedAt": "2026-10-01T00:00:00.000Z"
+    },
+    {
+      "anchor": { "slug": "zeam", "name": "Zeam" },
+      "state": "insufficient_evidence",
+      "score": null,
+      "scoreBand": null,
+      "evidence": { "outcomeCount": 0 },
+      "metrics": null,
+      "computedAt": "2026-10-01T00:05:00.000Z"
+    }
+  ],
+  "count": 2
+}

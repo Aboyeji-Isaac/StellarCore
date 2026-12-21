@@ -11,6 +11,8 @@ with your pull request.
 
 ### Added
 
+- Read-only Atom feed of a corridor's recorded rate observations at `/corridors/<slug>/feed.xml`, linked from the corridor page, rate limited, and marked when served from a saved older copy (#792).
+- Anchor pages show the service addresses, listed assets with issuers, and network each anchor publishes in its `stellar.toml`, saved from the last successful sync with an additive migration and one optional `publishedDetails` field on the anchor detail response (#791).
 - Read-only rate evidence page at `/insights/rate-evidence` listing recorded rates for a chosen corridor and 7/30/90-day window with their capture-time source type, request version, stored time and configuration fingerprint; older rates without recorded details are labelled as such and never filled in from current settings (#819).
 - Sitemap, robots file, and sharing metadata for search engines and shared links, with preview deployments asking not to be indexed (#797).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
@@ -49,6 +51,8 @@ with your pull request.
 
 ### Fixed
 
+- A `stellar.toml` with an empty or invalid optional field, an `http://` organization website, or a currency given by `code_template` or a linked file is no longer rejected; the valid parts are kept and a bounded list of what was ignored is returned (#825).
+- A rate source is suppressed only after three failures in a row: a successful capture now resets its failure count (#822).
 - Showed the recorded source amount, destination amount, and destination-currency fee alongside each rate on corridor pages, with a note when rates were recorded for different source amounts (#848).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
 - Anchor detail pages now say when their reputation evidence is a saved older copy, with its times, instead of showing it like a new read (#793).

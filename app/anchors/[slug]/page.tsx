@@ -8,9 +8,13 @@ import { sharingMetadata } from "@/lib/seo/sharing";
 import { getAnchorApiResult } from "@/lib/api/anchors";
 import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
+import { getRecentAnchorChecks } from "@/lib/stellar/anchorCheckRepository";
+import { RecentAnchorChecksSection } from "@/components/anchors/RecentAnchorChecksSection";
 import { ProductHeader } from "@/components/ui/ProductHeader";
+import { PublishedTechnicalDetails } from "@/components/anchors/PublishedTechnicalDetails";
 import { ReputationMetricsList } from "@/components/reputation/ReputationMetricsList";
 import { RetainedReputationNotice } from "@/components/reputation/RetainedReputationNotice";
+import { AnchorErrorState } from "./AnchorErrorState";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 import type {
   PublicReputation,
@@ -45,7 +49,7 @@ export default async function AnchorPage({ params }: Props) {
   const anchorResult = await getAnchorApiResult(slug);
   if (anchorResult.status === 404 || anchorResult.status === 400) notFound();
   if (anchorResult.status !== 200) {
-    return <ErrorState message={anchorResult.body.error.message} />;
+    return <AnchorErrorState message={anchorResult.body.error.message} />;
   }
 
   const { anchor } = anchorResult.body;
@@ -54,6 +58,7 @@ export default async function AnchorPage({ params }: Props) {
   const hasSep38 = anchor.seps.includes(SEPS.SEP_38);
 
   const reputationResult = await getAnchorReputationApiResult(slug);
+  const recentChecksResult = await getRecentAnchorChecks(slug);
 
   return (
     <>
@@ -68,7 +73,7 @@ export default async function AnchorPage({ params }: Props) {
 
           <header className="mt-8 max-w-3xl">
             <p className="eyebrow">Anchor detail</p>
-            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={{ fontFamily: "var(--display)" }}>
+            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
               {anchor.name}
             </h1>
             <p className="mt-3 font-mono text-sm text-[var(--muted)]">{anchor.homeDomain}</p>
@@ -79,7 +84,7 @@ export default async function AnchorPage({ params }: Props) {
 
           <section aria-labelledby="synchronization-heading" className="mt-10">
             <p className="eyebrow">Synchronization</p>
-            <h2 id="synchronization-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="synchronization-heading" className="mt-2 text-xl display-font">
               Persisted sync state
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
@@ -88,9 +93,11 @@ export default async function AnchorPage({ params }: Props) {
             </p>
           </section>
 
+          <RecentAnchorChecksSection result={recentChecksResult} />
+
           <section aria-labelledby="seps-heading" className="mt-10">
             <p className="eyebrow">Advertised SEPs</p>
-            <h2 id="seps-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="seps-heading" className="mt-2 text-xl display-font">
               Advertised interfaces
             </h2>
             {anchor.seps.length === 0 ? (
@@ -133,9 +140,11 @@ export default async function AnchorPage({ params }: Props) {
             )}
           </section>
 
+          <PublishedTechnicalDetails details={anchor.publishedDetails} status={anchor.status} />
+
           <section aria-labelledby="corridors-heading" className="mt-10">
             <p className="eyebrow">Associated corridors</p>
-            <h2 id="corridors-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="corridors-heading" className="mt-2 text-xl display-font">
               {anchor.corridors.length} {anchor.corridors.length === 1 ? "corridor" : "corridors"}
             </h2>
             {anchor.corridors.length === 0 ? (
@@ -148,7 +157,7 @@ export default async function AnchorPage({ params }: Props) {
                     href={`/corridors/${corridor.slug}`}
                     className="rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--accent)] focus-visible:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
                   >
-                    <h3 className="text-lg text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>
+                    <h3 className="text-lg text-[var(--white)] display-font">
                       {corridor.sourceAsset} → {corridor.destinationAsset}
                     </h3>
                     <p className="mt-2 text-xs text-[var(--muted)]">
@@ -172,7 +181,7 @@ function AnchorReputationSection({ result }: { result: ReputationApiDetailResult
   return (
     <section aria-labelledby="reputation-heading" className="mt-10">
       <p className="eyebrow">Reputation evidence</p>
-      <h2 id="reputation-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+      <h2 id="reputation-heading" className="mt-2 text-xl display-font">
         Evaluated outcome history
       </h2>
       <RetainedReputationNotice result={result} />
@@ -204,7 +213,7 @@ function ReputationEvidence({ reputation }: { reputation: PublicReputation }) {
   return (
     <div className="mt-5 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-lg text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>
+        <h3 className="text-lg text-[var(--white)] display-font">
           {reputation.anchor.name}
         </h3>
         <Badge tone={stateTone(reputation.state)} label={stateCopy(reputation.state)} />
@@ -212,7 +221,7 @@ function ReputationEvidence({ reputation }: { reputation: PublicReputation }) {
 
       {reputation.state === "established" && reputation.score !== null ? (
         <div className="mt-4 flex items-center gap-3">
-          <span className="text-3xl text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>
+          <span className="text-3xl text-[var(--white)] display-font">
             {reputation.score}
           </span>
           <span className="text-xs text-[var(--muted)]">/100</span>
@@ -304,12 +313,4 @@ function Badge({ tone, label }: { tone: BadgeTone; label: string }) {
   );
 }
 
-function ErrorState({ message }: { message: string }) {
-  return (
-    <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-10 text-[var(--white)] sm:px-8">
-      <div className="mx-auto max-w-3xl rounded-lg border border-[rgba(238,143,129,0.35)] p-6 text-[#ee8f81]" role="alert">
-        {message}
-      </div>
-    </main>
-  );
-}
+
