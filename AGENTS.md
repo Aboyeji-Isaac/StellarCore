@@ -13,7 +13,7 @@ After `package.json` is introduced, use the documented npm workflow:
 - `npm install` installs locked dependencies.
 - `npm run dev` starts the local Next.js server.
 - `npm run build` creates a production build and catches route/type failures.
-- `npm test` runs Vitest unit and integration tests.
+- `npm test` runs the full unit and integration test suite. `npm run test:database` runs every PostgreSQL-backed integration test (except the live TLS pair) and refuses non-local or non-test database URLs; see `docs/testing-guide.md`.
 - `npm run audit:config` checks repository-controlled registry relationships offline; run it for anchor, corridor, membership, or reviewed rate-source changes.
 - `npm run audit:compatibility` verifies current public API serializers against the versioned compatibility contracts and fails on breaking regressions.
 - `npm run contract:update` updates canonical API fixtures only for intentional reviewed contract changes.
