@@ -290,7 +290,7 @@ export function HistoricalSourceCountsView({
               </p>
             ) : (
               <>
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
+                <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
                   {breakdown.buckets.map((bucket) => (
                     <div key={bucket.label} className="rounded border border-[var(--ghost)] p-3">
                       <dt className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
@@ -302,7 +302,7 @@ export function HistoricalSourceCountsView({
                       </dd>
                     </div>
                   ))}
-                </div>
+                </dl>
 
                 <div className="mt-5 overflow-x-auto">
                   <table className="w-full min-w-[480px] border-collapse text-left text-sm">

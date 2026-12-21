@@ -103,7 +103,7 @@ export function MetricAvailabilityView({ response, error = null }: Props) {
             </h2>
             <div
               role="region"
-              aria-label="Metrics by anchor"
+              aria-label="Metric availability table"
               tabIndex={0}
               className="mt-4 overflow-x-auto rounded-lg border border-[var(--ghost)] bg-[var(--surface)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
             >

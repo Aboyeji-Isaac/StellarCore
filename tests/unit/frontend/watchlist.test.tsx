@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { exposeReactForClassicJsx } from "../../support/dashboardContracts";
 import WatchlistPage from "@/app/watchlist/page";
 import { SavedBookmarks } from "@/components/watchlist/SavedBookmarks";
-import { createWatchlistStore, type WatchlistItem } from "@/lib/watchlist";
+import { createWatchlistStore, MAX_ITEMS, type WatchlistItem } from "@/lib/watchlist";
 
 exposeReactForClassicJsx();
 
@@ -67,4 +67,43 @@ test("bookmarks stay browser-local and are not monitoring or alerts", () => {
   assert.match(markup, /persist only in this browser/);
   assert.match(markup, /Clearing browsing data will remove them/);
   assert.match(markup, /No automatic monitoring, alerts/);
+});
+
+test("blocked and full storage reports failed changes and later success clears the warning", () => {
+  const saved = new Map<string, string>();
+  let blocked = true;
+  const previousWindow = globalThis.window;
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { localStorage: {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        if (blocked) throw new Error("storage blocked");
+        saved.set(key, value);
+      },
+    } },
+  });
+  try {
+    const failedAdd = createWatchlistStore().add(anchor);
+    assert.equal(failedAdd.lastWrite, "unavailable");
+    assert.deepEqual(failedAdd.items, [anchor]);
+    const failedRemove = failedAdd.remove(anchor.id);
+    assert.equal(failedRemove.lastWrite, "unavailable");
+    blocked = false;
+    const recovered = failedRemove.add(corridor);
+    assert.equal(recovered.lastWrite, "saved");
+    assert.deepEqual(createWatchlistStore().items, [corridor]);
+
+    const full = Array.from({ length: MAX_ITEMS }, (_, index) => ({
+      id: `anchor-item-${index}`, type: "anchor" as const,
+      slug: `item-${index}`, name: `Item ${index}`,
+    }));
+    saved.set("stellarcore-watchlist", JSON.stringify(full));
+    const atLimit = createWatchlistStore().add(anchor);
+    assert.equal(atLimit.lastWrite, "limit");
+    assert.equal(atLimit.items.length, MAX_ITEMS);
+    assert.equal(atLimit.remove(full[0]!.id).lastWrite, "saved");
+  } finally {
+    Object.defineProperty(globalThis, "window", { configurable: true, value: previousWindow });
+  }
 });

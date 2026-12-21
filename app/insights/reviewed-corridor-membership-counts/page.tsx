@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductHeader } from "@/components/ui/ProductHeader";
+import { MembershipBin } from "./MembershipBin";
 import type { PublicCorridor } from "@/types/api/corridors";
 import { getCorridorsApiResult } from "@/lib/api/corridors";
 
@@ -222,26 +223,11 @@ export default async function ReviewedCorridorMembershipCountsPage() {
 
             {/* Grouped membership bins */}
             {/* Bin 0: Zero configured anchors */}
-            <div
-              id="bin-zero"
-              className="mt-8 space-y-6"
-            >
-              <h2
-                id="bin-zero-heading"
-                className="text-lg font-medium text-[var(--accent)]"
-                role="button"
-                aria-expanded="true"
-                aria-controls="bin-zero-content"
-              >
+            <MembershipBin id="bin-zero" title={<>
                 Zero associated anchors ({all.group.zero.length} corridor{
                   all.group.zero.length === 1 ? "" : "s"
                 })
-              </h2>
-              <div
-                id="bin-zero-content"
-                className="space-y-3"
-                aria-hidden="false"
-              >
+            </>}>
                 <p className="text-xs text-[var(--muted)]">
                   Corridors with no configured associated anchors. These are reviewed registry
                   entries where the anchor count is 0.
@@ -275,30 +261,14 @@ export default async function ReviewedCorridorMembershipCountsPage() {
                     None
                   </p>
                 )}
-              </div>
-            </div>
+            </MembershipBin>
 
             {/* Bin 1: One configured anchor */}
-            <div
-              id="bin-one"
-              className="mt-8 space-y-6"
-            >
-              <h2
-                id="bin-one-heading"
-                className="text-lg font-medium text-[var(--accent)]"
-                role="button"
-                aria-expanded="true"
-                aria-controls="bin-one-content"
-              >
+            <MembershipBin id="bin-one" title={<>
                 One associated anchor ({all.group.one.length} corridor{
                   all.group.one.length === 1 ? "" : "s"
                 })
-              </h2>
-              <div
-                id="bin-one-content"
-                className="space-y-3"
-                aria-hidden="false"
-              >
+            </>}>
                 <p className="text-xs text-[var(--muted)]">
                   Corridors with exactly one configured associated anchor.
                 </p>
@@ -331,30 +301,14 @@ export default async function ReviewedCorridorMembershipCountsPage() {
                     None
                   </p>
                 )}
-              </div>
-            </div>
+            </MembershipBin>
 
             {/* Bin 2: Two configured anchors */}
-            <div
-              id="bin-two"
-              className="mt-8 space-y-6"
-            >
-              <h2
-                id="bin-two-heading"
-                className="text-lg font-medium text-[var(--accent)]"
-                role="button"
-                aria-expanded="true"
-                aria-controls="bin-two-content"
-              >
+            <MembershipBin id="bin-two" title={<>
                 Two associated anchors ({all.group.two.length} corridor{
                   all.group.two.length === 1 ? "" : "s"
                 })
-              </h2>
-              <div
-                id="bin-two-content"
-                className="space-y-3"
-                aria-hidden="false"
-              >
+            </>}>
                 <p className="text-xs text-[var(--muted)]">
                   Corridors with exactly two configured associated anchors.
                 </p>
@@ -387,30 +341,14 @@ export default async function ReviewedCorridorMembershipCountsPage() {
                     None
                   </p>
                 )}
-              </div>
-            </div>
+            </MembershipBin>
 
             {/* Bin 3-plus: Three or more configured anchors */}
-            <div
-              id="bin-many"
-              className="mt-8 space-y-6"
-            >
-              <h2
-                id="bin-many-heading"
-                className="text-lg font-medium text-[var(--accent)]"
-                role="button"
-                aria-expanded="true"
-                aria-controls="bin-many-content"
-              >
+            <MembershipBin id="bin-many" title={<>
                 Three or more associated anchors ({all.group.many.length} corridor{
                   all.group.many.length === 1 ? "" : "s"
                 })
-              </h2>
-              <div
-                id="bin-many-content"
-                className="space-y-3"
-                aria-hidden="false"
-              >
+            </>}>
                 <p className="text-xs text-[var(--muted)]">
                   Corridors with three or more configured associated anchors. A high membership
                   count does not imply fresh independent SEP-38 price sources or operational
@@ -445,8 +383,7 @@ export default async function ReviewedCorridorMembershipCountsPage() {
                     None
                   </p>
                 )}
-              </div>
-            </div>
+            </MembershipBin>
           </div>
         )}
       </section>
