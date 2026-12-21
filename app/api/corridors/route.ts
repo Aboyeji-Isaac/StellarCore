@@ -1,13 +1,7 @@
-import { getCorridorsApiResult } from "@/lib/api/corridors";
+import { handleCorridorsRequest } from "@/lib/api/requestHandlers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(): Promise<Response> {
-  const result = await getCorridorsApiResult();
-
-  return Response.json(result.body, {
-    status: result.status,
-    headers: { "Cache-Control": "no-store" },
-  });
+export async function GET(request: Request): Promise<Response> {
+  return handleCorridorsRequest(request);
 }
-

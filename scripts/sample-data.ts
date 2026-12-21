@@ -3,8 +3,8 @@ import "dotenv/config";
 import { pathToFileURL } from "node:url";
 import { ANCHOR_REGISTRY } from "@/constants/anchors";
 import { ANCHOR_CORRIDOR_REGISTRY, CORRIDOR_REGISTRY } from "@/constants/corridors";
-import { db } from "@/lib/dbClient";
-import { assertLocalDevelopmentEnvironment } from "@/lib/config/environmentGuard";
+import { db, ensureDatabaseEnvironment } from "@/lib/dbClient";
+import { resolveRuntimeEnvironment, verifyEnvironmentPairing } from "@/lib/config/environmentGuard";
 
 const SAMPLE_ANCHOR_IDS = [
   "10000000-0000-4000-8000-000000000001",
@@ -21,16 +21,27 @@ export type SampleDataDependencies = Readonly<{
 }>;
 
 export async function fillSampleData(dependencies: SampleDataDependencies = {}): Promise<void> {
-  assertLocalDevelopmentEnvironment({
-    runtimeEnvironment: dependencies.runtimeEnvironment,
-    databaseEnvironment: dependencies.databaseEnvironment,
-    databaseUrl: dependencies.databaseUrl,
+  const runtimeEnvironment = dependencies.runtimeEnvironment ?? process.env.STELLARCORE_ENVIRONMENT ?? process.env.NODE_ENV;
+  if (runtimeEnvironment !== "development") {
+    throw new Error("Sample data is allowed only in the development runtime.");
+  }
+  const runtime = resolveRuntimeEnvironment({
+    STELLARCORE_ENVIRONMENT: runtimeEnvironment,
+    NODE_ENV: runtimeEnvironment,
   });
+  if (!runtime.ok) throw new Error("Sample data requires an explicit development runtime.");
+
+  const databaseUrl = dependencies.databaseUrl ?? process.env.DATABASE_URL;
+  if (!databaseUrl || !isLocalPostgresHost(databaseUrl)) {
+    throw new Error("Sample data is allowed only against a local database.");
+  }
 
   const database = dependencies.database ?? db;
-  const stamp = await database.databaseEnvironmentStamp.findUnique({ where: { id: 1 } });
-  if (!stamp || stamp.environment !== "development") {
-    throw new Error("The database stamp must be development.");
+  if (dependencies.databaseEnvironment !== undefined) {
+    const pairing = verifyEnvironmentPairing(runtime.environment, dependencies.databaseEnvironment);
+    if (!pairing.ok) throw new Error("The database stamp must match development.");
+  } else {
+    await ensureDatabaseEnvironment();
   }
 
   const existingRates = await database.rateSnapshot.count();
@@ -231,6 +242,18 @@ export async function fillSampleData(dependencies: SampleDataDependencies = {}):
   });
 
   console.log("Sample data is MADE UP and must never be used as evidence.");
+}
+
+function isLocalPostgresHost(databaseUrl: string): boolean {
+  try {
+    const url = new URL(databaseUrl);
+    const host = url.hostname.toLowerCase();
+    return url.protocol.startsWith("postgres") &&
+      (host === "localhost" || host === "127.0.0.1" || host === "::1" ||
+        host.endsWith(".localhost") || host === "host.docker.internal");
+  } catch {
+    return false;
+  }
 }
 
 function fixedSnapshotId(day: number, source: number): string {

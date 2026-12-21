@@ -1,5 +1,4 @@
 import type { MedianExclusionReason, RateFreshnessState } from "@/types/rates";
-import type { LatestRateRepositoryDependencies } from "@/lib/rates/latestRateRepository";
 
 export type LatestRateRepositoryCorridor = Readonly<{
   id: string;
@@ -24,11 +23,9 @@ export type LatestRateRepositoryObservation = Readonly<{
 export type LatestRateRepository = Readonly<{
   findCorridorBySlug: (
     slug: string,
-    deps?: LatestRateRepositoryDependencies,
   ) => Promise<LatestRateRepositoryCorridor | null>;
   findLatestObservations: (
     corridorId: string,
-    deps?: LatestRateRepositoryDependencies,
   ) => Promise<readonly LatestRateRepositoryObservation[]>;
 }>;
 
@@ -70,5 +67,5 @@ export type LatestCorridorRateReadResult =
   | Readonly<{
       ok: false;
       corridorSlug: string;
-      code: "CORRIDOR_NOT_FOUND" | "INVALID_EVALUATION_TIME" | "READ_FAILURE";
+      code: "CORRIDOR_NOT_FOUND" | "INVALID_EVALUATION_TIME" | "READ_FAILURE" | "DATABASE_UNAVAILABLE";
     }>;

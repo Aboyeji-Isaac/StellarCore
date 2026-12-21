@@ -14,7 +14,7 @@ Read-only anchor, corridor, rate, and reputation visibility for Stellar.
 
 ## The Problem
 
-The Stellar network has dozens of anchors — companies like MoneyGram, Cowrie, and others that handle USDC off-ramps to local currencies across Nigeria, Kenya, Ghana, Mexico, and more. But there is no single source of truth for:
+The Stellar network has anchors — companies like MoneyGram, Cowrie, and Zeam that handle USDC and local currency off-ramps across different regions. But there is no single source of truth for:
 
 - Which anchors support a given corridor
 - What reviewed rate observations are currently available
@@ -70,9 +70,9 @@ graph TB
     end
 
     subgraph PUBAPI["Public REST API"]
-        PA1["GET /api/anchors"]
-        PA2["GET /api/rates"]
-        PA3["GET /api/corridors"]
+        PA1["GET /api/anchors and /api/anchors/:slug"]
+        PA2["GET /api/rates and /api/rates/history"]
+        PA3["GET /api/corridors and /api/corridors/:slug"]
         PA4["GET /api/reputation and /api/reputation/:slug"]
     end
 
@@ -126,9 +126,9 @@ export function transferCapable(anchor: Anchor): boolean {
 
 ### 2. Live Rate Aggregation (SEP-38)
 
-The rate engine stores individual observations from explicitly reviewed SEP-38 indicative-price candidates. It does not call firm-quote endpoints and does not execute transfers.
+The rate engine stores individual observations from explicitly reviewed SEP-38 indicative-price candidates. It does not call firm-quote endpoints and does not execute transfers. See [docs/rate-provenance.md](docs/rate-provenance.md) for capture-time provenance and source fingerprinting details.
 
-**Current production state:** the reviewed source list contains one Zeam USDC → BRL candidate. This is an observation about the current reviewed configuration, not a requirement of the architecture.
+**Current production state:** the reviewed source list contains one Zeam USDC → BRL candidate. This is an observation about the current reviewed configuration, not a requirement of the architecture. For verification context on adding a second source, see [docs/verification-second-sep38-usdc-brl.md](docs/verification-second-sep38-usdc-brl.md).
 
 For each reviewed candidate, StellarCore first validates the pair through the
 anchor's SEP-38 `/prices` endpoint, then reads an indicative price from
@@ -158,7 +158,8 @@ Sorted median:   1612
 
 StellarCore's first reputation engine uses only evidence already persisted by
 StellarCore. It is not an external endorsement or a claim about an anchor's
-legal, custodial, or financial trustworthiness.
+legal, custodial, or financial trustworthiness. Detailed scoring components,
+constants, and threshold definitions are documented in [docs/reputation-methodology.md](docs/reputation-methodology.md).
 
 | Component | Weight | Definition |
 |---|---:|---|
@@ -189,17 +190,17 @@ calculation upserts the current row and advances `computedAt`; it does not appen
 historical scores. The engine is run by the authenticated scheduled-refresh
 boundary and remains independent of the public, read-only reputation API.
 
-`TransferOutcome` is implemented data modeling, not a production evidence feed. StellarCore has no trusted production outcome-ingestion source today and does not infer outcomes from Horizon or a successful on-chain payment. SEP-6 and SEP-24 history is customer-scoped where authentication applies; SEP-31 lifecycle access is scoped to authorized participants and partner anchors. Until a legitimate, authorized source with provenance exists, sparse reputation is the intended result and established scores are not supported by sufficient evidence.
+`TransferOutcome` is implemented data modeling, not a production evidence feed. StellarCore has no trusted production outcome-ingestion source today and does not infer outcomes from Horizon or a successful on-chain payment. SEP-6 and SEP-24 history is customer-scoped where authentication applies; SEP-31 lifecycle access is scoped to authorized participants and partner anchors. Until a legitimate, authorized source with provenance exists, sparse reputation is the intended result and established scores are not supported by sufficient evidence. Proposed ingestion mechanisms are detailed in the [Outcome Ingestion Architecture RFC](docs/rfc-outcome-ingestion-architecture.md) and [Outcome Webhook Schema RFC](docs/rfc-outcome-webhook-schema.md).
 
 **Planned/Future:** a transfer-outcome ingestion boundary may be considered only after a trusted source, authorization model, privacy review, and durable provenance design are available. It will not be a promised public write API.
 
 ### 4. The Public API
 
-StellarCore exposes persisted anchors, corridors, rates, and reputation through public read-only JSON endpoints. These endpoints do not synchronize anchors, request customer authorization, create transfers, or write outcome evidence.
+StellarCore exposes persisted anchors, corridors, rates, and reputation through public read-only JSON endpoints. These endpoints do not synchronize anchors, request customer authorization, create transfers, or write outcome evidence. See [docs/api-reference.md](docs/api-reference.md) for complete endpoint schemas and parameter contracts.
 
 ### 5. The Dashboard
 
-The server-rendered `/dashboard` consumes the same bounded read models as the public API. It shows persisted observations, freshness, null medians where evidence is insufficient, and null reputation scores where outcome evidence is sparse.
+The server-rendered `/dashboard` consumes the same bounded read models as the public API. It shows persisted observations, freshness, null medians where evidence is insufficient, and null reputation scores where outcome evidence is sparse. See [docs/dashboard-guide.md](docs/dashboard-guide.md) for navigation and interpretation guidance, and [docs/privacy-custody-boundaries.md](docs/privacy-custody-boundaries.md) for public custodial boundaries.
 
 ---
 
@@ -236,7 +237,8 @@ An external scheduler invokes GET /api/internal/cron/refresh:
        → Each calculation upserts its single current ReputationScore.
   5. Return a bounded, no-store JSON run summary.
 
-Rate preparation failures are returned as a safe rate failure while reputation
+A source that cannot be prepared is returned as a safe failure with its anchor,
+corridor, and code while the other sources are still captured, and reputation
 evaluation still runs. A fatal reputation-run failure returns a safe HTTP 500;
 ```
 
@@ -266,6 +268,8 @@ The source of truth is [prisma/schema.prisma](prisma/schema.prisma). It models
 anchors, corridors, reviewed anchor–corridor associations, individual rate
 snapshots, transfer-outcome evidence, and one current reputation score per
 anchor. Freshness is calculated at read time; it is not stored on a snapshot.
+Database constraint protections and validation rules are documented in
+[docs/evidence-data-invariants.md](docs/evidence-data-invariants.md).
 
 `TransferOutcome` supports the scoring model but has no production writer. Its
 presence in the schema must not be read as a claim that StellarCore collects
@@ -316,19 +320,48 @@ stellarcore/
 ```bash
 # .env.example
 
+# Explicit runtime environment identity.
+# One of: production, preview, development, test, ci.
+STELLARCORE_ENVIRONMENT="development"
+
 # Server-only application/runtime PostgreSQL connection for this environment.
+# Required outside tests. Must use postgres:// or postgresql://.
 DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE"
 
-# Required in production when Vercel Cron is enabled; never expose to the client.
+# Required in production; never expose to the client.
 CRON_SECRET="replace-with-a-random-server-only-secret"
+
+# Optional rate-engine settings.
+RATE_FRESHNESS_THRESHOLD_MS="120000"
+MIN_FRESH_SOURCES="2"
+
+# Optional writable directory for bounded last-known-good public evidence snapshots.
+STALE_EVIDENCE_DIRECTORY="/path/to/writable/stale-evidence"
 ```
+
+`STELLARCORE_ENVIRONMENT` declares the runtime identity explicitly. Valid
+values are `production`, `preview`, `development`, `test`, and `ci`.
+When it is absent on Vercel, `VERCEL_ENV` is used; test runs may fall back to
+`NODE_ENV=test`. Runtime identity is never inferred from hostnames or database
+URL contents.
 
 `DATABASE_URL` is server-only. The application runtime uses the connection
 appropriate to its deployment environment; local development may use a
 compatible PostgreSQL database. Separately, the protected production migration
 workflow supplies its direct Prisma Postgres credential through its GitHub
 Actions `DATABASE_URL` secret. Neither credential belongs in client code,
-repository files, or logs.
+repository files, or logs. The URL must use `postgres://` or `postgresql://`.
+
+`CRON_SECRET` is required in production and optional in non-production
+environments. `RATE_FRESHNESS_THRESHOLD_MS` and `MIN_FRESH_SOURCES` are
+optional positive integers with defaults of 120000 and 2 respectively.
+
+`STALE_EVIDENCE_DIRECTORY` is optional. By default, the Node.js runtime stores
+verified public read snapshots in its temporary directory under
+`stellarcore-stale-evidence`. On multi-instance or serverless deployments this
+store is local to a warm instance; use a writable shared mount if fallback must
+survive instance replacement. If the store is unavailable, corrupt, or older
+than five minutes, the APIs fail closed.
 
 ---
 
@@ -371,6 +404,8 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+Hit a snag during setup? See [docs/troubleshooting.md](docs/troubleshooting.md) for verified workarounds.
+
 ### Running Sync Jobs Locally
 
 ```bash
@@ -406,12 +441,26 @@ npm run sample:data
 
 ### Running Tests
 
+See [docs/testing-guide.md](docs/testing-guide.md) for test suite organization, environment isolation, and runner conventions.
+
 ```bash
 # Unit and integration tests
 npm test
 
 # Pure offline audit of reviewed registry relationships
 npm run audit:config
+
+# Public API compatibility contract gate
+npm run audit:compatibility
+
+# Read-only persisted evidence integrity audit
+npm run audit:integrity
+
+# Inventory reviewed Prisma raw-SQL boundaries
+npm run audit:sql
+
+# Update canonical API contract fixtures (intentional reviewed changes only)
+npm run contract:update
 
 # Human-readable inspection of the checked-in anchor/corridor registry
 npm run registry:print
@@ -422,6 +471,12 @@ npx tsc --noEmit
 # Opt-in live SEP-10 verification against the official Stellar test anchor
 npm run verify:sep10
 
+# Opt-in: latest-observation queries against a throwaway PostgreSQL database
+RUN_LATEST_OBSERVATION_DATABASE_INTEGRATION=1 DATABASE_URL=postgresql://... \
+  npm test -- tests/integration/rates/latestObservationsDifferential.database.integration.test.ts
+
+# Opt-in: reproducible latest-observation benchmark (throwaway database only)
+BENCHMARK_DATABASE_URL=postgresql://... npm run benchmark:latest-observations
 ```
 
 `snapshot:rates` is an opt-in network-backed check; it discovers only reviewed
@@ -437,6 +492,14 @@ internally coherent; it does not establish current anchor reachability, SEP
 advertisement, quote availability, fresh observations, or transfer support.
 Live discovery, rate-engine validation, and persisted-association checks remain
 independent defense-in-depth boundaries.
+
+`audit:compatibility` verifies that StellarCore's public API serializers and error
+envelopes conform to versioned compatibility contracts (`contracts/api/v1/`). It
+detects accidental breaking changes such as field removals, renames, type or
+nullability regressions, status-code changes, and ordering changes. Compatible
+additive fields are reported separately. Intentional contract changes must use
+`npm run contract:update` and the reviewed manifest workflow documented in
+[`docs/api-compatibility.md`](docs/api-compatibility.md).
 
 `registry:print` is a read-only companion to `audit:config`. It prints the
 checked-in anchors with their home domains, the corridors mapped to each anchor,
@@ -455,10 +518,44 @@ MoneyGram, and Zeam. It uses one evaluation timestamp, performs no live network
 request, upserts each anchor's single current `ReputationScore`, and prints only
 safe structured evidence and results.
 
+The latest-observation reads behind `GET /api/rates` and reputation evidence
+take the newest snapshot per anchor (or per corridor) with a bounded lateral
+lookup instead of walking each group's history. The database-backed test
+compares them against the previous `DISTINCT ON` queries, kept verbatim in
+`tests/support/legacyLatestObservationQueries.ts`, on empty groups, uneven
+histories, tied timestamps, stale-only anchors and historically associated
+anchors, then compares the complete public rate and reputation outputs at a
+fixed evaluation time. It also asserts that rows visited do not grow with
+history depth (a row count, never a wall-clock time). It is skipped unless
+`RUN_LATEST_OBSERVATION_DATABASE_INTEGRATION=1`, and it creates and removes its
+own uniquely named rows, so run it only against a database you can afford to
+write to.
+
+`benchmark:latest-observations` seeds deterministic synthetic snapshots and
+records `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` for both forms of each query
+across a history-depth sweep and a group-count sweep. It reads
+`BENCHMARK_DATABASE_URL`, never `DATABASE_URL`, refuses a database that holds
+any anchor or corridor it did not create, and deletes only its own rows. Set
+`BENCHMARK_COLD_RESTART_COMMAND` (for example `podman restart my-postgres`) to
+add a cold-`shared_buffers` measurement. Flags: `--scenario <name>`,
+`--runs <n>`, `--out <file>`, `--plans-dir <dir>`. Results, method and caveats
+are in [docs/benchmarks/latest-observations.md](docs/benchmarks/latest-observations.md).
+It is not run by `npm test`, builds, or `postinstall`, and must never be pointed
+at production.
+
 `verify:sep10` generates an unfunded ephemeral authentication key in memory,
 prints safe verification metadata only, and never prints or persists the secret
 seed, challenge XDR, JWT, or Authorization header. It is not run by `npm test`,
 the production build, or `postinstall`.
+
+SEP-10 contract notes: the signer callback must return the challenge it was
+given with signatures added; StellarCore compares the SDK transaction hash of
+the returned body with the original challenge before any token POST. When a
+client domain was requested, the returned token's `client_domain` claim must be
+present, well formed, and equal to it; otherwise no such claim is required.
+Token claims are decoded, not cryptographically verified: decoding is not JWT
+signature verification, and the SEP-10 signing key is not assumed to be the JWT
+verification key.
 
 ## Production deployment
 
@@ -476,6 +573,38 @@ StellarCore targets Vercel Node.js functions with managed PostgreSQL and Prisma 
 ## API Reference
 
 All public endpoints return JSON and are read-only.
+
+
+### Public API error contract
+
+All public API failures use one bounded envelope:
+
+```json
+{
+  "error": {
+    "code": "corridor_not_found",
+    "message": "Corridor not found."
+  }
+}
+```
+
+The top level contains only `error`; the error object contains only stable
+`code` and bounded human-readable `message`. Successful payload shapes are
+unchanged. Unknown exceptions are reported through a server-side reporter seam
+and never serialized to clients.
+
+| HTTP | Codes |
+|---|---|
+| 400 | `missing_corridor`, `invalid_corridor`, `invalid_days`, `invalid_corridor_slug`, `invalid_anchor_slug` |
+| 404 | `anchor_not_found`, `corridor_not_found` |
+| 429 | `rate_limited` (reserved for throttling) |
+| 500 | `internal_error` |
+| 503 | `upstream_unavailable` (reserved for bounded dependency failures) |
+
+Responses never expose stack traces, ORM/database messages, raw upstream
+responses, credentials, JWTs, or private endpoint details. Dynamic evidence
+routes retain their stale-evidence response headers when serving a verified
+last-known-good payload.
 
 ### `GET /api/anchors`
 
@@ -609,14 +738,33 @@ when that observation is fresh.
 Freshness is evaluated dynamically on every request. Responses include
 `Cache-Control: no-store` so changing source age cannot be hidden by caching.
 
+The latest rates, rate history, and reputation GETs may serve a bounded
+last-known-good response only for recognized transient PostgreSQL connectivity
+or connection-pool errors. Such responses preserve their original
+`evaluatedAt`, `computedAt`, and `capturedAt` values and include a `degraded`
+object with `state: "stale"`, the snapshot `generatedAt`, source evidence
+times, expiry, and snapshot age. They also send `X-Evidence-State: stale` and an HTTP
+`Warning: 110` header. All responses remain `no-store`. Fallback snapshots are
+never read by rate aggregation or reputation evaluation code.
+
 Errors use stable codes:
 
 | HTTP | Code | Meaning |
 |---|---|---|
 | 400 | `missing_corridor` | The corridor query parameter is absent or empty. |
 | 400 | `invalid_corridor` | The corridor slug is malformed or too long. |
+| 400 | `invalid_query` | A query parameter is repeated or unsupported. |
 | 404 | `corridor_not_found` | No persisted corridor matches the slug. |
 | 500 | `internal_error` | The persisted-rate read failed safely. |
+
+### `GET /api/rates/history?corridor=<slug>&days=<1..365>`
+
+Returns persisted rate observation history for the requested corridor over the
+selected time window (default: 30 days, 1–365 supported). The endpoint performs
+no live network or quote requests and preserves exact decimal rates, anchor
+identities, and median states (null median when insufficient fresh sources).
+Detailed response contracts and examples are documented in
+[docs/api-reference.md](docs/api-reference.md#get-apirateshistorycorridorslugdays1365).
 
 ### `GET /api/reputation`
 
@@ -756,6 +904,31 @@ authentication, or live Stellar reads.
 
 ---
 
+## Documentation Index
+
+For in-depth guides, operational runbooks, and architectural specifications, consult the [docs/](docs/) hub and its [index](docs/README.md):
+
+| Category | Reference Document | Description |
+|---|---|---|
+| **Overview & Navigation** | [docs/README.md](docs/README.md) | Central documentation directory and reading order |
+| **User & UI Guides** | [docs/dashboard-guide.md](docs/dashboard-guide.md) | Guide to navigating the 4 public evidence sections |
+| | [docs/dashboard-recovery-guide.md](docs/dashboard-recovery-guide.md) | Diagnosing failed dashboard requests and degraded states |
+| **API & Contracts** | [docs/api-reference.md](docs/api-reference.md) | Authoritative public HTTP routes, parameters, and error contracts |
+| | [docs/api-compatibility.md](docs/api-compatibility.md) | API versioning, compatibility gates, and fixture manifests |
+| **Architecture & Evidence** | [docs/architecture.md](docs/architecture.md) | System overview, component boundaries, and pipeline sequence |
+| | [docs/rate-provenance.md](docs/rate-provenance.md) | Capture-time rate snapshot provenance and config fingerprinting |
+| | [docs/reputation-methodology.md](docs/reputation-methodology.md) | Scoring components, 90-day window, fixed weights, and thresholds |
+| | [docs/evidence-data-invariants.md](docs/evidence-data-invariants.md) | PostgreSQL check constraints and pre-deployment invariants |
+| | [docs/evidence-provenance-walkthrough.md](docs/evidence-provenance-walkthrough.md) | End-to-end evidence lifecycle from discovery to query |
+| **Testing & Development** | [docs/testing-guide.md](docs/testing-guide.md) | Test suite runner conventions, coverage matrix, and offline rules |
+| | [docs/troubleshooting.md](docs/troubleshooting.md) | Common setup hurdles, dependencies, and verified workarounds |
+| | [docs/benchmarks/latest-observations.md](docs/benchmarks/latest-observations.md) | Query benchmark harness and performance methodology |
+| **Operations & Security** | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Staged Vercel and PostgreSQL deployment runbook |
+| | [docs/privacy-custody-boundaries.md](docs/privacy-custody-boundaries.md) | Read-only principles, secrets isolation, and wallet boundaries |
+| | [docs/database-tls-policy.md](docs/database-tls-policy.md) | Transport security requirements for PostgreSQL connections |
+
+---
+
 ## Contributing
 
 StellarCore is community-maintained. Every anchor, corridor, and feature addition is a welcome contribution.
@@ -777,7 +950,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch protection and pull reques
 ### Code Contributions
 
 - Fork the repo
-- Create a branch off `main`
+- Create a branch off `contributions` (see [CONTRIBUTING.md](CONTRIBUTING.md#branch-workflow)
+  for the `contributions` → `development` → `main` workflow)
 - Write tests for all new logic
 - Ensure `npx tsc --noEmit` and `npm test` pass
 - Open a PR with a clear description of the change
@@ -811,6 +985,7 @@ Browse open issues at [github.com/YOUR_USERNAME/stellarcore/issues](https://gith
 - [x] SEP-10 authentication boundary/harness
 - [x] Deterministic reputation scoring and public read-only reputation APIs
 - [x] Public anchors, corridors, rates, and reputation APIs plus `/dashboard`
+- [x] Read-only evidence-graph integrity audit with bounded reports and per-class remediation guidance
 - [x] Manual production migration/registry-bootstrap workflows and authenticated daily refresh
 
 ### Planned/Future

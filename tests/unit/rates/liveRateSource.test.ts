@@ -12,7 +12,6 @@ import {
   buildReviewedLiveRateCandidates,
   fetchReviewedIndicativeRate,
   formatLiveRateRunSummary,
-  LiveRateSourceError,
 } from "@/lib/rates/liveRateSource";
 import type { LiveRateSourceDependencies } from "@/lib/rates/liveRateSource";
 import type { RateEngineResult } from "@/types/rates";
@@ -68,7 +67,7 @@ test("Zeam registry and corridor mapping remain minimal and explicit", () => {
 });
 
 test("candidate construction correlates the exact issuer-bearing SEP-38 pair", async () => {
-  const [candidate] = await buildReviewedLiveRateCandidates(
+  const { candidates: [candidate] } = await buildReviewedLiveRateCandidates(
     REVIEWED_LIVE_RATE_SOURCES,
     dependencies(),
   );
@@ -83,15 +82,24 @@ test("candidate construction correlates the exact issuer-bearing SEP-38 pair", a
   });
 });
 
-test("candidate construction rejects a live /prices response without the reviewed pair", async () => {
-  await assert.rejects(
-    buildReviewedLiveRateCandidates(REVIEWED_LIVE_RATE_SOURCES, dependencies(false)),
-    (error) => error instanceof LiveRateSourceError && error.code === "PAIR_NOT_ADVERTISED",
+test("a reviewed pair that is no longer offered is reported instead of prepared", async () => {
+  const result = await buildReviewedLiveRateCandidates(
+    REVIEWED_LIVE_RATE_SOURCES,
+    dependencies(false),
   );
+  assert.deepEqual(result, {
+    candidates: [],
+    failures: [{
+      anchorSlug: "zeam",
+      corridorSlug: "usdc-us-brl-br",
+      phase: "PREPARATION",
+      code: "PAIR_NOT_ADVERTISED",
+    }],
+  });
 });
 
 test("indicative adapter uses only the prepared public price boundary", async () => {
-  const [candidate] = await buildReviewedLiveRateCandidates(
+  const { candidates: [candidate] } = await buildReviewedLiveRateCandidates(
     REVIEWED_LIVE_RATE_SOURCES,
     dependencies(),
   );
@@ -115,6 +123,7 @@ test("indicative adapter uses only the prepared public price boundary", async ()
 
 test("safe summary excludes remote metadata and retains only normalized snapshot fields", () => {
   const result: RateEngineResult = Object.freeze({
+    captureRunId: "run-1",
     totalCandidates: 1,
     totalAttempted: 1,
     succeeded: 1,

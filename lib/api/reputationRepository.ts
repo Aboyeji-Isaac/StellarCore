@@ -1,5 +1,3 @@
-import { PrismaClient } from "@/app/generated/prisma/client";
-import { getDbForWorkload, PUBLIC_WORKLOAD } from "@/lib/db/workloadAccessor";
 import type { ReputationState, ReputationScoreBand } from "@/app/generated/prisma/enums";
 
 export type ReputationApiScoreRecord = Readonly<{
@@ -23,13 +21,9 @@ export type ReputationApiAnchorRecord = Readonly<{
   reputationScore: ReputationApiScoreRecord | null;
 }>;
 
-export type ReputationApiRepositoryDependencies = Readonly<{
-  db?: PrismaClient;
-}>;
-
 export type ReputationApiRepository = Readonly<{
-  findAll: (deps?: ReputationApiRepositoryDependencies) => Promise<readonly ReputationApiAnchorRecord[]>;
-  findBySlug: (slug: string, deps?: ReputationApiRepositoryDependencies) => Promise<ReputationApiAnchorRecord | null>;
+  findAll: () => Promise<readonly ReputationApiAnchorRecord[]>;
+  findBySlug: (slug: string) => Promise<ReputationApiAnchorRecord | null>;
 }>;
 
 const REPUTATION_SCORE_SELECT = {
@@ -47,13 +41,9 @@ const REPUTATION_SCORE_SELECT = {
   computedAt: true,
 } as const;
 
-async function getDb(dependencies: ReputationApiRepositoryDependencies = {}): Promise<PrismaClient> {
-  return dependencies.db ?? getDbForWorkload(PUBLIC_WORKLOAD);
-}
-
 export const PRISMA_REPUTATION_API_REPOSITORY = Object.freeze({
-  async findAll(dependencies: ReputationApiRepositoryDependencies = {}): Promise<readonly ReputationApiAnchorRecord[]> {
-    const db = await getDb(dependencies);
+  async findAll(): Promise<readonly ReputationApiAnchorRecord[]> {
+    const { db } = await import("@/lib/dbClient");
     const anchors = await db.anchor.findMany({
       orderBy: { slug: "asc" },
       select: { slug: true, name: true, reputationScore: { select: REPUTATION_SCORE_SELECT } },
@@ -62,8 +52,8 @@ export const PRISMA_REPUTATION_API_REPOSITORY = Object.freeze({
     return Object.freeze(anchors.map(toRecord));
   },
 
-  async findBySlug(slug: string, dependencies: ReputationApiRepositoryDependencies = {}): Promise<ReputationApiAnchorRecord | null> {
-    const db = await getDb(dependencies);
+  async findBySlug(slug: string): Promise<ReputationApiAnchorRecord | null> {
+    const { db } = await import("@/lib/dbClient");
     const anchor = await db.anchor.findUnique({
       where: { slug },
       select: { slug: true, name: true, reputationScore: { select: REPUTATION_SCORE_SELECT } },

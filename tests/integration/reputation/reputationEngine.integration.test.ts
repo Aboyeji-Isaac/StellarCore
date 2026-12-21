@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { evaluateAnchorReputation } from "@/lib/reputation/engine";
-import type { ReputationEvidence, ReputationRepository, ReputationUpsertResult } from "@/types/reputation";
+import type { ReputationEvidence, ReputationRepository } from "@/types/reputation";
 
 const NOW = new Date("2026-08-31T12:00:00.000Z");
 
@@ -27,19 +27,21 @@ test("controlled evidence composes through calculation and current-score persist
         slippage: 0,
         recordedAt: new Date(NOW.getTime() - index * 1_000),
       }))),
+    snapshot: Object.freeze({
+      snapshotId: "100:5:",
+      readAt: NOW,
+      isolationLevel: "REPEATABLE READ" as const,
+    }),
   });
   const repository: ReputationRepository = Object.freeze({
     readEvidence: async () => evidence,
     upsertScore: async ({ calculation }) => {
       persistedCalculation = calculation;
       return Object.freeze({
-        ok: true,
-        score: Object.freeze({
-          id: "current-score",
-          anchorSlug: calculation.anchorSlug,
-          computedAt: new Date(calculation.computedAt),
-        }),
-      }) satisfies ReputationUpsertResult;
+        id: "current-score",
+        anchorSlug: calculation.anchorSlug,
+        computedAt: new Date(calculation.computedAt),
+      });
     },
   });
 

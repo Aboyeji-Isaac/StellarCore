@@ -1,65 +1,92 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CORRIDOR_REGISTRY } from "@/constants/corridors";
-import { ProductHeader } from "@/components/ui/ProductHeader";
 import { SnapshotSourceOverlapPanel } from "@/components/insights/SnapshotSourceOverlapPanel";
-import { getRatesApiResult } from "@/lib/api/rates";
-import type { PublicRatesResponse } from "@/types/api/rates";
+import { ProductHeader } from "@/components/ui/ProductHeader";
+import { getRateHistoryApiResult } from "@/lib/api/rateHistory";
 
-export const metadata: Metadata = {
-  title: "Snapshot source overlap — StellarCore",
-};
+type SearchParams = Readonly<
+  Record<string, string | string[] | undefined>
+>;
+
+type Props = Readonly<{ searchParams: Promise<SearchParams> }>;
 
 export const dynamic = "force-dynamic";
 
-type Props = Readonly<{
-  searchParams: Promise<Readonly<{ corridor?: string | string[]; days?: string | string[] }>>;
-}>;
+export const metadata: Metadata = {
+  title: "Snapshot source overlap — StellarCore",
+  description:
+    "Read-only view of anchors recorded together within individual rate snapshots on a corridor.",
+};
 
-export default async function SnapshotSourceOverlapPage({ searchParams }: Props) {
+function paramValue(value: string | string[] | undefined): string | null {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+  return null;
+}
+
+export default async function SnapshotSourceOverlapPage({
+  searchParams,
+}: Props) {
   const params = await searchParams;
-  const corridor = first(params.corridor);
-  const daysText = first(params.days);
-  const parsedDays = daysText && /^\d+$/.test(daysText) ? Number(daysText) : 30;
-  const days = Number.isInteger(parsedDays) && parsedDays > 0 ? parsedDays : 30;
-  const knownCorridor = corridor
-    ? CORRIDOR_REGISTRY.find((item) => item.slug === corridor)
-    : undefined;
-  let initialRatesResult: PublicRatesResponse | null = null;
-  let initialReadFailed = false;
-  if (knownCorridor) {
-    try {
-      const result = await getRatesApiResult(knownCorridor.slug);
-      if (result.status === 200) initialRatesResult = result.body;
-      else initialReadFailed = true;
-    } catch {
-      initialReadFailed = true;
-    }
-  }
+  const result = await getRateHistoryApiResult(
+    paramValue(params.corridor),
+    paramValue(params.days),
+  );
 
   return (
     <>
       <ProductHeader current="dashboard" />
-      <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 sm:py-10 lg:px-12">
+      <main
+        id="main-content"
+        className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 sm:py-10 lg:px-12"
+      >
         <div className="mx-auto max-w-6xl">
-          <nav aria-label="Breadcrumb" className="text-xs text-[var(--muted)]">
-            <Link href="/dashboard" className="underline underline-offset-4">Dashboard</Link>
-            <span aria-hidden="true" className="px-2">/</span>
-            <span>Snapshot source overlap</span>
+          <nav
+            aria-label="Breadcrumb"
+            className="text-xs text-[var(--muted)]"
+          >
+            <Link
+              href="/dashboard"
+              className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+            >
+              Dashboard
+            </Link>
+            <span aria-hidden="true" className="px-2">
+              /
+            </span>
+            <span aria-current="page">Snapshot source overlap</span>
           </nav>
-          <SnapshotSourceOverlapPanel
-            corridors={CORRIDOR_REGISTRY}
-            initialCorridor={corridor}
-            initialDays={days}
-            initialRatesResult={initialRatesResult}
-            initialReadFailed={initialReadFailed}
-          />
+
+          <header className="mt-8 max-w-3xl">
+            <p className="eyebrow">Historical intelligence</p>
+            <h1
+              className="mt-2 text-3xl leading-tight sm:text-4xl"
+              style={{ fontFamily: "var(--display)" }}
+            >
+              Concurrent anchor observations in rate snapshots
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+              Read-only, per-snapshot anchor co-observation from the corridor
+              rate-history API. Facts are drawn only from the persisted public
+              history response.
+            </p>
+          </header>
+
+          {result.status !== 200 ? (
+            <div
+              className="mt-8 max-w-3xl rounded-lg border border-[rgba(238,143,129,0.35)] p-6 text-sm text-[#ee8f81]"
+              role="alert"
+            >
+              {result.body.error.message}
+            </div>
+          ) : (
+            <SnapshotSourceOverlapPanel
+              history={result.body}
+              stale={result.degraded}
+            />
+          )}
         </div>
       </main>
     </>
   );
-}
-
-function first(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
 }

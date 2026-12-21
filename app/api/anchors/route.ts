@@ -1,12 +1,7 @@
-import { getAnchorsApiResult } from "@/lib/api/anchors";
+import { handleAnchorsRequest } from "@/lib/api/requestHandlers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(): Promise<Response> {
-  const result = await getAnchorsApiResult();
-
-  return Response.json(result.body, {
-    status: result.status,
-    headers: { "Cache-Control": "no-store" },
-  });
+export async function GET(request: Request): Promise<Response> {
+  return handleAnchorsRequest(request);
 }

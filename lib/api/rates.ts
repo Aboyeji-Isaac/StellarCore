@@ -1,16 +1,24 @@
 import { MIN_FRESH_SOURCES } from "@/constants/rates";
+import {
+  FILE_STALE_EVIDENCE_STORE,
+  restoreStaleEvidence,
+  saveLastKnownGoodEvidence,
+  type StaleEvidenceStore,
+} from "@/lib/api/staleEvidence";
+import { isTransientDatabaseFailure } from "@/lib/databaseErrors";
+import {
+  consolePublicApiErrorReporter,
+  publicApiErrorResult,
+  type PublicApiErrorReporter,
+} from "@/lib/api/errors";
 import { readLatestCorridorRate } from "@/lib/rates/latestRateReadModel";
 import { getReviewedCandidateConfiguration } from "@/lib/rates/reviewedCandidateConfiguration";
-import { getDbForWorkload, PUBLIC_WORKLOAD } from "@/lib/db/workloadAccessor";
 import type { LatestCorridorRate, LatestCorridorRateReadResult } from "@/types/latestRates";
-import type { LatestRateReadModelDependencies } from "@/lib/rates/latestRateReadModel";
 import type {
   PublicRateObservation,
   PublicRatesResponse,
-  RatesApiErrorCode,
   RatesApiResult,
 } from "@/types/api/rates";
-import { PrismaClient } from "@/app/generated/prisma/client";
 
 const MAX_CORRIDOR_SLUG_LENGTH = 100;
 const CORRIDOR_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -18,52 +26,84 @@ const CORRIDOR_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export type RatesApiDependencies = Readonly<{
   readLatestRate?: (
     corridorSlug: string,
-    options: Readonly<{ evaluatedAt: Date }> & LatestRateReadModelDependencies,
+    options: Readonly<{ evaluatedAt: Date }>,
   ) => Promise<LatestCorridorRateReadResult>;
   now?: () => Date;
-  db?: PrismaClient;
+  staleEvidenceStore?: StaleEvidenceStore;
+  reportError?: PublicApiErrorReporter;
+  signal?: AbortSignal;
 }>;
 
-async function getReadModelDependencies(
-  dependencies: RatesApiDependencies = {},
-): Promise<LatestRateReadModelDependencies> {
-  return {
-    repositoryDependencies: {
-      db: dependencies.db ?? getDbForWorkload(PUBLIC_WORKLOAD),
-    },
-  };
-}
-
 export async function getRatesApiResult(
-  corridorParameter: string | null,
+  corridorParameter: string | readonly string[] | null,
   dependencies: RatesApiDependencies = {},
 ): Promise<RatesApiResult> {
   const validation = validateCorridorParameter(corridorParameter);
   if (!validation.ok) return validation.result;
 
   const evaluatedAt = dependencies.now?.() ?? new Date();
+  const store = dependencies.staleEvidenceStore ?? FILE_STALE_EVIDENCE_STORE;
+  const snapshotKey = `rates:v1:${validation.corridorSlug}`;
   const read = dependencies.readLatestRate ?? readLatestCorridorRate;
-  const repoDeps = await getReadModelDependencies(dependencies);
   let result: LatestCorridorRateReadResult;
 
   try {
-    result = await read(validation.corridorSlug, { evaluatedAt, ...repoDeps });
-  } catch {
-    return errorResult(500, "internal_error", "Unable to read rates.");
+    result = await read(validation.corridorSlug, { evaluatedAt });
+  } catch (error) {
+    if (dependencies.signal?.aborted) {
+      throw dependencies.signal.reason ?? new Error("The operation was aborted");
+    }
+    if (isTransientDatabaseFailure(error)) {
+      const stale = await restoreStaleEvidence(store, snapshotKey, evaluatedAt);
+      if (stale) {
+        return Object.freeze({
+          status: 200,
+          body: stale.body as unknown as PublicRatesResponse,
+          degraded: stale.metadata,
+        });
+      }
+    }
+    reportError(dependencies, error, "rates.read");
+    return publicApiErrorResult("internal_error", "Unable to read rates.");
+  }
+
+  if (dependencies.signal?.aborted) {
+    throw dependencies.signal.reason ?? new Error("The operation was aborted");
   }
 
   if (!result.ok) {
     if (result.code === "CORRIDOR_NOT_FOUND") {
-      return errorResult(404, "corridor_not_found", "Corridor not found.");
+      return publicApiErrorResult("corridor_not_found", "Corridor not found.");
     }
-    return errorResult(500, "internal_error", "Unable to read rates.");
+    if (result.code === "DATABASE_UNAVAILABLE") {
+      const stale = await restoreStaleEvidence(store, snapshotKey, evaluatedAt);
+      if (stale) {
+        return Object.freeze({
+          status: 200,
+          body: stale.body as unknown as PublicRatesResponse,
+          degraded: stale.metadata,
+        });
+      }
+    }
+    return publicApiErrorResult("internal_error", "Unable to read rates.");
   }
 
   try {
-    return Object.freeze({ status: 200, body: serializeRates(result) });
-  } catch {
-    return errorResult(500, "internal_error", "Unable to read rates.");
+    const body = serializeRates(result);
+    const sourceTimes = body.observations
+      .map(({ capturedAt }) => capturedAt)
+      .filter(isValidTimestamp);
+    await saveLastKnownGoodEvidence(store, snapshotKey, body, sourceTimes, evaluatedAt);
+    return Object.freeze({ status: 200, body });
+  } catch (error) {
+    reportError(dependencies, error, "rates.serialize");
+    return publicApiErrorResult("internal_error", "Unable to read rates.");
   }
+}
+
+function isValidTimestamp(value: string): boolean {
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === value;
 }
 
 export function serializeRates(result: LatestCorridorRate): PublicRatesResponse {
@@ -115,14 +155,21 @@ export function serializeRates(result: LatestCorridorRate): PublicRatesResponse 
 }
 
 function validateCorridorParameter(
-  value: string | null,
+  value: string | readonly string[] | null,
 ):
   | Readonly<{ ok: true; corridorSlug: string }>
   | Readonly<{ ok: false; result: RatesApiResult }> {
   if (value === null || value === "") {
     return Object.freeze({
       ok: false,
-      result: errorResult(400, "missing_corridor", "A corridor slug is required."),
+      result: publicApiErrorResult("missing_corridor", "A corridor slug is required."),
+    });
+  }
+
+  if (typeof value !== "string") {
+    return Object.freeze({
+      ok: false,
+      result: publicApiErrorResult("invalid_corridor", "The corridor slug is invalid."),
     });
   }
 
@@ -132,22 +179,20 @@ function validateCorridorParameter(
   ) {
     return Object.freeze({
       ok: false,
-      result: errorResult(400, "invalid_corridor", "The corridor slug is invalid."),
+      result: publicApiErrorResult("invalid_corridor", "The corridor slug is invalid."),
     });
   }
 
   return Object.freeze({ ok: true, corridorSlug: value });
 }
 
-function errorResult(
-  status: 400 | 404 | 500,
-  code: RatesApiErrorCode,
-  message: string,
-): RatesApiResult {
-  return Object.freeze({
-    status,
-    body: Object.freeze({
-      error: Object.freeze({ code, message }),
-    }),
+function reportError(
+  dependencies: RatesApiDependencies,
+  error: unknown,
+  operation: string,
+): void {
+  (dependencies.reportError ?? consolePublicApiErrorReporter)(error, {
+    operation,
+    code: "internal_error",
   });
 }

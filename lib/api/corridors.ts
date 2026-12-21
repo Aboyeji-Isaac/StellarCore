@@ -4,11 +4,19 @@ import {
   type CorridorDetailRepository,
   type CorridorDirectoryRecord,
   type CorridorDirectoryRepository,
-  type CorridorDirectoryRepositoryDependencies,
-  type CorridorDetailRepositoryDependencies,
 } from "@/lib/api/corridorRepository";
-import { getDbForWorkload, PUBLIC_WORKLOAD } from "@/lib/db/workloadAccessor";
+import {
+  NO_PAGINATION_QUERY,
+  paginate,
+  parsePagination,
+  type PaginationQuery,
+} from "@/lib/api/pagination";
 import { transferCapable } from "@/lib/stellar/anchors";
+import {
+  consolePublicApiErrorReporter,
+  publicApiErrorResult,
+  type PublicApiErrorReporter,
+} from "@/lib/api/errors";
 import type {
   CorridorApiResult,
   CorridorsApiResult,
@@ -23,12 +31,12 @@ const MAX_CORRIDOR_SLUG_LENGTH = 100;
 
 export type CorridorsApiDependencies = Readonly<{
   repository?: CorridorDirectoryRepository;
-  dbDependencies?: CorridorDirectoryRepositoryDependencies;
+  reportError?: PublicApiErrorReporter;
 }>;
 
 export type CorridorApiDependencies = Readonly<{
   repository?: CorridorDetailRepository;
-  dbDependencies?: CorridorDetailRepositoryDependencies;
+  reportError?: PublicApiErrorReporter;
 }>;
 
 export function isValidCorridorSlug(slug: string): boolean {
@@ -37,43 +45,27 @@ export function isValidCorridorSlug(slug: string): boolean {
     && CORRIDOR_SLUG_PATTERN.test(slug);
 }
 
-async function getDirectoryRepositoryDependencies(
-  dependencies: CorridorsApiDependencies = {},
-): Promise<CorridorDirectoryRepositoryDependencies> {
-  return {
-    db: dependencies.dbDependencies?.db ?? getDbForWorkload(PUBLIC_WORKLOAD),
-  };
-}
-
-async function getDetailRepositoryDependencies(
-  dependencies: CorridorApiDependencies = {},
-): Promise<CorridorDetailRepositoryDependencies> {
-  return {
-    db: dependencies.dbDependencies?.db ?? getDbForWorkload(PUBLIC_WORKLOAD),
-  };
-}
-
 export async function getCorridorsApiResult(
   dependencies: CorridorsApiDependencies = {},
+  pagination: PaginationQuery = NO_PAGINATION_QUERY,
 ): Promise<CorridorsApiResult> {
+  const parsed = parsePagination(pagination);
+  if (!parsed.ok) {
+    return publicApiErrorResult("invalid_pagination", parsed.message);
+  }
+
   try {
     const repository = dependencies.repository
       ?? PRISMA_CORRIDOR_DIRECTORY_REPOSITORY;
-    const repoDeps = await getDirectoryRepositoryDependencies(dependencies);
+    const body = serializeCorridors(await repository.findAll());
+    const corridors = paginate(body.corridors, parsed.pagination);
     return Object.freeze({
       status: 200,
-      body: serializeCorridors(await repository.findAll(repoDeps)),
+      body: Object.freeze({ corridors, count: corridors.length }),
     });
-  } catch {
-    return Object.freeze({
-      status: 500,
-      body: Object.freeze({
-        error: Object.freeze({
-          code: "internal_error",
-          message: "Unable to load corridors.",
-        }),
-      }),
-    });
+  } catch (error) {
+    reportError(dependencies, error, "corridors.list");
+    return publicApiErrorResult("internal_error", "Unable to load corridors.");
   }
 }
 
@@ -82,8 +74,7 @@ export async function getCorridorApiResult(
   dependencies: CorridorApiDependencies = {},
 ): Promise<CorridorApiResult> {
   if (!isValidCorridorSlug(slug)) {
-    return errorResult(
-      400,
+    return publicApiErrorResult(
       "invalid_corridor_slug",
       "A valid corridor slug is required.",
     );
@@ -92,19 +83,19 @@ export async function getCorridorApiResult(
   try {
     const repository = dependencies.repository
       ?? PRISMA_CORRIDOR_DIRECTORY_REPOSITORY;
-    const repoDeps = await getDetailRepositoryDependencies(dependencies);
-    const corridor = await repository.findBySlug(slug, repoDeps);
+    const corridor = await repository.findBySlug(slug);
 
     if (!corridor) {
-      return errorResult(404, "corridor_not_found", "Corridor not found.");
+      return publicApiErrorResult("corridor_not_found", "Corridor not found.");
     }
 
     return Object.freeze({
       status: 200,
       body: Object.freeze({ corridor: serializeCorridorDetail(corridor) }),
     });
-  } catch {
-    return errorResult(500, "internal_error", "Unable to load corridor.");
+  } catch (error) {
+    reportError(dependencies, error, "corridors.detail");
+    return publicApiErrorResult("internal_error", "Unable to load corridor.");
   }
 }
 
@@ -153,15 +144,13 @@ export function serializeCorridorDetail(
   });
 }
 
-function errorResult(
-  status: 400 | 404 | 500,
-  code: "invalid_corridor_slug" | "corridor_not_found" | "internal_error",
-  message: string,
-): CorridorApiResult {
-  return Object.freeze({
-    status,
-    body: Object.freeze({
-      error: Object.freeze({ code, message }),
-    }),
+function reportError(
+  dependencies: CorridorsApiDependencies | CorridorApiDependencies,
+  error: unknown,
+  operation: string,
+): void {
+  (dependencies.reportError ?? consolePublicApiErrorReporter)(error, {
+    operation,
+    code: "internal_error",
   });
 }
