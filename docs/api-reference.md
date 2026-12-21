@@ -730,6 +730,12 @@ IP** (`lib/api/rateLimiter.ts`).
 { "error": { "code": "rate_limited", "message": "Too many requests. Please try again later." } }
 ```
 
+Every `429` response includes `Cache-Control: no-store` and a `Retry-After`
+header containing a whole number of seconds (`1`–`60`) until the current
+instance's fixed window ends. Because each server instance counts separately
+in memory, `Retry-After` is advisory guidance rather than an exact promise
+across instances.
+
 The interaction with path segments: because each route enforces the shared
 `getRateLimiter()` singleton, an overloaded client is rejected on **every**
 public route once its per-minute budget is exhausted, not just the one route

@@ -1,6 +1,17 @@
 export const CSP_NONCE_HEADER = "x-nonce";
 export const CSP_HEADER = "Content-Security-Policy";
 
+/**
+ * Minimal security headers applied to every `/api/` response.
+ * Kept separate from `buildBrowserSecurityHeaders` so API responses stay free
+ * of page-oriented CSP and cross-origin browser policies.
+ */
+export const API_SECURITY_HEADERS: Readonly<Record<string, string>> =
+  Object.freeze({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+  });
+
 export function generateCspNonce(): string {
   return crypto.randomUUID().replaceAll("-", "");
 }
@@ -48,8 +59,7 @@ export function buildBrowserSecurityHeaders(
   return Object.freeze({
     [CSP_HEADER]: buildContentSecurityPolicy(nonce, isDevelopment),
     "X-Frame-Options": "DENY",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "strict-origin-when-cross-origin",
+    ...API_SECURITY_HEADERS,
     "Permissions-Policy":
       "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), browsing-topics=()",
     "Cross-Origin-Opener-Policy": "same-origin",

@@ -1,3 +1,4 @@
+import type { RatePreparationFailure } from "@/types/liveRateSource";
 import type { RateEngineFailure } from "@/types/rates";
 
 export const PERMANENT_FAILURE_SUPPRESSION_THRESHOLD = 3;
@@ -20,7 +21,7 @@ const PERMANENT_NORMALIZATION_CODES = new Set([
 ]);
 
 export function classifyPermanentScheduledFailure(
-  failure: RateEngineFailure,
+  failure: RateEngineFailure | RatePreparationFailure,
 ): ScheduledSuppressionReason | null {
   if (failure.phase !== "NORMALIZATION") return null;
   if (!PERMANENT_NORMALIZATION_CODES.has(failure.code)) return null;

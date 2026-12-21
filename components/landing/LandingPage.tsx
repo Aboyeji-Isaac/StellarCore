@@ -251,7 +251,7 @@ function EvidenceTicker() {
               <small>{item.detail}</small>
             </article>
           ))}
-          <div aria-hidden="true" style={{ display: "contents" }}>
+          <div aria-hidden="true" className="contents">
             {INSPECTION_AREAS.map((item, index) => (
               <article className="rate-item" key={`${item.area}-dup-${index}`}>
                 <span>{item.area}</span>

@@ -34,7 +34,7 @@ export function CorridorDetailView({ corridor, ratesResult, historyResult }: Pro
 
           <header className="mt-8 max-w-3xl">
             <p className="eyebrow">Corridor detail</p>
-            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={{ fontFamily: "var(--display)" }}>
+            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
               {corridor.sourceAsset} ({corridor.sourceCountry}) → {corridor.destinationAsset} ({corridor.destinationCountry})
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
@@ -56,7 +56,7 @@ export function CorridorDetailView({ corridor, ratesResult, historyResult }: Pro
 
           <section aria-labelledby="anchors-heading" className="mt-10">
             <p className="eyebrow">Associated anchors</p>
-            <h2 id="anchors-heading" className="mt-2 text-2xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="anchors-heading" className="mt-2 text-2xl display-font">
               {corridor.anchorCount} {corridor.anchorCount === 1 ? "anchor" : "anchors"}
             </h2>
             {corridor.anchors.length === 0 ? (
@@ -71,7 +71,7 @@ export function CorridorDetailView({ corridor, ratesResult, historyResult }: Pro
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-lg text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>{anchor.name}</h3>
+                        <h3 className="text-lg text-[var(--white)] display-font">{anchor.name}</h3>
                         <p className="mt-1 text-xs text-[var(--muted)]">{anchor.homeDomain}</p>
                       </div>
                       <span className="text-xs uppercase tracking-wide text-[var(--muted)]">{anchor.status}</span>
@@ -113,7 +113,7 @@ function RateHistoryFailureState() {
       data-testid="corridor-rate-history-section"
     >
       <p className="eyebrow">Rate timeline</p>
-      <h2 id="rate-history-heading" className="mt-2 text-2xl" style={{ fontFamily: "var(--display)" }}>
+      <h2 id="rate-history-heading" className="mt-2 text-2xl display-font">
         Historical rate chart
       </h2>
       <div role="alert" data-testid="rate-history-failure-state"
@@ -138,7 +138,7 @@ export function CorridorRateUnavailable({ message }: Readonly<{ message: string 
       data-evidence-state="unavailable"
     >
       <p className="eyebrow">Persisted observations</p>
-      <h2 id="rate-evidence-heading" className="mt-2 text-2xl" style={{ fontFamily: "var(--display)" }}>
+      <h2 id="rate-evidence-heading" className="mt-2 text-2xl display-font">
         Latest rate evidence
       </h2>
       <div
