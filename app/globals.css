@@ -14,7 +14,8 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--black); }
 body { margin: 0; background: var(--black); color: var(--white); font-family: var(--sans); overflow-x: hidden; }
-.landing-page, .landing-page a { cursor: none; }
+.landing-page.landing-animations-ready,
+.landing-page.landing-animations-ready a { cursor: none; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; }
 :where(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
@@ -64,6 +65,7 @@ main { position: relative; width: 100%; overflow: clip; }
 .configuration-country line { stroke: rgba(65,245,197,.45); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .configuration-country circle { fill: var(--black); stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 6px rgba(65,245,197,.72)); vector-effect: non-scaling-stroke; }
 .map-country-label { fill: #c7ccc8; font: 600 10px/1 var(--sans); letter-spacing: 1.3px; text-transform: uppercase; }
+.map-omitted-count { position: absolute; z-index: 1; top: 3rem; right: 2%; max-width: 15rem; color: #c7ccc8; font-size: .7rem; line-height: 1.4; text-align: right; }
 .map-evidence-key { position: absolute; top: 14px; left: 1.5%; display: flex; gap: 1.2rem; color: #929792; font-size: .56rem; letter-spacing: .09em; text-transform: uppercase; }
 .map-evidence-key span { display: inline-flex; align-items: center; gap: .5rem; }
 .map-evidence-key i { width: 9px; height: 9px; flex: 0 0 auto; }

@@ -22,11 +22,10 @@ test("directory export page renders accessible controls and proper disclaimers",
   assert.match(markup, /Anchor Directory/);
   assert.match(markup, /Corridor Directory/);
 
-  // Buttons are keyboard accessible with ARIA labels
+  // Buttons are named by their visible text (WCAG 2.5.3, Label in Name)
   assert.match(markup, /Export Anchors CSV/);
   assert.match(markup, /Export Corridors CSV/);
-  assert.match(markup, /aria-label="Export reviewed anchors as safe CSV"/);
-  assert.match(markup, /aria-label="Export reviewed corridors as safe CSV"/);
+  assert.doesNotMatch(markup, /aria-label="Export reviewed/);
 
   // Live region for status updates
   assert.match(markup, /aria-live="polite"/);

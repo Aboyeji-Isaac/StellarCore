@@ -18,6 +18,7 @@ import { getPublicSiteUrl, type SiteEnvironment } from "@/constants/site";
 
 export const STATIC_PUBLIC_PAGES = Object.freeze([
   "/",
+  "/about",
   "/compare/anchors",
   "/compare/corridors",
   "/dashboard",
