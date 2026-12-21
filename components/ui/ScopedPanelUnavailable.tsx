@@ -16,8 +16,7 @@ export function ScopedPanelUnavailable({
       <p className="eyebrow">{eyebrow}</p>
       <h2
         id={headingId}
-        className="mt-2 text-2xl"
-        style={{ fontFamily: "var(--display)" }}
+        className="mt-2 text-2xl display-font"
       >
         {heading}
       </h2>

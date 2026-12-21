@@ -2,10 +2,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const landingSource = readFileSync(
+const landingPageSource = readFileSync(
   new URL("../../../components/landing/LandingPage.tsx", import.meta.url),
   "utf8",
 );
+const networkMapSource = readFileSync(
+  new URL("../../../components/landing/NetworkMap.tsx", import.meta.url),
+  "utf8",
+);
+const landingAnimationSource = readFileSync(
+  new URL("../../../components/landing/landing-animation.ts", import.meta.url),
+  "utf8",
+);
+const landingGateSource = readFileSync(
+  new URL("../../../components/landing/LandingAnimationGate.tsx", import.meta.url),
+  "utf8",
+);
+const landingSource = [landingPageSource, networkMapSource, landingAnimationSource].join("\n");
 const worldMapGeometrySource = readFileSync(
   new URL("../../../components/landing/worldMapGeometry.ts", import.meta.url),
   "utf8",
@@ -75,7 +88,7 @@ test("landing source contains none of the known transfer-execution positioning",
 test("visible landing calls to action point to their stated destinations", () => {
   assert.match(landingSource, /href="\/dashboard">\s*Inspect the dashboard/);
   assert.match(landingSource, /href="\/dashboard">Open dashboard/);
-  assert.match(landingSource, /href="#evidence-model" aria-label="Scroll to the evidence model"/);
+  assert.match(landingSource, /href="#evidence-model">\s*<span>Inspect the model<\/span>/);
   assert.doesNotMatch(landingSource, /<footer\b/);
 });
 
@@ -132,7 +145,7 @@ test("the pinned evidence cards pass beneath a dedicated readable glass layer", 
 });
 
 test("custom cursor suppression remains scoped to the landing page", () => {
-  assert.match(globalStyles, /\.landing-page,\s*\.landing-page a\s*\{\s*cursor:\s*none;/);
+  assert.match(globalStyles, /\.landing-page\.landing-animations-ready,\s*\.landing-page\.landing-animations-ready a\s*\{\s*cursor:\s*none;/);
   assert.doesNotMatch(globalStyles, /(?:^|\})\s*(?:html|body|\*|a)\s*\{[^}]*cursor:\s*none;/m);
 });
 
@@ -168,3 +181,15 @@ test("evidence ticker hides duplicate loop items from screen readers with aria-h
   assert.doesNotMatch(landingSource, /const stream = \[\.\.\.INSPECTION_AREAS/);
 });
 
+
+
+test("landing content and map are server rendered while animation stays deferred", () => {
+  assert.doesNotMatch(landingPageSource, /^(?:\"use client\"|import \{[^}]*useRef)/m);
+  assert.doesNotMatch(landingPageSource, /from [\"']@\/lib\/gsap/);
+  assert.match(landingPageSource, /<NetworkMap reviewedCorridors=\{reviewedCorridors\} \/>/);
+  assert.match(landingPageSource, /<LandingAnimationGate \/>/);
+  assert.match(landingGateSource, /prefers-reduced-motion: reduce/);
+  assert.match(landingGateSource, /setTimeout\(\(\) =>/);
+  assert.match(landingGateSource, /import\(\"\.\/landing-animation\"\)/);
+  assert.match(landingAnimationSource, /gsap\.registerPlugin\(ScrollTrigger\)/);
+});

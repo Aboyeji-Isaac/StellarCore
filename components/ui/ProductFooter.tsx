@@ -17,6 +17,7 @@ export type FooterLink = Readonly<{
 export const FOOTER_LINKS: readonly FooterLink[] = Object.freeze([
   Object.freeze({ label: "Home", href: "/", external: false }),
   Object.freeze({ label: "Dashboard", href: "/dashboard", external: false }),
+  Object.freeze({ label: "About", href: "/about", external: false }),
   Object.freeze({ label: "API reference", href: STELLARCORE_API_REFERENCE_URL, external: true }),
   Object.freeze({ label: "GitHub repository", href: STELLARCORE_GITHUB_URL, external: true }),
 ]);

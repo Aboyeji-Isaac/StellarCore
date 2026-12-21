@@ -359,6 +359,13 @@ capacity and cannot create a fresh observation. Public latest-rate aggregation
 also excludes a suppressed source's previously persisted observation, so a
 suppressed source cannot satisfy fresh-source or median requirements.
 
+The count is of failures **in a row**. A successful capture of a source that is
+still active resets its count to zero, so scattered failures never add up to a
+suppression. Timeouts and network errors neither add to the count nor reset it.
+A success never reactivates a source that is already suppressed; only the
+reviewed reactivation below does. If saving the reset fails, the captured rates
+are still reported and the next success tries again.
+
 Suppression records contain only stable source identity, bounded failure
 classification, timestamps, state, and reactivation audit metadata. They do
 not store raw upstream payloads, credentials, or exception messages.

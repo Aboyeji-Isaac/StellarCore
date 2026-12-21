@@ -14,6 +14,8 @@ with your pull request.
 - URL `corridor` and `days` query-state persistence, browser history (`pushState`/`popstate`), parameter validation, and sequenced request cancellation on `/insights/rate-history-coverage` and `/insights/rate-source-coverage` (#868).
 - Shared `ProductFooter` across all public pages with dynamic server-rendered UTC year, read-only disclaimer, dashboard and API reference links, and accessible external GitHub link (#865).
 - Reviewed corridor selector on the dashboard rate panel synced with `?corridor=` URL state, browser history (`pushState`/`popstate`), corridor detail links, and safe unknown/empty corridor handling without reloading sibling panels (#867).
+- Read-only Atom feed of a corridor's recorded rate observations at `/corridors/<slug>/feed.xml`, linked from the corridor page, rate limited, and marked when served from a saved older copy (#792).
+- Anchor pages show the service addresses, listed assets with issuers, and network each anchor publishes in its `stellar.toml`, saved from the last successful sync with an additive migration and one optional `publishedDetails` field on the anchor detail response (#791).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
 - Pull-request malware detection for payloads hidden in configuration files, long whitespace runs, and newer PolinRider markers.
 - End-to-end evidence provenance walkthrough documenting the journey from reviewed registry configuration to dashboard-rendered rate observation (#597).
@@ -47,10 +49,14 @@ with your pull request.
 ### Fixed
 
 - Returned HTTP 5xx server error status via route error boundaries when primary anchor or corridor detail records fail to load, while keeping 404 responses for unknown slugs, 200 responses for secondary panel failures, and accessible retry/dashboard navigation (#866).
+- A `stellar.toml` with an empty or invalid optional field, an `http://` organization website, or a currency given by `code_template` or a linked file is no longer rejected; the valid parts are kept and a bounded list of what was ignored is returned (#825).
+- A rate source is suppressed only after three failures in a row: a successful capture now resets its failure count (#822).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
+- Anchor detail pages now say when their reputation evidence is a saved older copy, with its times, instead of showing it like a new read (#793).
 - Made the reputation metric availability page load the public reputation list and report stale, empty and failed reads separately (#768).
 - Showed anchors in the settlement percentile inspector, which previously always reported no data.
 - Reported a failed corridor read on the membership-count page as unavailable instead of an empty directory.
+- A rate source that cannot be prepared no longer stops the other sources from being captured; the run result names it with a safe failure code (#823).
 - Displayed evidence times in UTC across all pages, which also removed a browser rendering error outside the UTC time zone.
 - Prevented stale pooled PostgreSQL connections from being reused indefinitely after transient primary termination or endpoint rotation (#209).
 

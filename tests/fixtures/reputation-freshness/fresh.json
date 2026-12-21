@@ -1,0 +1,32 @@
+{
+  "reputation": [
+    {
+      "anchor": { "slug": "cowrie", "name": "Cowrie" },
+      "state": "not_evaluated",
+      "score": null,
+      "scoreBand": null,
+      "evidence": null,
+      "metrics": null,
+      "computedAt": null
+    },
+    {
+      "anchor": { "slug": "moneygram", "name": "MoneyGram" },
+      "state": "insufficient_evidence",
+      "score": null,
+      "scoreBand": null,
+      "evidence": { "outcomeCount": 0 },
+      "metrics": null,
+      "computedAt": "2026-12-10T00:00:00.000Z"
+    },
+    {
+      "anchor": { "slug": "zeam", "name": "Zeam" },
+      "state": "insufficient_evidence",
+      "score": null,
+      "scoreBand": null,
+      "evidence": { "outcomeCount": 0 },
+      "metrics": null,
+      "computedAt": "2026-12-18T00:00:00.000Z"
+    }
+  ],
+  "count": 3
+}

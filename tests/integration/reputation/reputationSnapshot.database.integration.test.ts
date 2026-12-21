@@ -81,11 +81,15 @@ test("evidence read comes from one snapshot and never tears under concurrent mut
       assert.equal(interleaved.transferOutcomes[0]?.status, "COMPLETED");
     }
 
-    // 3. The same snapshot identity appears for a re-read within one
-    //    transaction; snapshot ids differ across separate transactions.
+    // 3. Each separate read opens its own coherent snapshot. PostgreSQL may
+    //    legitimately report the same snapshot identity for two read-only
+    //    transactions when no transaction id has advanced, so identity
+    //    equality is not required; each read must still carry valid context
+    //    and observe the committed rows consistently.
     const first = (await readEvidence(anchorSlug, evaluatedAt)) as ReputationEvidence;
     const second = (await readEvidence(anchorSlug, evaluatedAt)) as ReputationEvidence;
-    assert.notEqual(first.snapshot.snapshotId, second.snapshot.snapshotId);
+    assertSnapshotContext(first);
+    assertSnapshotContext(second);
 
     // 4. Deterministic ordering: latest rates stay sorted by corridor slug.
     await db.rateSnapshot.create({
@@ -103,9 +107,12 @@ test("evidence read comes from one snapshot and never tears under concurrent mut
     assert.equal(afterRate.latestRates.length, 1);
     assert.equal(afterRate.latestRates[0]?.corridorSlug, corridorSlug);
 
-    // 5. Outcomes recorded after the window start appear exactly once.
-    assert.equal(first.transferOutcomes.length, 1);
-    assert.equal(first.transferOutcomes[0]?.status, "COMPLETED");
+    // 5. Outcomes recorded after the window start appear exactly once in
+    //    every subsequent snapshot.
+    for (const evidence of [first, second]) {
+      assert.equal(evidence.transferOutcomes.length, 1);
+      assert.equal(evidence.transferOutcomes[0]?.status, "COMPLETED");
+    }
 
     // 6. Missing anchors fail closed with the deterministic typed outcome.
     const missing = await readEvidence(`missing-${suffix}`, evaluatedAt);

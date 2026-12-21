@@ -15,12 +15,12 @@ const ERROR_COPY: Record<DetailResourceKind, Readonly<{
   anchor: {
     heading: "Unable to load this anchor right now.",
     explanation:
-      "StellarCore could not read the persisted anchor record from storage. This is a temporary read failure and does not mean the anchor is down.",
+      "StellarCore could not read the persisted anchor record from storage. This is a data read failure, not a missing anchor. It is temporary and does not mean the anchor is down.",
   },
   corridor: {
     heading: "Unable to load this corridor right now.",
     explanation:
-      "StellarCore could not read the persisted corridor record from storage. This is a temporary read failure and does not mean the corridor or its anchors are down.",
+      "StellarCore could not read the persisted corridor record from storage. This is a data read failure, not a missing corridor. It is temporary and does not mean the corridor or its anchors are down.",
   },
 };
 
@@ -61,8 +61,7 @@ export function DetailErrorView({
             </p>
             <h1
               id="detail-error-heading"
-              className="mt-2 text-2xl leading-tight text-[var(--white)] sm:text-3xl"
-              style={{ fontFamily: "var(--display)" }}
+              className="mt-2 text-2xl leading-tight text-[var(--white)] sm:text-3xl display-font"
             >
               {copy.heading}
             </h1>

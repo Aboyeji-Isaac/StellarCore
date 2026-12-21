@@ -135,8 +135,7 @@ export function RatePanelView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3
-            className="text-xl text-[var(--white)]"
-            style={{ fontFamily: "var(--display)" }}
+            className="text-xl text-[var(--white)] display-font"
           >
             {corridor.sourceAsset} ({corridor.sourceCountry}) →{" "}
             {corridor.destinationAsset} ({corridor.destinationCountry})
@@ -183,12 +182,11 @@ export function RatePanelView({
           </dt>
 
           <dd
-            className={
+            className={`${
               medianRate === null
                 ? "mt-1 text-lg text-[var(--white)]"
                 : "mt-1 text-2xl text-[var(--white)] break-words"
-            }
-            style={{ fontFamily: "var(--display)" }}
+            } display-font`}
           >
             {medianRate === null ? "Median unavailable" : medianRate}
           </dd>
@@ -256,16 +254,17 @@ export function RatePanelView({
           <SectionEmpty message="No rate observations are currently persisted for this corridor." />
         </div>
       ) : (
-        <div className="mt-6 overflow-x-auto">
+        <div className="mt-6 overflow-x-auto" role="region" aria-label="Latest recorded rates table" tabIndex={0}>
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+            <caption className="sr-only">Latest recorded rates</caption>
             <thead>
               <tr className="border-b border-[var(--ghost)] text-xs uppercase tracking-wide text-[var(--muted)]">
-                <th className="px-3 py-2 font-medium">Anchor</th>
-                <th className="px-3 py-2 font-medium">Rate</th>
-                <th className="px-3 py-2 font-medium">Fee</th>
-                <th className="px-3 py-2 font-medium">Captured</th>
-                <th className="px-3 py-2 font-medium">Freshness</th>
-                <th className="px-3 py-2 font-medium">Eligible</th>
+                <th scope="col" className="px-3 py-2 font-medium">Anchor</th>
+                <th scope="col" className="px-3 py-2 font-medium">Rate</th>
+                <th scope="col" className="px-3 py-2 font-medium">Fee</th>
+                <th scope="col" className="px-3 py-2 font-medium">Captured</th>
+                <th scope="col" className="px-3 py-2 font-medium">Freshness</th>
+                <th scope="col" className="px-3 py-2 font-medium">Eligible</th>
               </tr>
             </thead>
 
@@ -275,11 +274,11 @@ export function RatePanelView({
                   key={observation.anchor.slug}
                   className="border-b border-[var(--ghost)] align-top last:border-0"
                 >
-                  <td className="px-3 py-2 text-[var(--white)]">
+                  <th scope="row" className="px-3 py-2 text-[var(--white)] font-normal">
                     {observation.anchor.name?.trim()
                       ? observation.anchor.name
                       : observation.anchor.slug}
-                  </td>
+                  </th>
 
                   <td className="px-3 py-2 text-[var(--white)] break-all">
                     {observation.rate}
