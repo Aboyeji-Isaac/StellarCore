@@ -13,7 +13,11 @@ import {
   initialRateHistoryPanelState,
   rateHistoryPanelReducer,
 } from "@/lib/rates/rateHistoryPanelState";
-import { historyToCsv } from "@/lib/rates/historyCsv";
+import {
+  downloadCsvFile,
+  historyCsvFilename,
+  historyToCsv,
+} from "@/lib/rates/historyCsv";
 import {
   classifyHistoryPoints,
   describeDuration,
@@ -58,7 +62,6 @@ export function CorridorRateHistoryChart({
   const { displayed: history, selectedDays, loading, failure } = panel;
   const displayedDays = history.windowDays;
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
-  const [exportCsv, setExportCsv] = useState<string | null>(null);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const loaderRef = useRef<RateHistoryLoader | null>(null);
 
@@ -105,22 +108,15 @@ export function CorridorRateHistoryChart({
     if (loading || !history.points.length) return;
     try {
       const csv = historyToCsv(corridorSlug, history);
-      setExportCsv(csv);
-      const filename = `${corridorSlug}-${displayedDays}-day-history.csv`;
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      setExportStatus(`Exported ${filename}`);
-    } catch (error) {
-      setExportStatus(
-        error instanceof Error ? error.message : "Export failed",
+      const filename = historyCsvFilename(
+        corridorSlug,
+        displayedDays,
+        Boolean(history.degraded),
       );
+      downloadCsvFile(filename, csv);
+      setExportStatus(`Downloaded ${filename}`);
+    } catch {
+      setExportStatus("The CSV export failed. Please try again.");
     }
   }
 

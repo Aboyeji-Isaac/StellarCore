@@ -75,7 +75,7 @@ test("landing source contains none of the known transfer-execution positioning",
 test("visible landing calls to action point to their stated destinations", () => {
   assert.match(landingSource, /href="\/dashboard">\s*Inspect the dashboard/);
   assert.match(landingSource, /href="\/dashboard">Open dashboard/);
-  assert.match(landingSource, /href="#evidence-model" aria-label="Scroll to the evidence model"/);
+  assert.match(landingSource, /href="#evidence-model">\s*<span>Inspect the model<\/span>/);
   assert.match(landingSource, /href="\/api\/anchors">Anchor API/);
 });
 
