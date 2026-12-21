@@ -93,7 +93,7 @@ export function CoverageView({ state }: Readonly<{ state: CoverageViewState }>) 
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>{rates.corridorLabel}</h2>
+          <h2 className="text-xl text-[var(--white)] display-font">{rates.corridorLabel}</h2>
           <p className="mt-1 text-xs text-[var(--muted)]">
             Evaluated <EvidenceTimestamp value={rates.evaluatedAt} />
           </p>
@@ -105,7 +105,7 @@ export function CoverageView({ state }: Readonly<{ state: CoverageViewState }>) 
         {steps.map((step) => (
           <div key={step.key} data-coverage-step={step.key} className="rounded-md border border-[var(--ghost)] p-4">
             <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">{step.term}</dt>
-            <dd className="mt-1 text-2xl text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>{step.value}</dd>
+            <dd className="mt-1 text-2xl text-[var(--white)] display-font">{step.value}</dd>
             <dd className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{step.detail}</dd>
           </div>
         ))}
@@ -113,7 +113,7 @@ export function CoverageView({ state }: Readonly<{ state: CoverageViewState }>) 
 
       <div className="mt-6 border-t border-[var(--ghost)] pt-4">
         <p className="text-xs uppercase tracking-wide text-[var(--muted)]">Published median</p>
-        <p className="mt-1 text-lg text-[var(--white)] break-words" data-testid="coverage-median" style={{ fontFamily: "var(--display)" }}>
+        <p className="mt-1 text-lg text-[var(--white)] break-words display-font" data-testid="coverage-median">
           {rates.medianRate === null ? "Not published (null)" : rates.medianRate}
         </p>
       </div>
