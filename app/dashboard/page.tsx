@@ -8,6 +8,7 @@ import { ReputationSection } from "@/components/dashboard/ReputationSection";
 import { SectionSkeleton } from "@/components/dashboard/SectionStates";
 import { EvidenceLegend } from "@/components/ui/EvidenceLegend";
 import { ProductHeader } from "@/components/ui/ProductHeader";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,9 @@ export default function DashboardPage() {
               current availability, and insufficient evidence remains visible.
             </p>
             <RefreshEvidenceButton />
+            <Link href="/explore" className="mt-4 inline-block text-sm text-[var(--accent)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
+              Explore every page
+            </Link>
           </header>
 
           <EvidenceLegend />

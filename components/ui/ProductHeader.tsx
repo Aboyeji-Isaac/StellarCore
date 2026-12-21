@@ -3,7 +3,7 @@ import Link from "next/link";
 import React from "react";
 
 type ProductHeaderProps = Readonly<{
-  current: "home" | "dashboard" | "detail" | "insights";
+  current: "home" | "dashboard" | "detail" | "insights" | "explore";
   variant?: "overlay" | "solid";
 }>;
 
@@ -36,6 +36,9 @@ export function ProductHeader({
         ) : (
           <Link href="/">Home</Link>
         )}
+        <Link href="/explore" aria-current={current === "explore" ? "page" : undefined}>
+          Explore
+        </Link>
         <Link
           className="product-header-cta"
           href="/dashboard"

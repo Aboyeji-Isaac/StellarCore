@@ -1,5 +1,7 @@
 "use client";
 
+import { ProductHeader } from "@/components/ui/ProductHeader";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { PublicCorridor } from "@/types/api/corridors";
@@ -30,7 +32,9 @@ export default function CompareCorridorsPage() {
   const canCompare = selectedA !== "" && selectedB !== "" && selectedA !== selectedB;
 
   return (
-    <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 lg:px-12">
+    <>
+      <ProductHeader current="insights" />
+      <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 lg:px-12">
       <div className="mx-auto max-w-5xl">
         <nav aria-label="Breadcrumb" className="mb-8 text-sm">
           <Link href="/dashboard" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">Dashboard</Link>
@@ -85,6 +89,7 @@ export default function CompareCorridorsPage() {
         </section>
         {first && second ? <CorridorComparison first={first} second={second} /> : null}
       </div>
-    </main>
+      </main>
+    </>
   );
 }

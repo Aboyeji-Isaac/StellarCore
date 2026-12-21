@@ -2,6 +2,7 @@ import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { SEPS } from "@/constants/seps";
 import { getAnchorApiResult } from "@/lib/api/anchors";
@@ -19,11 +20,13 @@ import type {
 
 type Props = Readonly<{ params: Promise<Readonly<{ slug: string }>> }>;
 
+const getAnchorForRequest = cache((slug: string) => getAnchorApiResult(slug));
+
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const result = await getAnchorApiResult(slug);
+  const result = await getAnchorForRequest(slug);
   if (result.status === 200) {
     const { anchor } = result.body;
     return {
@@ -39,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AnchorPage({ params }: Props) {
   const { slug } = await params;
-  const anchorResult = await getAnchorApiResult(slug);
+  const anchorResult = await getAnchorForRequest(slug);
   if (anchorResult.status === 404 || anchorResult.status === 400) notFound();
   if (anchorResult.status !== 200) {
     return <ErrorState message={anchorResult.body.error.message} />;

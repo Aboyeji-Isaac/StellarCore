@@ -1,5 +1,7 @@
 "use client";
 
+import { ProductHeader } from "@/components/ui/ProductHeader";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -59,7 +61,9 @@ export default function DirectoryExportPage() {
   };
 
   return (
-    <main
+    <>
+      <ProductHeader current="insights" />
+      <main
       id="main-content"
       className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 lg:px-12"
     >
@@ -233,6 +237,7 @@ export default function DirectoryExportPage() {
           )}
         </section>
       </div>
-    </main>
+      </main>
+    </>
   );
 }

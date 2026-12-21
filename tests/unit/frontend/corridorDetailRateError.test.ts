@@ -86,7 +86,7 @@ function assertSingleMain(html: string): void {
 }
 
 function assertCorridorContext(html: string): void {
-  assert.match(html, /<h1[^>]*>USDC \(US\) → BRL \(BR\)<\/h1>/);
+  assert.match(html, /<h1[^>]*>USDC \(United States \(US\)\) → BRL \(Brazil \(BR\)\)<\/h1>/);
   assert.match(html, /<nav aria-label="Breadcrumb"/);
   assert.match(html, /aria-current="page">usdc-us-brl-br</);
   assert.match(html, /id="anchors-heading"/);
