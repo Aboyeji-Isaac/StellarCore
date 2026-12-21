@@ -14,7 +14,7 @@ export function CorridorRateEvidence({ rates }: Props) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">Persisted observations</p>
-          <h2 id="rate-evidence-heading" className="mt-2 text-2xl" style={{ fontFamily: "var(--display)" }}>
+          <h2 id="rate-evidence-heading" className="mt-2 text-2xl display-font">
             Latest rate evidence
           </h2>
         </div>
@@ -30,7 +30,7 @@ export function CorridorRateEvidence({ rates }: Props) {
         <dl className="grid gap-5 sm:grid-cols-3">
           <div>
             <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">Median rate</dt>
-            <dd className="mt-1 text-2xl text-[var(--white)] break-words" style={{ fontFamily: "var(--display)" }}>
+            <dd className="mt-1 text-2xl text-[var(--white)] display-font break-words">
               {rates.medianRate ?? "Median unavailable"}
             </dd>
           </div>

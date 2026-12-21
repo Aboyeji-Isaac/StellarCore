@@ -34,7 +34,36 @@
           "destinationAsset": "BRL",
           "destinationCountry": "BR"
         }
-      ]
+      ],
+      "publishedDetails": {
+        "sourceUrl": "https://zeam.example/.well-known/stellar.toml",
+        "recordedAt": "2026-09-30T12:00:00.000Z",
+        "network": "Test SDF Network ; September 2015",
+        "services": [
+          {
+            "field": "TRANSFER_SERVER_SEP0024",
+            "url": "https://zeam.example/sep24"
+          },
+          {
+            "field": "WEB_AUTH_ENDPOINT",
+            "url": "https://zeam.example/auth"
+          },
+          {
+            "field": "ANCHOR_QUOTE_SERVER",
+            "url": "https://zeam.example/sep38"
+          }
+        ],
+        "assets": [
+          {
+            "code": "NGNT",
+            "issuer": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF"
+          },
+          {
+            "code": "BRL",
+            "issuer": null
+          }
+        ]
+      }
     }
   }
 }
