@@ -61,6 +61,9 @@ jobs:
       - name: Audit raw SQL boundaries
         run: npm run audit:sql
 
+      - name: Audit documentation links
+        run: npm run audit:docs
+
       - name: Audit public API compatibility
         run: npm run audit:compatibility
 

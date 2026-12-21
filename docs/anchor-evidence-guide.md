@@ -59,6 +59,37 @@ StellarCore reads anchor metadata through SEP-1 synchronization and persists the
 
 The public API exposes these values in the `seps` array.
 
+### What a `stellar.toml` must contain, and what is ignored
+
+[SEP-1](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0001.md)
+marks almost nothing as required, so StellarCore requires only what it needs to
+identify an anchor and the network its services belong to: `NETWORK_PASSPHRASE`
+and `ORG_NAME` in `[DOCUMENTATION]`. A file that is not valid TOML, is larger than
+100,000 bytes, or lacks either field is rejected.
+
+Everything else is optional. An optional field or `[[CURRENCIES]]` entry that is
+empty or invalid is ignored and the rest of the file is kept:
+
+- **Service addresses** (SEP-1 "General Information": "uses `https://`") must be
+  HTTPS URLs. One that is empty, malformed or not HTTPS is ignored, is never
+  shown as advertised, and does not add its SEP to `seps`.
+- **`ORG_URL`** is informational, so an `http://` or `https://` website is kept.
+- **Currencies** need a `code`. Entries given only by `code_template` or by a
+  link to their own file (`toml=`) are valid SEP-1 but are skipped, because
+  StellarCore does not download linked files or store templates. Empty or
+  wrongly typed optional currency fields (such as an empty `status`) are dropped.
+
+Parsing returns a bounded list (at most 25) of what was ignored, as field names,
+currency positions and reason codes only, never text from the anchor.
+
+### Published technical details
+
+Each successful sync also saves the validated service addresses, listed assets
+(code and full issuer) and network, with the time of that sync. The anchor page
+and `GET /api/anchors/{slug}` (`publishedDetails`) show them as what the anchor
+publishes, not as a claim that any service works. A failed sync keeps the last
+saved details and their original time.
+
 The dashboard uses the known advertised SEP numbers to display descriptive capability labels. The currently recognized labels include:
 
 | SEP | Dashboard description |

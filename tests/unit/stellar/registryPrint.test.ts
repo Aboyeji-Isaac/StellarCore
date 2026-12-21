@@ -139,11 +139,17 @@ test("current registry summary matches the checked-in registries", () => {
   // Registry order is preserved as checked in, not resorted.
   assert.deepEqual(
     summary.anchors.map((anchor) => anchor.slug),
-    ["moneygram", "cowrie", "zeam"],
+    ["moneygram", "cowrie", "zeam", "link", "sofizpay"],
   );
   assert.deepEqual(
     summary.corridors.map((corridor) => corridor.slug),
-    ["usdc-us-usd-us", "ngnt-ng-ngn-ng", "usdc-us-brl-br"],
+    [
+      "usdc-us-usd-us",
+      "ngnt-ng-ngn-ng",
+      "usdc-us-brl-br",
+      "ngnc-ng-ngn-ng",
+      "dzt-dz-dzd-dz",
+    ],
   );
   assert.equal(summary.reviewedRateSources.length, 1);
   assert.equal(summary.reviewedRateSources[0].anchorSlug, "zeam");

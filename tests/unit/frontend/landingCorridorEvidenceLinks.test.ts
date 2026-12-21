@@ -3,6 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import test from "node:test";
 import { NetworkMap } from "@/components/landing/LandingPage";
+import { REVIEWED_COUNTRY_MAP_POINTS } from "@/components/landing/worldMapGeometry";
+import { CORRIDOR_REGISTRY } from "@/constants/corridors";
 import { exposeReactForClassicJsx } from "../../support/dashboardContracts";
 
 exposeReactForClassicJsx();
@@ -73,4 +75,36 @@ test("empty and short reviewed corridor lists render safely", () => {
 
   const single = render([CORRIDORS[0]!]);
   assert.deepEqual(corridorHrefs(single), ["/corridors/usdc-us-br"]);
+});
+
+test("every configured corridor country has a map point", () => {
+  for (const corridor of CORRIDOR_REGISTRY) {
+    assert.ok(corridor.countryFrom in REVIEWED_COUNTRY_MAP_POINTS);
+    assert.ok(corridor.countryTo in REVIEWED_COUNTRY_MAP_POINTS);
+  }
+});
+
+test("new country positions draw only when a reviewed corridor uses them", () => {
+  const countries = ["DZ", "AR", "CL", "GH", "KE", "MX", "PH", "ZA", "TZ"];
+  for (const country of countries) {
+    const corridor = [{
+      slug: `usdc-us-usdc-${country.toLowerCase()}`,
+      assetCodeFrom: "USDC", countryFrom: "US",
+      assetCodeTo: "USDC", countryTo: country,
+    }];
+    const html = render(corridor);
+    assert.match(html, new RegExp(`class="configuration-country"`, "g"));
+    assert.match(html, new RegExp(`>${REVIEWED_COUNTRY_MAP_POINTS[country as keyof typeof REVIEWED_COUNTRY_MAP_POINTS].label}</text>`));
+    assert.equal(html.match(/class="configuration-country"/g)?.length, 2);
+  }
+  assert.doesNotMatch(render([]), /class="configuration-country"/);
+});
+
+test("unsupported countries are counted without hiding the corridor link", () => {
+  const html = render([{
+    slug: "usdc-us-xyz-zz", assetCodeFrom: "USDC", countryFrom: "US",
+    assetCodeTo: "XYZ", countryTo: "ZZ",
+  }]);
+  assert.match(html, /1 reviewed corridor is not shown on the map/);
+  assert.match(html, /href="\/corridors\/usdc-us-xyz-zz"/);
 });

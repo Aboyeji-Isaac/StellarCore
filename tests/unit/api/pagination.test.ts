@@ -144,8 +144,8 @@ test("both list routes read limit and offset from the request URL and keep cachi
   );
   assert.equal(
     [...handlerSource.matchAll(/getRateLimiter\(\)\.check\(request, Date\.now\(\)\)/g)].length,
-    4,
-    "all shared public handlers must retain rate limiting",
+    5,
+    "all shared public handlers, including the corridor feed, must retain rate limiting",
   );
   assert.match(handlerSource, /publicApiJsonResponse/);
 });

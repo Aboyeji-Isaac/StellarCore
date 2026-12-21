@@ -60,8 +60,7 @@ export default async function AnchorAssetPairsPage({ searchParams }: Props) {
           <header className="mt-8 max-w-3xl">
             <p className="eyebrow">Anchor intelligence</p>
             <h1
-              className="mt-2 text-3xl leading-tight sm:text-4xl"
-              style={{ fontFamily: "var(--display)" }}
+              className="mt-2 text-3xl leading-tight sm:text-4xl display-font"
             >
               Reviewed asset-pair footprint
             </h1>

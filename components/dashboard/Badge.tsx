@@ -8,10 +8,22 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral: "bg-[var(--ghost)] text-[var(--muted)] border-[rgba(255,255,255,0.14)]",
 };
 
-export function Badge({ tone, label }: { tone: BadgeTone; label: string }) {
+export function Badge({
+  tone,
+  label,
+  wrap = false,
+}: {
+  tone: BadgeTone;
+  label: string;
+  wrap?: boolean;
+}) {
+  const wrapClass = wrap
+    ? "max-w-full whitespace-normal break-words text-left leading-snug"
+    : "whitespace-nowrap";
+
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[0.65rem] font-medium uppercase tracking-wide whitespace-nowrap ${TONE_CLASSES[tone]}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[0.65rem] font-medium uppercase tracking-wide ${wrapClass} ${TONE_CLASSES[tone]}`}
     >
       {label}
     </span>

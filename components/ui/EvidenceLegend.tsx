@@ -27,8 +27,7 @@ export function EvidenceLegend() {
         <p className="eyebrow">How to read the dashboard</p>
         <h2
           id="evidence-legend-heading"
-          className="text-lg text-[var(--white)] sm:text-xl"
-          style={{ fontFamily: "var(--display)" }}
+          className="text-lg text-[var(--white)] sm:text-xl display-font"
         >
           Evidence layers are related, not interchangeable.
         </h2>
