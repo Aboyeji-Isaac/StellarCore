@@ -5,6 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "StellarCore — Anchor Intelligence",
   description: "Read-only Stellar anchor, corridor, rate-evidence, and reputation intelligence.",
+  icons: { icon: [{ url: "/favicon.ico", type: "image/svg+xml" }] },
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
