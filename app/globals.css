@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: dark;
   --black: #080808;
   --surface: #0e0f0f;
   --white: #f3f3ec;
@@ -9,6 +10,30 @@
   --accent: #41f5c5;
   --display: Georgia, "Times New Roman", serif;
   --sans: Arial, Helvetica, sans-serif;
+}
+
+/* Light mode overrides: applied when the visitor explicitly chooses Light mode. */
+[data-theme="light"] {
+  color-scheme: light;
+  --black: #f7f8f4;
+  --surface: #ffffff;
+  --white: #0a0b0a;
+  --muted: #555a55;
+  --ghost: #d8dbd3;
+  --accent: #087d64;
+}
+
+/* Device mode follows the visitor's system preference. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) {
+    color-scheme: light;
+    --black: #f7f8f4;
+    --surface: #ffffff;
+    --white: #0a0b0a;
+    --muted: #555a55;
+    --ghost: #d8dbd3;
+    --accent: #087d64;
+  }
 }
 
 * { box-sizing: border-box; }
