@@ -47,3 +47,12 @@ test("fewer than two fresh valid sources returns no median", () => {
   assert.equal(result.median, null);
   assert.equal(result.freshSourceCount, 1);
 });
+
+test("median of two very small rates stays in plain decimal form", () => {
+  const result = computeFreshMedian([
+    source("a", "0.00000002"),
+    source("b", "0.00000004"),
+  ], NOW);
+  assert.equal(result.state, "healthy");
+  assert.equal(result.median, "0.00000003");
+});

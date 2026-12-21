@@ -5,6 +5,7 @@ import {
   absDecimalDiff,
   addDecimals,
   formatDecimal,
+  formatStoredDecimal,
   maxDecimal,
   multiplyDecimals,
   oneUlp,
@@ -60,5 +61,46 @@ describe("ExactDecimal math operations", () => {
     const b = parseDatabaseDecimal("3.141");
     assert.equal(formatDecimal(maxDecimal(a, b)), "3.141");
     assert.equal(formatDecimal(maxDecimal(b, a)), "3.141");
+  });
+});
+
+describe("formatStoredDecimal keeps small rates in plain decimal form", () => {
+  test("smallest storable value stays in plain decimal form (no scientific notation)", () => {
+    assert.equal(formatStoredDecimal("0.000000000000000001"), "0.000000000000000001");
+  });
+
+  test("value of 2e-8 converts to plain decimal text", () => {
+    assert.equal(formatStoredDecimal("2e-8"), "0.00000002");
+  });
+
+  test("negative exponent with leading zero mantissa converts correctly", () => {
+    assert.equal(formatStoredDecimal("1.5e-7"), "0.00000015");
+  });
+
+  test("large exponent-form value converts to plain decimal text", () => {
+    assert.equal(formatStoredDecimal("1.23e4"), "12300");
+  });
+
+  test("zero fee stays zero in plain decimal form", () => {
+    assert.equal(formatStoredDecimal("0"), "0");
+    assert.equal(formatStoredDecimal("0.000000"), "0");
+  });
+
+  test("value just above 0.000001 preserves all digits", () => {
+    assert.equal(formatStoredDecimal("0.000001000000000001"), "0.000001000000000001");
+  });
+
+  test("value just below 0.000001 preserves all digits", () => {
+    assert.equal(formatStoredDecimal("0.000000999999999999"), "0.000000999999999999");
+  });
+
+  test("values already in plain decimal form are unchanged", () => {
+    assert.equal(formatStoredDecimal("0.00000002"), "0.00000002");
+    assert.equal(formatStoredDecimal("123.456"), "123.456");
+    assert.equal(formatStoredDecimal("0"), "0");
+  });
+
+  test("18 decimal places are preserved", () => {
+    assert.equal(formatStoredDecimal("0.123456789012345678"), "0.123456789012345678");
   });
 });

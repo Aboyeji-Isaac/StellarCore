@@ -1,4 +1,5 @@
 import { Prisma } from "@/app/generated/prisma/client";
+import { formatStoredDecimal } from "@/lib/rates/decimal";
 import { createWriteStream } from "node:fs";
 
 import type {
@@ -139,7 +140,7 @@ async function writeJsonFile<T>(
   const stream = createWriteStream(filePath, { flags: "w" });
   stream.write(buffer);
   await new Promise<void>((resolve, reject) => {
-    stream.end((err) => (err ? reject(err) : resolve()));
+    stream.end((err: Error | null) => (err ? reject(err) : resolve()));
   });
 
   return Object.freeze({
@@ -254,11 +255,11 @@ export async function exportEvidence(
   }
 }
 
-export async function* createPrismaExportDependencies(): Promise<ExportDependencies> {
+export async function createPrismaExportDependencies(): Promise<ExportDependencies> {
   const { db } = await import("@/lib/dbClient");
 
   return Object.freeze({
-    async queryAnchors(selection) {
+    async queryAnchors(selection: ExportSelection) {
       const where: Prisma.AnchorWhereInput = {};
       if (selection.anchorSlugs?.length) {
         where.slug = { in: [...selection.anchorSlugs] };
@@ -289,7 +290,7 @@ export async function* createPrismaExportDependencies(): Promise<ExportDependenc
       }));
     },
 
-    async queryCorridors(selection) {
+    async queryCorridors(selection: ExportSelection) {
       const where: Prisma.CorridorWhereInput = {};
       if (selection.corridorSlugs?.length) {
         where.slug = { in: [...selection.corridorSlugs] };
@@ -314,7 +315,7 @@ export async function* createPrismaExportDependencies(): Promise<ExportDependenc
       }));
     },
 
-    async queryAnchorCorridors(selection) {
+    async queryAnchorCorridors(selection: ExportSelection) {
       const where: Prisma.AnchorCorridorWhereInput = {};
       if (selection.anchorSlugs?.length) {
         where.anchorId = { in: [] };
@@ -349,7 +350,7 @@ export async function* createPrismaExportDependencies(): Promise<ExportDependenc
       }));
     },
 
-    async *queryRateSnapshots(selection) {
+    async *queryRateSnapshots(selection: ExportSelection) {
       const where: Prisma.RateSnapshotWhereInput = {
         capturedAt: {
           gte: new Date(selection.timeRange.start),
@@ -395,16 +396,16 @@ export async function* createPrismaExportDependencies(): Promise<ExportDependenc
           id: s.id,
           anchorSlug: s.anchor.slug,
           corridorSlug: s.corridor.slug,
-          rate: s.rate.toString(),
-          sourceAmount: s.sourceAmount.toString(),
-          destinationAmount: s.destinationAmount.toString(),
-          fee: s.fee.toString(),
+          rate: formatStoredDecimal(s.rate.toString()),
+          sourceAmount: formatStoredDecimal(s.sourceAmount.toString()),
+          destinationAmount: formatStoredDecimal(s.destinationAmount.toString()),
+          fee: formatStoredDecimal(s.fee.toString()),
           capturedAt: s.capturedAt.toISOString(),
         };
       }
     },
 
-    async *queryTransferOutcomes(selection) {
+    async *queryTransferOutcomes(selection: ExportSelection) {
       const where: Prisma.TransferOutcomeWhereInput = {
         recordedAt: {
           gte: new Date(selection.timeRange.start),
@@ -459,7 +460,7 @@ export async function* createPrismaExportDependencies(): Promise<ExportDependenc
       }
     },
 
-    async queryReputationScores(selection) {
+    async queryReputationScores(selection: ExportSelection) {
       const where: Prisma.ReputationScoreWhereInput = {};
       if (selection.anchorSlugs?.length) {
         const anchorIds = await db.anchor.findMany({

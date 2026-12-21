@@ -5,6 +5,7 @@ import {
   Sep1DiscoveryError,
   type Sep1ErrorCode,
 } from "@/lib/stellar/sep1";
+import { EXPECTED_PUBLIC_NETWORK_PASSPHRASE } from "@/types/anchor";
 import type {
   AnchorRegistryEntry,
   DiscoveredAnchor,
@@ -24,7 +25,8 @@ export type AnchorSyncFailureCode =
   | Sep1ErrorCode
   | "PERSISTENCE_FAILURE"
   | "STALE_WRITE_REJECTED"
-  | "UNEXPECTED_ERROR";
+  | "UNEXPECTED_ERROR"
+  | "UNEXPECTED_NETWORK";
 
 export type AnchorSyncFailure = Readonly<{
   slug: string;
@@ -117,6 +119,19 @@ export async function syncAnchorRegistry(
             code === "EGRESS_POLICY"
               ? "NOT_ATTEMPTED"
               : await safelyMarkDown(entry.slug, order, dependencies.markDown),
+        }),
+      );
+      continue;
+    }
+
+    const network = discovered.networkPassphrase.trim();
+    if (network !== EXPECTED_PUBLIC_NETWORK_PASSPHRASE) {
+      failures.push(
+        Object.freeze({
+          slug: entry.slug,
+          phase: "DISCOVERY",
+          code: "UNEXPECTED_NETWORK",
+          statusUpdate: await safelyMarkDown(entry.slug, order, dependencies.markDown),
         }),
       );
       continue;

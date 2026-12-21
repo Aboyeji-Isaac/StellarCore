@@ -1,5 +1,7 @@
 import type { StellarSep } from "@/constants/seps";
 
+export const EXPECTED_PUBLIC_NETWORK_PASSPHRASE = "Public Global Stellar Network ; September 2015";
+
 export type AnchorRegistryEntry = Readonly<{
   slug: string;
   name: string;

@@ -5,6 +5,7 @@ import type {
   PublicRateHistoryPoint,
   PublicRateHistoryResponse,
 } from "@/types/api/rateHistory";
+import { GAP_THRESHOLD_MS } from "@/constants/rates";
 
 type Props = Readonly<{
   corridorSlug: string;
@@ -22,7 +23,6 @@ const SVG_HEIGHT = 280;
 const PADDING = { top: 25, right: 30, bottom: 45, left: 65 };
 const CHART_WIDTH = SVG_WIDTH - PADDING.left - PADDING.right;
 const CHART_HEIGHT = SVG_HEIGHT - PADDING.top - PADDING.bottom;
-const GAP_THRESHOLD_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export function CorridorRateHistoryChart({
   corridorSlug,

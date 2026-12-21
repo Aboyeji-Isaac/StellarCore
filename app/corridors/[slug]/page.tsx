@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Badge } from "@/components/dashboard/Badge";
 import { CorridorRateEvidence } from "@/components/corridors/CorridorRateEvidence";
 import { CorridorRateHistoryChart } from "@/components/corridors/CorridorRateHistoryChart";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import { getCorridorApiResult } from "@/lib/api/corridors";
 import { getRatesApiResult } from "@/lib/api/rates";
 import { getRateHistoryApiResult } from "@/lib/api/rateHistory";
+import { anchorStatusPresentation } from "@/lib/stellar/anchors";
 
 type Props = Readonly<{ params: Promise<Readonly<{ slug: string }>> }>;
 
@@ -78,7 +80,10 @@ export default async function CorridorPage({ params }: Props) {
                         <h3 className="text-lg text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>{anchor.name}</h3>
                         <p className="mt-1 text-xs text-[var(--muted)]">{anchor.homeDomain}</p>
                       </div>
-                      <span className="text-xs uppercase tracking-wide text-[var(--muted)]">{anchor.status}</span>
+                      <Badge
+                        tone={anchorStatusPresentation(anchor.status).tone}
+                        label={anchorStatusPresentation(anchor.status).label}
+                      />
                     </div>
                     <p className="mt-4 text-xs text-[var(--muted)]">
                       {anchor.seps.length > 0 ? `Advertised SEPs: ${anchor.seps.join(", ")}` : "No approved SEP capabilities advertised"}
