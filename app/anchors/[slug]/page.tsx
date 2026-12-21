@@ -7,6 +7,8 @@ import { SEPS } from "@/constants/seps";
 import { getAnchorApiResult } from "@/lib/api/anchors";
 import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
+import { getRecentAnchorChecks } from "@/lib/stellar/anchorCheckRepository";
+import { RecentAnchorChecksSection } from "@/components/anchors/RecentAnchorChecksSection";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import { PublishedTechnicalDetails } from "@/components/anchors/PublishedTechnicalDetails";
 import { ReputationMetricsList } from "@/components/reputation/ReputationMetricsList";
@@ -54,6 +56,7 @@ export default async function AnchorPage({ params }: Props) {
   const hasSep38 = anchor.seps.includes(SEPS.SEP_38);
 
   const reputationResult = await getAnchorReputationApiResult(slug);
+  const recentChecksResult = await getRecentAnchorChecks(slug);
 
   return (
     <>
@@ -87,6 +90,8 @@ export default async function AnchorPage({ params }: Props) {
               successful SEP-1 synchronization, not current operation or availability.
             </p>
           </section>
+
+          <RecentAnchorChecksSection result={recentChecksResult} />
 
           <section aria-labelledby="seps-heading" className="mt-10">
             <p className="eyebrow">Advertised SEPs</p>

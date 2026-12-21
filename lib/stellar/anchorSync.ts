@@ -1,5 +1,6 @@
 import { AnchorStatus } from "@/app/generated/prisma/enums";
 import { ANCHOR_REGISTRY } from "@/constants/anchors";
+import { recordAnchorCheck } from "@/lib/stellar/anchorCheckRepository";
 import {
   discoverAnchor as discoverRegistryAnchor,
   Sep1DiscoveryError,
@@ -10,6 +11,7 @@ import type {
   AnchorRegistryEntry,
   DiscoveredAnchor,
 } from "@/types/anchor";
+import type { AnchorCheckWriteInput } from "@/types/anchorCheck";
 
 export type PersistedAnchor = Readonly<{
   slug: string;
@@ -47,6 +49,9 @@ export type AnchorSyncDependencies = Readonly<{
   allocateOrder: () => Promise<bigint>;
   persist: (anchor: DiscoveredAnchor, order: bigint) => Promise<PersistedAnchor | null>;
   markDown: (slug: string, order: bigint) => Promise<"MARKED_DOWN" | "NOT_FOUND" | "STALE">;
+  recordCheck?: (record: AnchorCheckWriteInput) => Promise<void>;
+  now?: () => Date;
+  nowMs?: () => number;
 }>;
 
 const ANCHOR_SELECT = {
@@ -102,29 +107,43 @@ export async function syncAnchorRegistry(
   dependencies: AnchorSyncDependencies = DEFAULT_SYNC_DEPENDENCIES,
 ): Promise<AnchorSyncResult> {
   const order = await dependencies.allocateOrder();
+  const now = dependencies.now ?? (() => new Date());
+  const nowMs = dependencies.nowMs ?? (() => performance.now());
   const successfulSlugs: string[] = [];
   const failures: AnchorSyncFailure[] = [];
 
   for (const entry of entries) {
+    const checkedAt = now();
+    const startedAtMs = nowMs();
     let discovered: DiscoveredAnchor;
 
     try {
       discovered = await dependencies.discover(entry);
     } catch (error) {
+      const durationMs = elapsedMs(startedAtMs, nowMs());
       const code = classifyDiscoveryFailure(error);
+      const isBlockedByPolicy = code === "EGRESS_POLICY";
+      await safelyRecordCheck(dependencies.recordCheck, {
+        anchorSlug: entry.slug,
+        checkedAt,
+        outcome: isBlockedByPolicy ? "NOT_ATTEMPTED" : "FAILED",
+        failureCode: code,
+        durationMs,
+      });
       failures.push(
         Object.freeze({
           slug: entry.slug,
           phase: "DISCOVERY",
           code,
-          statusUpdate:
-            code === "EGRESS_POLICY"
-              ? "NOT_ATTEMPTED"
-              : await safelyMarkDown(entry.slug, order, dependencies.markDown),
+          statusUpdate: isBlockedByPolicy
+            ? "NOT_ATTEMPTED"
+            : await safelyMarkDown(entry.slug, order, dependencies.markDown),
         }),
       );
       continue;
     }
+
+    const durationMs = elapsedMs(startedAtMs, nowMs());
 
     try {
       const persisted = await dependencies.persist(discovered, order);
@@ -140,6 +159,14 @@ export async function syncAnchorRegistry(
         }),
       );
     }
+
+    await safelyRecordCheck(dependencies.recordCheck, {
+      anchorSlug: entry.slug,
+      checkedAt,
+      outcome: "SUCCEEDED",
+      failureCode: null,
+      durationMs,
+    });
   }
 
   return Object.freeze({
@@ -156,7 +183,28 @@ const DEFAULT_SYNC_DEPENDENCIES = Object.freeze({
   allocateOrder: allocateAnchorSyncOrder,
   persist: persistDiscoveredAnchor,
   markDown: markAnchorDownIfExists,
+  recordCheck: recordAnchorCheck,
+  now: () => new Date(),
+  nowMs: () => performance.now(),
 }) satisfies AnchorSyncDependencies;
+
+function elapsedMs(startedAtMs: number, endedAtMs: number): number {
+  const delta = endedAtMs - startedAtMs;
+  if (!Number.isFinite(delta) || delta <= 0) return 0;
+  return Math.round(delta);
+}
+
+async function safelyRecordCheck(
+  recordCheck: AnchorSyncDependencies["recordCheck"],
+  input: AnchorCheckWriteInput,
+): Promise<void> {
+  if (!recordCheck) return;
+  try {
+    await recordCheck(Object.freeze(input));
+  } catch {
+    // Failing to persist a check history row must never stop or alter anchor sync.
+  }
+}
 
 function classifyDiscoveryFailure(error: unknown): AnchorSyncFailureCode {
   return error instanceof Sep1DiscoveryError ? error.code : "UNEXPECTED_ERROR";
