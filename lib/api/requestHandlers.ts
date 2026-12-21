@@ -6,6 +6,7 @@ import {
   getCorridorsApiResult,
   type CorridorsApiDependencies,
 } from "@/lib/api/corridors";
+import { ATOM_CONTENT_TYPE, getCorridorFeedResult } from "@/lib/api/corridorFeed";
 import {
   getRateHistoryApiResult,
   type RateHistoryApiDependencies,
@@ -69,18 +70,15 @@ export async function handleRatesRequest(
     );
 
     if (corridorValues.length > 1 || hasUnsupportedParameter) {
-      return Response.json(
-        {
+      return publicApiJsonResponse({
+        status: 400,
+        body: {
           error: {
             code: "invalid_query",
             message: "The query parameters are invalid.",
           },
         },
-        {
-          status: 400,
-          headers: { "Cache-Control": "no-store" },
-        },
-      );
+      });
     }
 
     const corridor = readQueryParameter(searchParams, "corridor");
@@ -124,5 +122,37 @@ export async function handleRateHistoryRequest(
         "degraded" in result ? result.degraded : undefined,
       ),
     );
+  });
+}
+
+/**
+ * Serves the read-only Atom feed of a corridor's recorded rate observations
+ * under the same shared public rate limit as the JSON API.
+ */
+export async function handleCorridorFeedRequest(
+  request: Request,
+  corridorSlug: string,
+  dependencies: RateHistoryApiDependencies = {},
+): Promise<Response> {
+  return respondUnlessRequestAborted(request, async () => {
+    const decision = await getRateLimiter().check(request, Date.now());
+    if (!decision.allowed) return decision.response;
+
+    const evaluatedAt = dependencies.now?.() ?? new Date();
+    const result = await getCorridorFeedResult(
+      corridorSlug,
+      new URL(request.url).origin,
+      { ...dependencies, now: () => evaluatedAt, signal: request.signal },
+    );
+
+    if (result.status !== 200) return publicApiJsonResponse(result);
+
+    return new Response(result.body, {
+      status: 200,
+      headers: {
+        ...staleEvidenceHeaders(result.degraded),
+        "Content-Type": ATOM_CONTENT_TYPE,
+      },
+    });
   });
 }

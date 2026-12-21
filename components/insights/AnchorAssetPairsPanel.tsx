@@ -50,8 +50,7 @@ export function AnchorAssetPairsPanel({
         <p className="eyebrow">Anchor intelligence</p>
         <h2
           id="anchor-asset-pairs-heading"
-          className="mt-2 text-2xl"
-          style={{ fontFamily: "var(--display)" }}
+          className="mt-2 text-2xl display-font"
         >
           Reviewed asset-pair footprint
         </h2>
@@ -95,8 +94,7 @@ export function AnchorAssetPairsPanel({
         <div className="mt-6">
           <div className="flex flex-wrap items-baseline gap-3">
             <h3
-              className="text-lg text-[var(--white)]"
-              style={{ fontFamily: "var(--display)" }}
+              className="text-lg text-[var(--white)] display-font"
             >
               {anchorDetail.name || anchorDetail.slug}
             </h3>

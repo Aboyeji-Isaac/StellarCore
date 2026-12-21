@@ -1,4 +1,3 @@
-
 import { Resolver } from "node:dns/promises";
 import https from "node:https";
 import { Readable } from "node:stream";
@@ -8,9 +7,10 @@ import ipaddr from "ipaddr.js";
 import { canonicalizeHostname } from "@/lib/stellar/hostnameCanonicalization";
 
 const DEFAULT_DNS_TIMEOUT_MS = 2_000;
+export const OUTBOUND_USER_AGENT =
+  "StellarCore (+https://github.com/Aboyeji-Isaac/StellarCore)";
 const MAX_CONNECTION_ATTEMPTS = 3;
 const ALLOWED_RANGES = new Set(["unicast"]);
-
 const DISALLOWED_IPV6_PREFIXES = Object.freeze([
   ipaddr.parseCIDR("64:ff9b::/96"),
   ipaddr.parseCIDR("64:ff9b:1::/48"),
@@ -42,8 +42,8 @@ export class EgressPolicyError extends Error {
 }
 
 /**
- * Indicates that TCP connection establishment failed before a connection
- * was established. Only this failure is eligible for address fallback.
+ * TCP connection establishment failed before any connection was made.
+ * Only this failure may move on to another approved address.
  */
 export class EgressConnectionError extends Error {
   constructor(cause: unknown) {
@@ -52,11 +52,7 @@ export class EgressConnectionError extends Error {
   }
 }
 
-export type ResolvedAddress = Readonly<{
-  address: string;
-  family: 4 | 6;
-}>;
-
+export type ResolvedAddress = Readonly<{ address: string; family: 4 | 6 }>;
 export type EgressResolver = (
   hostname: string,
   timeoutMs: number,
@@ -87,20 +83,9 @@ export type EgressFetchOptions = Readonly<{
 
 /**
  * Creates a fetch-compatible HTTPS transport that validates every A/AAAA
- * answer and pins approved addresses into the socket lookup callback.
- *
- * Connection fallback is permitted only when:
- * - TCP connection establishment fails;
- * - the request is GET or HEAD;
- * - the request has no body;
- * - the shared request signal has not expired.
- *
- * HTTP responses and errors occurring after TCP connection establishment
- * are never retried.
+ * answer and pins one validated address into the socket lookup callback.
  */
-export function createEgressFetch(
-  options: EgressFetchOptions = {},
-): typeof fetch {
+export function createEgressFetch(options: EgressFetchOptions = {}): typeof fetch {
   const resolver = options.resolver ?? resolveAddresses;
   const request = options.request ?? pinnedHttpsRequest;
   const dnsTimeoutMs = options.dnsTimeoutMs ?? DEFAULT_DNS_TIMEOUT_MS;
@@ -108,11 +93,7 @@ export function createEgressFetch(
 
   return (async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = new URL(
-      input instanceof Request
-        ? input.url
-        : input instanceof URL
-          ? input.href
-          : input,
+      input instanceof Request ? input.url : input instanceof URL ? input.href : input,
     );
 
     if (url.protocol !== "https:") {
@@ -120,7 +101,6 @@ export function createEgressFetch(
     }
 
     let canonicalHostname: string;
-
     try {
       canonicalHostname = canonicalizeHostname(url.hostname);
       url.hostname = canonicalHostname;
@@ -129,7 +109,6 @@ export function createEgressFetch(
     }
 
     let addresses: readonly ResolvedAddress[];
-
     try {
       addresses = await resolver(canonicalHostname, dnsTimeoutMs);
     } catch (cause) {
@@ -137,76 +116,46 @@ export function createEgressFetch(
         cause instanceof EgressPolicyError
           ? cause
           : new EgressPolicyError("DNS_FAILURE", canonicalHostname);
-
       logDecision(logger, canonicalHostname, "deny", error.code, 0);
       throw error;
     }
 
     let approved: readonly ResolvedAddress[];
-
     try {
       approved = approveResolvedAddresses(canonicalHostname, addresses);
     } catch (cause) {
       const error =
         cause instanceof EgressPolicyError
           ? cause
-          : new EgressPolicyError(
-              "DISALLOWED_ADDRESS",
-              canonicalHostname,
-            );
-
-      logDecision(
-        logger,
-        canonicalHostname,
-        "deny",
-        error.code,
-        addresses.length,
-      );
-
+          : new EgressPolicyError("DISALLOWED_ADDRESS", canonicalHostname);
+      logDecision(logger, canonicalHostname, "deny", error.code, addresses.length);
       throw error;
     }
-
-    logDecision(
-      logger,
-      canonicalHostname,
-      "allow",
-      "PUBLIC_ADDRESSES",
-      approved.length,
-    );
-
+    logDecision(logger, canonicalHostname, "allow", "PUBLIC_ADDRESSES", approved.length);
+    const outboundInit = { ...init, headers: withOutboundUserAgent(init.headers) };
     const method = (init.method ?? "GET").toUpperCase();
-
+    // Only idempotent requests without a body may try another approved address.
     const canRetry =
       (method === "GET" || method === "HEAD") &&
       (init.body === undefined || init.body === null);
-
-    const attemptLimit = canRetry
-      ? Math.min(approved.length, MAX_CONNECTION_ATTEMPTS)
-      : 1;
+    const attemptLimit = canRetry ? Math.min(approved.length, MAX_CONNECTION_ATTEMPTS) : 1;
 
     let lastConnectionError: unknown;
-
     for (let index = 0; index < attemptLimit; index += 1) {
-      if (init.signal?.aborted) {
-        throw lastConnectionError ?? init.signal.reason;
-      }
-
+      if (init.signal?.aborted) throw lastConnectionError ?? init.signal.reason;
       try {
-        return await request(url, init, approved[index]);
+        return await request(url, outboundInit, approved[index]);
       } catch (cause) {
         if (
           !(cause instanceof EgressConnectionError) ||
-          !canRetry ||
           init.signal?.aborted ||
           index === attemptLimit - 1
         ) {
           throw cause;
         }
-
         lastConnectionError = cause;
       }
     }
-
     throw lastConnectionError;
   }) as typeof fetch;
 }
@@ -223,11 +172,7 @@ export function approveResolvedAddresses(
 
   for (const answer of answers) {
     const normalized = normalizeAddress(answer, hostname);
-
-    unique.set(
-      `${normalized.family}:${normalized.address}`,
-      normalized,
-    );
+    unique.set(`${normalized.family}:${normalized.address}`, normalized);
   }
 
   const disallowed = [...unique.values()].filter(
@@ -237,7 +182,6 @@ export function approveResolvedAddresses(
   if (disallowed > 0 && disallowed < unique.size) {
     throw new EgressPolicyError("MIXED_ADDRESSES", hostname);
   }
-
   if (disallowed > 0) {
     throw new EgressPolicyError("DISALLOWED_ADDRESS", hostname);
   }
@@ -248,13 +192,10 @@ export function approveResolvedAddresses(
 export function isPublicAddress(address: string): boolean {
   try {
     let parsed = ipaddr.parse(address);
-
     if (parsed.kind() === "ipv6") {
       const ipv6 = parsed as ipaddr.IPv6;
-
-      if (ipv6.isIPv4MappedAddress()) {
-        parsed = ipv6.toIPv4Address();
-      } else if (
+      if (ipv6.isIPv4MappedAddress()) parsed = ipv6.toIPv4Address();
+      else if (
         DISALLOWED_IPV6_PREFIXES.some(([network, prefix]) =>
           ipv6.match(network as ipaddr.IPv6, prefix),
         )
@@ -262,7 +203,6 @@ export function isPublicAddress(address: string): boolean {
         return false;
       }
     }
-
     return ALLOWED_RANGES.has(parsed.range());
   } catch {
     return false;
@@ -279,7 +219,6 @@ export async function resolveAddresses(
 
   const resolver = new Resolver();
   let timedOut = false;
-
   const timer = setTimeout(() => {
     timedOut = true;
     resolver.cancel();
@@ -290,28 +229,19 @@ export async function resolveAddresses(
       resolver.resolve4(hostname),
       resolver.resolve6(hostname),
     ]);
-
-    if (timedOut) {
-      throw new EgressPolicyError("DNS_TIMEOUT", hostname);
-    }
+    if (timedOut) throw new EgressPolicyError("DNS_TIMEOUT", hostname);
 
     const addresses: ResolvedAddress[] = [];
-
     for (const [index, result] of results.entries()) {
       if (result.status === "fulfilled") {
         for (const address of result.value) {
-          addresses.push({
-            address,
-            family: index === 0 ? 4 : 6,
-          });
+          addresses.push({ address, family: index === 0 ? 4 : 6 });
         }
       }
     }
-
     if (addresses.length === 0) {
       throw new EgressPolicyError("DNS_FAILURE", hostname);
     }
-
     return Object.freeze(addresses);
   } finally {
     clearTimeout(timer);
@@ -325,119 +255,71 @@ export async function pinnedHttpsRequest(
 ): Promise<Response> {
   return new Promise((resolve, reject) => {
     const headers = Object.fromEntries(
-      new Headers(init.headers).entries(),
+      withOutboundUserAgent(init.headers).entries(),
     );
-
-    let tcpConnected = false;
-
     const request = https.request(
       url,
       {
         method: init.method ?? "GET",
         headers,
         signal: init.signal ?? undefined,
-
-        // Keep TLS verification tied to the original anchor hostname.
         servername: url.hostname,
-
         lookup: (_hostname, lookupOptions, callback) => {
-          const all =
-            typeof lookupOptions === "object" &&
-            lookupOptions.all;
-
+          const all = typeof lookupOptions === "object" && lookupOptions.all;
           if (all) {
             callback(null, [pinned]);
           } else {
-            callback(
-              null,
-              pinned.address,
-              pinned.family,
-            );
+            callback(null, pinned.address, pinned.family);
           }
         },
       },
       (incoming) => {
         const responseHeaders = new Headers();
-
-        for (const [name, value] of Object.entries(
-          incoming.headers,
-        )) {
+        for (const [name, value] of Object.entries(incoming.headers)) {
           if (Array.isArray(value)) {
-            for (const item of value) {
-              responseHeaders.append(name, item);
-            }
+            for (const item of value) responseHeaders.append(name, item);
           } else if (value !== undefined) {
             responseHeaders.set(name, value);
           }
         }
-
         resolve(
-          new Response(
-            Readable.toWeb(incoming) as ReadableStream,
-            {
-              status: incoming.statusCode ?? 500,
-              statusText: incoming.statusMessage,
-              headers: responseHeaders,
-            },
-          ),
+          new Response(Readable.toWeb(incoming) as ReadableStream, {
+            status: incoming.statusCode ?? 500,
+            statusText: incoming.statusMessage,
+            headers: responseHeaders,
+          }),
         );
       },
     );
 
+    let tcpConnected = false;
     request.once("socket", (socket) => {
       socket.once("connect", () => {
         tcpConnected = true;
       });
     });
-
+    // Errors before the TCP connection opens may try another address; later errors may not.
     request.once("error", (error) => {
-      if (!tcpConnected) {
-        reject(new EgressConnectionError(error));
-        return;
-      }
-
-      reject(error);
+      reject(tcpConnected ? error : new EgressConnectionError(error));
     });
-
     if (init.body === undefined || init.body === null) {
       request.end();
-    } else if (
-      typeof init.body === "string" ||
-      init.body instanceof Uint8Array
-    ) {
+    } else if (typeof init.body === "string" || init.body instanceof Uint8Array) {
       request.end(init.body);
     } else {
-      request.destroy(
-        new TypeError(
-          "Streaming request bodies are not supported",
-        ),
-      );
+      request.destroy(new TypeError("Streaming request bodies are not supported"));
     }
   });
 }
 
-function normalizeAddress(
-  answer: ResolvedAddress,
-  hostname: string,
-): ResolvedAddress {
+function normalizeAddress(answer: ResolvedAddress, hostname: string): ResolvedAddress {
   try {
     const parsed = ipaddr.parse(answer.address);
-
     const family = parsed.kind() === "ipv4" ? 4 : 6;
-
-    if (answer.family !== family) {
-      throw new Error("family mismatch");
-    }
-
-    return Object.freeze({
-      address: parsed.toNormalizedString(),
-      family,
-    });
+    if (answer.family !== family) throw new Error("family mismatch");
+    return Object.freeze({ address: parsed.toNormalizedString(), family });
   } catch {
-    throw new EgressPolicyError(
-      "DISALLOWED_ADDRESS",
-      hostname,
-    );
+    throw new EgressPolicyError("DISALLOWED_ADDRESS", hostname);
   }
 }
 
@@ -448,19 +330,23 @@ function logDecision(
   reason: EgressPolicyErrorCode | "PUBLIC_ADDRESSES",
   addressCount: number,
 ): void {
-  logger(
-    Object.freeze({
-      event: "outbound_egress_policy",
-      hostname: hostname.slice(0, 253),
-      decision,
-      reason,
-      addressCount,
-    }),
-  );
+  logger(Object.freeze({
+    event: "outbound_egress_policy",
+    hostname: hostname.slice(0, 253),
+    decision,
+    reason,
+    addressCount,
+  }));
 }
 
-function defaultSecurityLogger(
-  decision: Parameters<EgressSecurityLogger>[0],
-): void {
+function withOutboundUserAgent(headersInit?: HeadersInit): Headers {
+  const headers = new Headers(headersInit);
+  if (!headers.has("user-agent")) {
+    headers.set("user-agent", OUTBOUND_USER_AGENT);
+  }
+  return headers;
+}
+
+function defaultSecurityLogger(decision: Parameters<EgressSecurityLogger>[0]): void {
   console.info(JSON.stringify(decision));
 }

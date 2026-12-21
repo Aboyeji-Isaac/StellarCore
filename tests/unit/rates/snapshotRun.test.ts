@@ -18,7 +18,7 @@ test("failed configuration audit short-circuits before live candidate preparatio
     },
     buildCandidates: async () => {
       buildCalls += 1;
-      return [];
+      return { candidates: [], failures: [] };
     },
     executeCandidates: async () => {
       executeCalls += 1;
@@ -38,7 +38,7 @@ test("valid configuration preserves reviewed snapshot execution flow", async () 
     assertConfiguration: () => events.push("audit"),
     buildCandidates: async () => {
       events.push("prepare");
-      return [];
+      return { candidates: [], failures: [] };
     },
     executeCandidates: async (candidates) => {
       events.push(`execute:${candidates.length}`);
@@ -82,7 +82,7 @@ test("durably suppressed sources are removed before candidate preparation", asyn
       preparedSourceKeys = sources.map(
         ({ anchorSlug, corridorSlug }) => `${anchorSlug}:${corridorSlug}`,
       );
-      return [];
+      return { candidates: [], failures: [] };
     },
     executeCandidates: async (candidates) => {
       executed = candidates.length;

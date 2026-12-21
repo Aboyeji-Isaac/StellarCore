@@ -59,8 +59,7 @@ export function AnchorsSectionView({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3
-                  className="text-lg text-[var(--white)]"
-                  style={{ fontFamily: "var(--display)" }}
+                  className="text-lg text-[var(--white)] display-font"
                 >
                   <Link
                     href={`/anchors/${anchor.slug}`}

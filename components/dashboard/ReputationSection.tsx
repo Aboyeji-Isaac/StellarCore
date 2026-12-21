@@ -117,16 +117,15 @@ function ReputationCards({
   retained: boolean;
 }>) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {reputation.map((entry) => (
         <article
           key={entry.anchor.slug}
-          className="rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5"
+          className="min-w-0 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5"
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
             <h3
-              className="text-lg text-[var(--white)]"
-              style={{ fontFamily: "var(--display)" }}
+              className="min-w-0 break-words text-lg text-[var(--white)] display-font"
             >
               <Link
                 href={`/anchors/${entry.anchor.slug}`}
@@ -139,6 +138,7 @@ function ReputationCards({
             </h3>
 
             <Badge
+              wrap
               tone={retained ? "warning" : stateTone(entry.state)}
               label={
                 retained
@@ -149,10 +149,9 @@ function ReputationCards({
           </div>
 
           {entry.state === "established" && entry.score !== null ? (
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <span
-                className="text-3xl text-[var(--white)]"
-                style={{ fontFamily: "var(--display)" }}
+                className="text-3xl text-[var(--white)] display-font"
               >
                 {entry.score}
               </span>
@@ -167,6 +166,7 @@ function ReputationCards({
 
               {entry.scoreBand ? (
                 <Badge
+                  wrap
                   tone={bandTone(entry.scoreBand)}
                   label={entry.scoreBand}
                 />

@@ -66,6 +66,22 @@ not create a new timeout for each address.
 Consequently, fallback cannot extend the request beyond the original
 deadline.
 
+## Request identification
+
+Every outbound request sent through the shared egress transport (SEP-1
+`stellar.toml` discovery, SEP-10 authentication, and SEP-38 indicative prices)
+includes a fixed `User-Agent` header so anchor operators can identify the
+caller:
+
+```text
+User-Agent: StellarCore (+https://github.com/Aboyeji-Isaac/StellarCore)
+```
+
+The value contains only the project name and its public repository URL. It
+includes no version, server, deployment, or personal information, and does not
+imitate a browser. Existing request headers (such as `Accept` or
+`Authorization`) are preserved alongside it.
+
 ## Rebinding and TLS
 
 After validating the complete DNS answer set, the transport supplies each

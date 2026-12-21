@@ -28,8 +28,7 @@ export function ObservedRateRangePanel({ history, stale }: Props) {
         <p className="eyebrow">Observed rate range</p>
         <h2
           id="observed-rate-range-heading"
-          className="mt-2 text-2xl"
-          style={{ fontFamily: "var(--display)" }}
+          className="mt-2 text-2xl display-font"
         >
           Cross-anchor rate ranges
         </h2>

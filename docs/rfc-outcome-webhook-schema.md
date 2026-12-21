@@ -112,7 +112,7 @@ The proposed payload is a single signed JSON object. All numeric and timestamp f
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `status` | string enum | required | `COMPLETED`, `PARTIAL`, `REFUNDED`, `EXPIRED`, or `ERROR`. See [Status semantics](#status-semantics). |
+| `status` | string enum | required | `COMPLETED`, `PARTIAL`, `REFUNDED`, `EXPIRED`, or `ERROR`. See [Status semantics](#outcomestatus). |
 | `statusDetail` | string, 1–500 chars | optional | Human-readable source-native detail. Stored/displayed only if an implementation RFC accepts it; never used by scoring. |
 | `fillRate` | string decimal, `0 <= x <= 1`, up to 6 fractional digits | required when `status` is `COMPLETED` or `PARTIAL` | Fraction of requested source amount filled. Transmitted as a string to preserve precision; the ingestion layer converts to the `Float` persisted today. |
 | `settlementMs` | integer `>= 0`, milliseconds | required when a terminal settlement happened | Wall-clock duration from transfer initiation to terminal state, as reported by the anchor. Units are **milliseconds** (matches the existing `settlementMs Int` column). |

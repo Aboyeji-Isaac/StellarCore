@@ -43,8 +43,7 @@ export function SnapshotSourceOverlapPanel({ history, stale }: Props) {
         <p className="eyebrow">Snapshot source overlap</p>
         <h2
           id="snapshot-source-overlap-heading"
-          className="mt-2 text-2xl"
-          style={{ fontFamily: "var(--display)" }}
+          className="mt-2 text-2xl display-font"
         >
           Concurrent anchor observations in rate snapshots
         </h2>
