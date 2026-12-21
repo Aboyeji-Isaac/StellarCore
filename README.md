@@ -379,21 +379,33 @@ git clone https://github.com/YOUR_USERNAME/stellarcore.git
 cd stellarcore
 
 # 2. Install dependencies
+# This also generates the Prisma client. No environment file is needed yet.
 npm install
 
 # 3. Set up environment variables
-cp .env.example .env.local
+cp .env.example .env
 # Fill in DATABASE_URL. CRON_SECRET is needed only when exercising the refresh route.
 
-# 4. Run database migrations
-npx prisma migrate dev
+# 4. Apply the committed database migrations
+npx prisma migrate deploy
 
-# 5. Bootstrap the reviewed anchor and corridor registry
+# 5. Stamp the fresh database with its development environment identity
+STELLARCORE_STAMP_ENVIRONMENT=development npm run stamp:environment
+
+# 6. Bootstrap the reviewed anchor and corridor registry
 npm run bootstrap:registry
 
-# 6. Start the development server
+# 7. Start the development server
 npm run dev
 ```
+
+Use `.env` rather than `.env.local`: Prisma CLI commands and the maintenance
+scripts load `.env` (Next.js reads `.env` too). `npx prisma migrate deploy`
+applies the migrations already committed to the repository and works on a fresh
+PostgreSQL database or Prisma Dev. Use `npx prisma migrate dev` only when you
+are authoring a new migration against a regular PostgreSQL server. The stamp in
+step 5 is required once per fresh database: database-backed scripts and the
+runtime refuse to touch an unstamped database.
 
 Open [http://localhost:3000](http://localhost:3000).
 

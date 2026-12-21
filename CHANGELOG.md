@@ -9,6 +9,10 @@ with your pull request.
 
 ## [Unreleased]
 
+### Fixed
+
+- `npm install` now succeeds on a fresh copy without `DATABASE_URL`; database commands still fail clearly when it is missing, and the README setup steps use `.env` and `prisma migrate deploy` (#815).
+
 ### Added
 
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
