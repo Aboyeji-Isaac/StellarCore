@@ -47,6 +47,7 @@ with your pull request.
 
 - A `stellar.toml` with an empty or invalid optional field, an `http://` organization website, or a currency given by `code_template` or a linked file is no longer rejected; the valid parts are kept and a bounded list of what was ignored is returned (#825).
 - A rate source is suppressed only after three failures in a row: a successful capture now resets its failure count (#822).
+- Added the missing `/insights/anchor-sync-status-groups` page, which groups anchors by the `status` field the public anchors API returns instead of a non-existent `syncStatus`, and shows any other value as unexpected (#765).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
 - Anchor detail pages now say when their reputation evidence is a saved older copy, with its times, instead of showing it like a new read (#793).
 - Made the reputation metric availability page load the public reputation list and report stale, empty and failed reads separately (#768).
