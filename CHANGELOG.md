@@ -11,6 +11,8 @@ with your pull request.
 
 ### Added
 
+- Store anchor and corridor comparison choices in the page address, with validation, history support, and a copy-link control (#802).
+
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
 - Pull-request malware detection for payloads hidden in configuration files, long whitespace runs, and newer PolinRider markers.
 - End-to-end evidence provenance walkthrough documenting the journey from reviewed registry configuration to dashboard-rendered rate observation (#597).
