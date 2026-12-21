@@ -7,7 +7,7 @@
  * the production site address.
  */
 
-const FALLBACK_SITE_URL = "https://stellarcore.org";
+const FALLBACK_SITE_URL = "https://stellarcore-chi.vercel.app";
 
 export type SiteEnvironment = Readonly<
   Record<string, string | undefined>

@@ -88,18 +88,20 @@ test("sitemap lists only existing pages with full HTTPS addresses", () => {
 });
 
 test("the public site address is defined in one place and stays HTTPS", () => {
-  assert.equal(getPublicSiteUrl({}), "https://stellarcore.org");
+  // Missing NEXT_PUBLIC_SITE_URL falls back to the live production address,
+  // so canonical, sitemap, and robots URLs never name another domain.
+  assert.equal(getPublicSiteUrl({}), "https://stellarcore-chi.vercel.app");
   assert.equal(
     getPublicSiteUrl({ NEXT_PUBLIC_SITE_URL: "https://example.com/some/path" }),
     "https://example.com",
   );
   assert.equal(
     getPublicSiteUrl({ NEXT_PUBLIC_SITE_URL: "http://example.com" }),
-    "https://stellarcore.org",
+    "https://stellarcore-chi.vercel.app",
   );
   assert.equal(
     getPublicSiteUrl({ NEXT_PUBLIC_SITE_URL: "not a url" }),
-    "https://stellarcore.org",
+    "https://stellarcore-chi.vercel.app",
   );
 });
 
@@ -169,11 +171,11 @@ test("anchor and corridor sharing text never includes rate, score, or status", (
   }
   assert.equal(
     anchor.alternates?.canonical,
-    "https://stellarcore.org/anchors/zeam",
+    "https://stellarcore-chi.vercel.app/anchors/zeam",
   );
   assert.equal(
     corridor.alternates?.canonical,
-    "https://stellarcore.org/corridors/usdc-us-brl-br",
+    "https://stellarcore-chi.vercel.app/corridors/usdc-us-brl-br",
   );
 });
 
