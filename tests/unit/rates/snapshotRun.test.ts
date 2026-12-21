@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { REVIEWED_LIVE_RATE_SOURCES } from "@/constants/liveRateSources";
+
 import {
   snapshotReviewedLiveRates,
   type SnapshotReviewedLiveRatesDependencies,
@@ -16,7 +18,7 @@ test("failed configuration audit short-circuits before live candidate preparatio
     },
     buildCandidates: async () => {
       buildCalls += 1;
-      return [];
+      return { candidates: [], failures: [] };
     },
     executeCandidates: async () => {
       executeCalls += 1;
@@ -36,7 +38,7 @@ test("valid configuration preserves reviewed snapshot execution flow", async () 
     assertConfiguration: () => events.push("audit"),
     buildCandidates: async () => {
       events.push("prepare");
-      return [];
+      return { candidates: [], failures: [] };
     },
     executeCandidates: async (candidates) => {
       events.push(`execute:${candidates.length}`);
@@ -61,3 +63,38 @@ function summary(): SafeLiveRateRunSummary {
     skippedSources: Object.freeze([]),
   });
 }
+
+
+test("durably suppressed sources are removed before candidate preparation", async () => {
+  const first = REVIEWED_LIVE_RATE_SOURCES[0];
+  assert.ok(first);
+
+  let preparedSourceKeys: string[] = [];
+  let executed = -1;
+
+  const result = await snapshotReviewedLiveRates({
+    assertConfiguration: () => {},
+    listSuppressed: async () => [{
+      anchorSlug: first.anchorSlug,
+      corridorSlug: first.corridorSlug,
+    }],
+    buildCandidates: async (sources = []) => {
+      preparedSourceKeys = sources.map(
+        ({ anchorSlug, corridorSlug }) => `${anchorSlug}:${corridorSlug}`,
+      );
+      return { candidates: [], failures: [] };
+    },
+    executeCandidates: async (candidates) => {
+      executed = candidates.length;
+      return summary();
+    },
+  });
+
+  assert.equal(
+    preparedSourceKeys.includes(`${first.anchorSlug}:${first.corridorSlug}`),
+    false,
+  );
+  assert.equal(executed, 0);
+  assert.equal(result.suppressed, 1);
+  assert.equal(result.succeeded, 0);
+});

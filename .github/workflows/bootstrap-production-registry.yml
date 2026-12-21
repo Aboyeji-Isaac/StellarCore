@@ -54,6 +54,7 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       # `npm ci` runs the existing `postinstall` lifecycle script
       # (`prisma generate`), which loads `prisma.config.ts`. That config
@@ -69,3 +70,8 @@ jobs:
         run: npm run bootstrap:registry
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # lib/dbClient.ts validates the full production runtime configuration,
+          # which names the environment and requires a cron secret. This job never
+          # authenticates a cron request, so it passes a placeholder, not a secret.
+          STELLARCORE_ENVIRONMENT: production
+          CRON_SECRET: unused-by-this-job

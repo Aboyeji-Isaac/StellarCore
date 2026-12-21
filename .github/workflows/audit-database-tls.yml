@@ -1,0 +1,42 @@
+name: Audit production database TLS
+
+# Focused audit only. Lint, typecheck, the full test suite, and the production
+# build run in the required `Lint, typecheck, test, build` check (ci.yml).
+on:
+  pull_request:
+    paths:
+      - "lib/database/tlsPolicy.ts"
+      - "lib/database/tlsPolicyRuntime.ts"
+      - "lib/dbClient.ts"
+      - "lib/db/poolManager.ts"
+      - "lib/config/runtimeConfig.ts"
+      - "instrumentation.ts"
+      - "tests/unit/database/tlsPolicy*.test.ts"
+      - "tests/integration/database/tls*.test.ts"
+      - "docs/database-tls-policy.md"
+      - ".github/workflows/audit-database-tls.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: audit production database TLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Generate Prisma client
+        env:
+          DATABASE_URL: postgresql://stellarcore:stellarcore@localhost:5432/stellarcore
+        run: npx prisma generate
+      - name: Run TLS policy tests
+        run: node --import tsx --test tests/unit/database/tlsPolicy.test.ts tests/unit/database/tlsPolicyRuntime.test.ts tests/integration/database/tlsDriver.integration.test.ts tests/integration/database/tlsLive.database.integration.test.ts

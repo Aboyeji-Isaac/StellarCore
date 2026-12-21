@@ -1,6 +1,8 @@
+import type { RatePreparationFailure } from "@/types/liveRateSource";
 import type { RateEngineFailure } from "@/types/rates";
 
-export type ScheduledRateFailure = RateEngineFailure | Readonly<{
+/** The last form has no source: the run stopped before any was prepared. */
+export type ScheduledRateFailure = RateEngineFailure | RatePreparationFailure | Readonly<{
   phase: "PREPARATION";
   code: "LIVE_RATE_PREPARATION_FAILURE";
 }>;
@@ -12,13 +14,16 @@ export type ScheduledReputationFailure = Readonly<{
 
 export type ScheduledRefreshResult = Readonly<{
   ok: boolean;
+  runId: string;
   startedAt: string;
   completedAt: string;
+  attempt: number;
   rates: Readonly<{
     attempted: number;
     succeeded: number;
     failed: number;
     skipped: number;
+    suppressed?: number;
     failures: readonly ScheduledRateFailure[];
   }>;
   reputation: Readonly<{

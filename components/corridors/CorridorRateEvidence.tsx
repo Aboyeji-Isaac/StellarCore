@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { EvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import type { PublicRatesResponse } from "@/types/api/rates";
 import { formatHistoricalAmount, formatHistoricalFee } from "@/lib/rates/historicalFeeRecords";
 import { formatSourceCountLabel } from "@/lib/rates/medianExtrema";
@@ -31,7 +33,7 @@ export function CorridorRateEvidence({ rates }: Props) {
         <dl className="grid gap-5 sm:grid-cols-3">
           <div>
             <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">Median rate</dt>
-            <dd className="mt-1 text-2xl text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>
+            <dd className="mt-1 text-2xl text-[var(--white)] break-words" style={{ fontFamily: "var(--display)" }}>
               {rates.medianRate ?? "Median unavailable"}
             </dd>
           </div>
@@ -46,7 +48,9 @@ export function CorridorRateEvidence({ rates }: Props) {
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">Evaluated</dt>
-            <dd className="mt-1 text-[var(--muted)]">{new Date(rates.evaluatedAt).toLocaleString()}</dd>
+            <dd className="mt-1 text-[var(--muted)]">
+              <EvidenceTimestamp value={rates.evaluatedAt} />
+            </dd>
           </div>
         </dl>
 
@@ -98,7 +102,8 @@ export function CorridorRateEvidence({ rates }: Props) {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
     </section>
