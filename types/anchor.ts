@@ -26,6 +26,36 @@ export type DiscoveredAnchorAsset = Readonly<{
   anchorAsset?: string;
 }>;
 
+/**
+ * What an anchor's validated stellar.toml publishes about its services and
+ * assets. This is exactly what is saved after a successful sync; nothing is
+ * fetched from the anchor to produce it.
+ */
+export type AnchorPublishedDetails = Readonly<{
+  network: string;
+  endpoints: DiscoveredAnchorEndpoints;
+  assets: readonly Readonly<{ code: string; issuer?: string }>[];
+}>;
+
+export type Sep1IgnoredReason =
+  | "INVALID_VALUE"
+  | "UNSUPPORTED_SCHEME"
+  | "MISSING_CODE"
+  | "CODE_TEMPLATE"
+  | "LINKED_CURRENCY_FILE";
+
+/**
+ * One optional field or currency that was dropped from an otherwise valid
+ * stellar.toml. It holds only a fixed field name, a position and a reason code,
+ * never text supplied by the anchor.
+ */
+export type Sep1IgnoredItem = Readonly<{
+  scope: "FIELD" | "CURRENCY";
+  field?: string;
+  index?: number;
+  reason: Sep1IgnoredReason;
+}>;
+
 export type Sep1Data = Readonly<{
   organizationName: string;
   organizationUrl?: string;
@@ -34,6 +64,8 @@ export type Sep1Data = Readonly<{
   endpoints: DiscoveredAnchorEndpoints;
   signingKey?: string;
   assets: readonly DiscoveredAnchorAsset[];
+  /** Bounded list of optional fields or currencies that were ignored. */
+  ignored: readonly Sep1IgnoredItem[];
 }>;
 
 export type DiscoveredAnchor = Readonly<{

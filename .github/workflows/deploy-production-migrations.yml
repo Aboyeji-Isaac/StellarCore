@@ -80,4 +80,9 @@ jobs:
         run: npm run stamp:environment
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # lib/dbClient.ts validates the full production runtime configuration,
+          # which names the environment and requires a cron secret. This job never
+          # authenticates a cron request, so it passes a placeholder, not a secret.
+          STELLARCORE_ENVIRONMENT: production
+          CRON_SECRET: unused-by-this-job
           STELLARCORE_STAMP_ENVIRONMENT: production

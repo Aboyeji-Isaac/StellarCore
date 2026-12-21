@@ -40,7 +40,8 @@ Rules for operators:
   identity and refuses to rewrite a different existing identity.
 - Application runtimes hold read privilege on the stamp only; the migration
   revokes write access from `PUBLIC`, so a compromised runtime cannot re-label
-  its database to make itself match.
+  its database to make itself match. This does not restrict the table's owner:
+  a runtime that connects with the owner's credential can still write to it.
 - Allowed pairings are equality only: production→production, preview→preview,
   development→development, test→test, ci→ci. Test and CI runtimes additionally
   can never hold evidence data, regardless of stamp.
@@ -172,8 +173,53 @@ Running a migration:
 
 The workflow never prints the secret and adds no environment-dumping debug
 steps. `DATABASE_URL` is the only secret it consumes; it does not use the
-Vercel CLI, Vercel tokens, `CRON_SECRET`, `POSTGRES_URL`, or
-`PRISMA_DATABASE_URL`.
+Vercel CLI, Vercel tokens, `POSTGRES_URL`, or `PRISMA_DATABASE_URL`. The stamp
+step also sets `STELLARCORE_ENVIRONMENT` and a placeholder `CRON_SECRET`,
+because the shared database client validates the whole production configuration.
+The placeholder is not a secret and authenticates nothing.
+
+### Prisma Postgres refuses the environment migration
+
+Prisma Postgres does not let its users grant or revoke privileges. On a Prisma
+Postgres database that has never had these migrations, `prisma migrate deploy`
+stops at the last line of `20260929000000_add_database_environment`:
+
+```text
+ERROR: restricted superuser cannot grant or revoke privileges
+```
+
+The table is created, but Prisma records the migration as failed and blocks
+later ones. The refused line only removes access that PostgreSQL does not give
+to `PUBLIC` by default, so the database is safe without it. The migration file is
+left unchanged because it has already been applied to other databases.
+
+To recover, use the direct connection string and stop if any result differs:
+
+1. Take a backup with `pg_dump`, as described in
+   [backup-and-restore.md](backup-and-restore.md).
+2. Confirm that `database_environment` exists and is empty, with the columns
+   `id`, `environment` and `stamped_at`, and the constraints
+   `database_environment_pkey`, `database_environment_singleton` and
+   `database_environment_environment_allowed`.
+3. Confirm that no access was granted. This must return no rows:
+
+   ```sql
+   SELECT privilege_type
+   FROM pg_class, aclexplode(relacl)
+   WHERE oid = 'public.database_environment'::regclass AND grantee = 0;
+   ```
+
+4. Mark only that migration as applied:
+
+   ```bash
+   npx prisma migrate resolve --applied 20260929000000_add_database_environment
+   ```
+
+5. Run the **Deploy production migrations** workflow again. It applies the
+   remaining migrations and stamps the database.
+
+Never edit `_prisma_migrations` by hand, and never use `prisma migrate reset` on
+a database that holds evidence.
 
 ## Preview policy
 
@@ -216,8 +262,9 @@ loads `prisma.config.ts`, and that configuration resolves `DATABASE_URL`;
 without the secret the install step fails with `PrismaConfigEnvError` before
 the bootstrap runs. The secret stays scoped to those two steps rather than the
 whole workflow, and is never printed. `DATABASE_URL` is the only secret the
-workflow consumes; it does not use the Vercel CLI, Vercel tokens, `CRON_SECRET`,
-`POSTGRES_URL`, or `PRISMA_DATABASE_URL`.
+workflow consumes; it does not use the Vercel CLI, Vercel tokens, `POSTGRES_URL`,
+or `PRISMA_DATABASE_URL`. Like the migration workflow, it sets
+`STELLARCORE_ENVIRONMENT` and a placeholder `CRON_SECRET`.
 
 Running the bootstrap:
 
@@ -311,6 +358,13 @@ before live candidate preparation, so it consumes no discovery/quote network
 capacity and cannot create a fresh observation. Public latest-rate aggregation
 also excludes a suppressed source's previously persisted observation, so a
 suppressed source cannot satisfy fresh-source or median requirements.
+
+The count is of failures **in a row**. A successful capture of a source that is
+still active resets its count to zero, so scattered failures never add up to a
+suppression. Timeouts and network errors neither add to the count nor reset it.
+A success never reactivates a source that is already suppressed; only the
+reviewed reactivation below does. If saving the reset fails, the captured rates
+are still reported and the next success tries again.
 
 Suppression records contain only stable source identity, bounded failure
 classification, timestamps, state, and reactivation audit metadata. They do

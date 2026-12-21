@@ -1,3 +1,4 @@
+import type { RatePreparationFailure } from "@/types/liveRateSource";
 import type { RateEngineFailure } from "@/types/rates";
 
 export const PERMANENT_FAILURE_SUPPRESSION_THRESHOLD = 3;
@@ -20,7 +21,7 @@ const PERMANENT_NORMALIZATION_CODES = new Set([
 ]);
 
 export function classifyPermanentScheduledFailure(
-  failure: RateEngineFailure,
+  failure: RateEngineFailure | RatePreparationFailure,
 ): ScheduledSuppressionReason | null {
   if (failure.phase !== "NORMALIZATION") return null;
   if (!PERMANENT_NORMALIZATION_CODES.has(failure.code)) return null;
@@ -58,6 +59,24 @@ export function advancePermanentSuppression(
     consecutiveFailures,
     suppressedAt:
       shouldSuppress ? previous?.suppressedAt ?? new Date(observedAt) : null,
+  });
+}
+
+/**
+ * Applies a successful capture to a source's counter. The count tracks
+ * *consecutive* failures, so a success clears it. A source that is already
+ * suppressed is returned unchanged: a success never reactivates it, only the
+ * reviewed manual reactivation path does.
+ */
+export function resetConsecutiveFailures(
+  previous: SuppressionCounterState,
+): SuppressionCounterState {
+  if (previous.state === "SUPPRESSED") return previous;
+
+  return Object.freeze({
+    state: "ACTIVE",
+    consecutiveFailures: 0,
+    suppressedAt: null,
   });
 }
 

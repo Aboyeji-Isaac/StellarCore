@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AnchorsSection } from "@/components/dashboard/AnchorsSection";
 import { CorridorsSection } from "@/components/dashboard/CorridorsSection";
 import { RatePanel } from "@/components/dashboard/RatePanel";
+import { RefreshEvidenceButton } from "@/components/dashboard/RefreshEvidenceButton";
 import { ReputationSection } from "@/components/dashboard/ReputationSection";
 import { SectionSkeleton } from "@/components/dashboard/SectionStates";
 import { EvidenceLegend } from "@/components/ui/EvidenceLegend";
@@ -26,7 +27,7 @@ export default function DashboardPage() {
         <div className="mx-auto max-w-6xl">
           <header className="max-w-3xl">
             <p className="eyebrow">Public evidence console</p>
-            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={{ fontFamily: "var(--display)" }}>
+            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
               Persisted signals, clearly separated.
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--muted)]">
@@ -34,6 +35,7 @@ export default function DashboardPage() {
               and reputation evaluations. Configuration is not an observation, advertised interfaces are not
               current availability, and insufficient evidence remains visible.
             </p>
+            <RefreshEvidenceButton />
           </header>
 
           <EvidenceLegend />

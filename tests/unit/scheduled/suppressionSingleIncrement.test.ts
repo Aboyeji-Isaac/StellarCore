@@ -37,6 +37,7 @@ function countingRepository(): Readonly<{
       inputs.push(input);
       return {} as never;
     },
+    recordSuccess: async () => undefined,
     reactivate: async () => null,
   });
   return Object.freeze({ repository, counters, inputs });
@@ -80,7 +81,7 @@ function mixedFailureSummary(): SafeLiveRateRunSummary {
         phase: "NORMALIZATION",
         code: "NORMALIZATION_FAILURE",
       },
-    ],
+    ] satisfies SafeLiveRateRunSummary["failures"],
     skippedSources: [],
   });
 }

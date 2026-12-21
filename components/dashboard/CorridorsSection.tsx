@@ -1,4 +1,5 @@
 
+import Link from "next/link";
 import {
   getCorridorsApiResult,
   type CorridorsApiDependencies,
@@ -34,13 +35,14 @@ export function CorridorsSectionView({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-[var(--ghost)]">
+    <div className="overflow-x-auto rounded-lg border border-[var(--ghost)]" role="region" aria-label="Reviewed corridors table" tabIndex={0}>
       <table className="w-full min-w-[480px] border-collapse text-left text-sm">
+        <caption className="sr-only">Reviewed corridors</caption>
         <thead>
           <tr className="border-b border-[var(--ghost)] text-xs uppercase tracking-wide text-[var(--muted)]">
-            <th className="px-4 py-3 font-medium">Source</th>
-            <th className="px-4 py-3 font-medium">Destination</th>
-            <th className="px-4 py-3 text-right font-medium">Anchors</th>
+            <th scope="col" className="px-4 py-3 font-medium">Source</th>
+            <th scope="col" className="px-4 py-3 font-medium">Destination</th>
+            <th scope="col" className="px-4 py-3 text-right font-medium">Anchors</th>
           </tr>
         </thead>
 
@@ -50,9 +52,15 @@ export function CorridorsSectionView({
               key={corridor.slug}
               className="border-b border-[var(--ghost)] last:border-0"
             >
-              <td className="px-4 py-3 text-[var(--white)]">
-                {corridor.sourceAsset} · {corridor.sourceCountry}
-              </td>
+              <th scope="row" className="px-4 py-3 text-[var(--white)] font-normal">
+                <Link
+                  href={`/corridors/${corridor.slug}`}
+                  className="underline underline-offset-4 hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+                  passHref={false}
+                >
+                  {corridor.sourceAsset} · {corridor.sourceCountry}
+                </Link>
+              </th>
 
               <td className="px-4 py-3 text-[var(--white)]">
                 {corridor.destinationAsset} · {corridor.destinationCountry}

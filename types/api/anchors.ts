@@ -18,6 +18,33 @@ export type PublicAnchorCorridor = Readonly<{
   destinationCountry: string;
 }>;
 
+export type PublicPublishedServiceField =
+  | "TRANSFER_SERVER"
+  | "TRANSFER_SERVER_SEP0024"
+  | "WEB_AUTH_ENDPOINT"
+  | "KYC_SERVER"
+  | "DIRECT_PAYMENT_SERVER"
+  | "ANCHOR_QUOTE_SERVER";
+
+/**
+ * Technical details the anchor publishes in its own stellar.toml, as recorded
+ * by the last successful sync. `recordedAt` is when that sync happened; a later
+ * failed sync does not change it.
+ */
+export type PublicAnchorPublishedDetails = Readonly<{
+  sourceUrl: string;
+  recordedAt: string;
+  network: string;
+  services: readonly Readonly<{
+    field: PublicPublishedServiceField;
+    url: string;
+  }>[];
+  assets: readonly Readonly<{
+    code: string;
+    issuer: string | null;
+  }>[];
+}>;
+
 export type PublicAnchorDetail = Readonly<{
   slug: string;
   name: string;
@@ -26,6 +53,8 @@ export type PublicAnchorDetail = Readonly<{
   seps: readonly number[];
   isTransferCapable: boolean;
   corridors: readonly PublicAnchorCorridor[];
+  /** Absent until a sync has recorded the anchor's published details. */
+  publishedDetails?: PublicAnchorPublishedDetails;
 }>;
 
 export type PublicAnchorsResponse = Readonly<{

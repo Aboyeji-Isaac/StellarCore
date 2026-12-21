@@ -1,6 +1,7 @@
 import {
   advancePermanentSuppression,
   reactivatePermanentSuppression,
+  resetConsecutiveFailures,
 } from "@/lib/scheduled/suppression";
 import type {
   ScheduledSourceIdentity,
@@ -14,6 +15,11 @@ export type SuppressionRepository = Readonly<{
   recordDeterministicFailure: (
     input: ScheduledSuppressionFailureInput,
   ) => Promise<ScheduledSourceSuppression>;
+  /**
+   * Clears the consecutive-failure count of an active source after a successful
+   * capture. Never changes a suppressed source and never creates a row.
+   */
+  recordSuccess: (identity: ScheduledSourceIdentity) => Promise<void>;
   reactivate: (
     input: ScheduledSuppressionReactivationInput,
   ) => Promise<ScheduledSourceSuppression | null>;
@@ -87,6 +93,33 @@ export const PRISMA_SUPPRESSION_REPOSITORY: SuppressionRepository = Object.freez
       });
 
       return toSuppression(row);
+    });
+  },
+
+  async recordSuccess(identity) {
+    const { db } = await import("@/lib/dbClient");
+
+    await db.$transaction(async (tx) => {
+      const where = {
+        anchorSlug_corridorSlug: {
+          anchorSlug: identity.anchorSlug,
+          corridorSlug: identity.corridorSlug,
+        },
+      };
+      const existing = await tx.scheduledSourceSuppression.findUnique({ where });
+      if (!existing || existing.consecutiveFailures === 0) return;
+
+      const reset = resetConsecutiveFailures({
+        state: existing.state,
+        consecutiveFailures: existing.consecutiveFailures,
+        suppressedAt: existing.suppressedAt,
+      });
+      if (reset.state === "SUPPRESSED") return;
+
+      await tx.scheduledSourceSuppression.update({
+        where,
+        data: { consecutiveFailures: reset.consecutiveFailures },
+      });
     });
   },
 

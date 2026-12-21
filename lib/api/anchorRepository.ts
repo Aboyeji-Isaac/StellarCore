@@ -9,12 +9,20 @@ export type AnchorDirectoryRecord = Readonly<{
   corridorCount: number;
 }>;
 
+/** Raw stored published details; validated again when serialized. */
+export type AnchorPublishedDetailsRecord = Readonly<{
+  sourceUrl: string;
+  recordedAt: Date;
+  details: unknown;
+}>;
+
 export type AnchorDetailRecord = Readonly<{
   slug: string;
   name: string;
   homeDomain: string;
   status: PublicAnchorStatus;
   seps: readonly number[];
+  publishedDetails?: AnchorPublishedDetailsRecord | null;
   corridors: readonly Readonly<{
     slug: string;
     assetCodeFrom: string;
@@ -64,6 +72,9 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
         homeDomain: true,
         status: true,
         seps: true,
+        tomlUrl: true,
+        publishedDetails: true,
+        publishedDetailsRecordedAt: true,
         corridors: {
           orderBy: { corridor: { slug: "asc" } },
           select: {
@@ -89,6 +100,13 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
       homeDomain: anchor.homeDomain,
       status: anchor.status,
       seps: Object.freeze([...anchor.seps]),
+      publishedDetails: anchor.publishedDetails && anchor.publishedDetailsRecordedAt
+        ? Object.freeze({
+            sourceUrl: anchor.tomlUrl,
+            recordedAt: anchor.publishedDetailsRecordedAt,
+            details: anchor.publishedDetails,
+          })
+        : null,
       corridors: Object.freeze(anchor.corridors.map(({ corridor }) =>
         Object.freeze({ ...corridor }))),
     });

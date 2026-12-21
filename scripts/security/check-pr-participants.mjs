@@ -6,12 +6,17 @@ const API_ROOT = "https://api.github.com";
 const API_VERSION = "2022-11-28";
 const PAGE_SIZE = 100;
 const MAX_PAGES = 100;
+const MAX_REPORTED_SOURCES = 3;
 
 function failClosed(message) {
-  return { status: "inconclusive", findings: [message] };
+  return { status: "inconclusive", findings: [message], uncertainties: [] };
 }
 
 function normalizeLogin(value) {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+function normalizeEmail(value) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
 }
 
@@ -26,140 +31,200 @@ export function parseClosingIssueNumbers(body = "") {
   return [...numbers].filter((number) => Number.isSafeInteger(number) && number > 0);
 }
 
-export function parseCoauthorEmails(message = "") {
-  const emails = new Set();
-  for (const match of String(message).matchAll(/^Co-authored-by:\s*.*?<([^<>\s]+@[^<>\s]+)>\s*$/gim)) {
-    emails.add(match[1].trim().toLowerCase());
+// Every participation record is an account GitHub authenticated: a login the
+// API returned together with its numeric id and account type. Commit message
+// text, commit author/committer email addresses, and `Co-authored-by` trailers
+// are never read as identities, because nothing authenticates them.
+function addAccount(accounts, user, source, extra = {}) {
+  if (!isRecord(user)) return;
+  accounts.push({
+    login: typeof user.login === "string" ? user.login.trim() : "",
+    id: user.id,
+    type: user.type,
+    source,
+    ...extra,
+  });
+}
+
+// GitHub's web-flow account is accepted only as a committer, only with the
+// configured web-flow committer address, and only when GitHub reports a valid
+// verified signature (GitHub signs the commits it creates). The commit author
+// is still evaluated separately.
+function webFlowCommitterStatus(commit, webFlow) {
+  if (!isRecord(webFlow) || !webFlow.login || !webFlow.email) return { ok: false, reason: "no web-flow committer is configured" };
+  if (normalizeEmail(commit?.commit?.committer?.email) !== normalizeEmail(webFlow.email)) {
+    return { ok: false, reason: "web-flow committer email does not match the approved GitHub web-flow address" };
   }
-  return [...emails];
+  const verification = commit?.commit?.verification;
+  if (!isRecord(verification) || verification.verified !== true || verification.reason !== "valid") {
+    return { ok: false, reason: "web-flow commit lacks a valid verified GitHub signature" };
+  }
+  return { ok: true };
 }
 
-function addActor(participants, login, source) {
-  if (typeof login !== "string" || !login.trim()) return;
-  participants.push({ identity: login.trim(), kind: "login", source });
-}
+const CONFIG_LIST_KEYS = ["maintainers", "exceptions"];
 
-function addEmail(participants, email, source) {
-  if (typeof email !== "string" || !email.trim()) return;
-  participants.push({ identity: email.trim().toLowerCase(), kind: "email", source });
+function configProblem(config) {
+  if (!isRecord(config)) return "the guard configuration is not an object";
+  for (const key of CONFIG_LIST_KEYS) {
+    if (config[key] !== undefined && !Array.isArray(config[key])) return `configuration field ${key} must be a list`;
+  }
+  if ((config.maintainers ?? []).some((value) => typeof value !== "string" || !value.trim())) {
+    return "configuration field maintainers must contain only non-empty strings";
+  }
+  if (config.verifiedWebFlowCommitter !== undefined) {
+    const webFlow = config.verifiedWebFlowCommitter;
+    if (!isRecord(webFlow) || typeof webFlow.login !== "string" || !webFlow.login.trim() || typeof webFlow.email !== "string" || !webFlow.email.includes("@")) {
+      return "configuration field verifiedWebFlowCommitter must have a login and an email";
+    }
+  }
+  return "";
 }
 
 function collectParticipants({ pull, comments, reviews, reviewComments, commits, issueEvents, eventPayload }) {
-  const participants = [];
-  addActor(participants, pull.user?.login, "pull request author");
-  if (eventPayload?.action === "deleted" && eventPayload.comment?.user?.login) {
-    addActor(participants, eventPayload.comment.user.login, "deleted comment event payload");
+  const accounts = [];
+  const unmapped = [];
+  addAccount(accounts, pull.user, "pull request author");
+  if (eventPayload?.action === "deleted") {
+    addAccount(accounts, eventPayload.comment?.user, "deleted comment event payload");
   }
   if (["review_requested", "review_request_removed"].includes(eventPayload?.action)) {
-    addActor(participants, eventPayload.sender?.login, `reviewer change requester (${eventPayload.action})`);
-    addActor(participants, eventPayload.requested_reviewer?.login, `reviewer target (${eventPayload.action})`);
-    if (eventPayload.requested_team?.slug) {
-      participants.push({
-        identity: eventPayload.requested_team.slug,
-        kind: "team",
-        source: `reviewer team target (${eventPayload.action})`,
-      });
-    }
+    addAccount(accounts, eventPayload.sender, `reviewer change requester (${eventPayload.action})`);
+    addAccount(accounts, eventPayload.requested_reviewer, `reviewer target (${eventPayload.action})`);
   }
 
-  for (const item of comments) addActor(participants, item.user?.login, "conversation comment");
-  for (const item of reviews) addActor(participants, item.user?.login, "submitted review");
-  for (const item of reviewComments) addActor(participants, item.user?.login, "inline review comment");
+  for (const item of comments) addAccount(accounts, item.user, "conversation comment");
+  for (const item of reviews) addAccount(accounts, item.user, "submitted review");
+  for (const item of reviewComments) addAccount(accounts, item.user, "inline review comment");
 
   for (const item of commits) {
-    addActor(participants, item.author?.login, `commit author (${item.sha?.slice(0, 7) ?? "unknown commit"})`);
-    if (!item.author?.login) addEmail(participants, item.commit?.author?.email, `unmapped commit author email (${item.sha?.slice(0, 7) ?? "unknown commit"})`);
-    addActor(participants, item.committer?.login, `commit committer (${item.sha?.slice(0, 7) ?? "unknown commit"})`);
-    if (!item.committer?.login) addEmail(participants, item.commit?.committer?.email, `unmapped commit committer email (${item.sha?.slice(0, 7) ?? "unknown commit"})`);
-    for (const email of parseCoauthorEmails(item.commit?.message)) {
-      addEmail(participants, email, `Co-authored-by trailer (${item.sha?.slice(0, 7) ?? "unknown commit"})`);
-    }
+    const short = item.sha?.slice(0, 7) ?? "unknown commit";
+    if (isRecord(item.author)) addAccount(accounts, item.author, `commit author (${short})`, { role: "author", commit: item });
+    else unmapped.push(`The commit author of ${short} is not mapped to a GitHub account, so no authenticated identity could be established.`);
+    if (isRecord(item.committer)) addAccount(accounts, item.committer, `commit committer (${short})`, { role: "committer", commit: item });
+    else unmapped.push(`The commit committer of ${short} is not mapped to a GitHub account, so no authenticated identity could be established.`);
   }
 
   for (const event of issueEvents) {
     if (event.event === "review_requested" || event.event === "review_request_removed") {
-      addActor(participants, event.actor?.login, `reviewer change requester (${event.event})`);
-      addActor(participants, event.requested_reviewer?.login, `reviewer target (${event.event})`);
-      if (event.requested_team?.slug) {
-        participants.push({
-          identity: event.requested_team.slug,
-          kind: "team",
-          source: `reviewer team target (${event.event})`,
-        });
-      }
+      addAccount(accounts, event.actor, `reviewer change requester (${event.event})`);
+      addAccount(accounts, event.requested_reviewer, `reviewer target (${event.event})`);
     }
   }
 
   for (const reviewer of pull.requested_reviewers ?? []) {
-    addActor(participants, reviewer.login, "currently requested reviewer");
+    addAccount(accounts, reviewer, "currently requested reviewer");
   }
-  for (const team of pull.requested_teams ?? []) {
-    if (team.slug) participants.push({ identity: team.slug, kind: "team", source: "currently requested reviewer team" });
-  }
+  // Requested reviewer teams are not authenticated human identities. Members of
+  // a requested team are evaluated individually when they actually participate.
 
-  return participants;
+  return { accounts, unmapped };
 }
 
-function validException(exception, participant, now) {
+function validException(exception, login, now) {
   if (!isRecord(exception) || !exception.login || !exception.reason || !exception.expiresAt) return false;
-  if (Date.parse(exception.expiresAt) <= now || !Number.isFinite(Date.parse(exception.expiresAt))) return false;
-  return participant.kind === "login"
-    && normalizeLogin(exception.login) === normalizeLogin(participant.identity);
+  const expiresAt = Date.parse(exception.expiresAt);
+  if (!Number.isFinite(expiresAt) || expiresAt <= now) return false;
+  return normalizeLogin(exception.login) === login;
 }
 
 export function evaluateParticipantData(data, config, now = Date.now()) {
-  const findings = [];
-  const linkedIssues = parseClosingIssueNumbers(data.pull.body ?? "");
-  if (linkedIssues.length === 0) {
-    return failClosed("No closing reference to an issue was found in the pull request body; contributor assignment cannot be verified.");
-  }
-
-  const assignedLogins = new Set();
-  for (const issue of data.linkedIssues ?? []) {
-    if (!issue || !Number.isSafeInteger(issue.number) || !Array.isArray(issue.assignees)) {
-      return failClosed("Linked issue data is incomplete; assignment could not be verified.");
-    }
-    for (const assignee of issue.assignees) {
-      if (assignee?.login) assignedLogins.add(normalizeLogin(assignee.login));
-    }
-  }
-
-  const returnedIssueNumbers = new Set((data.linkedIssues ?? []).map((issue) => issue.number));
-  const missingIssues = linkedIssues.filter((number) => !returnedIssueNumbers.has(number));
-  if (missingIssues.length) {
-    return failClosed(`Linked issue data is missing for: ${missingIssues.map((n) => `#${n}`).join(", ")}.`);
-  }
-  if (assignedLogins.size === 0) {
-    return failClosed("The linked issue(s) have no assignees; contributor identity cannot be verified.");
-  }
+  const problem = configProblem(config);
+  if (problem) return failClosed(`Invalid participant-guard configuration: ${problem}.`);
+  if (!isRecord(data?.pull)) return failClosed("Pull request data is incomplete.");
 
   const maintainers = new Set((config.maintainers ?? []).map(normalizeLogin));
-  const approvedBots = new Set((config.approvedBots ?? []).map(normalizeLogin));
-  const approvedCoauthorEmails = new Set((config.approvedCoauthorEmails ?? []).map((email) => String(email).trim().toLowerCase()));
-  const approvedCommitEmails = new Set((config.approvedCommitEmails ?? []).map((email) => String(email).trim().toLowerCase()));
-  const allowedLogins = new Set([...maintainers, ...assignedLogins, ...approvedBots]);
-  const participants = collectParticipants(data);
+  const linkedIssues = parseClosingIssueNumbers(data.pull.body ?? "");
+  const assignedLogins = new Set();
+  let mode = "linked-issue";
 
-  for (const participant of participants) {
-    const allowed = participant.kind === "email"
-      ? (participant.source.startsWith("Co-authored-by") ? approvedCoauthorEmails : approvedCommitEmails).has(participant.identity)
-      : participant.kind === "team"
-        ? (config.approvedReviewerTeams ?? []).map((team) => String(team).toLowerCase()).includes(participant.identity.toLowerCase())
-        : allowedLogins.has(normalizeLogin(participant.identity));
+  if (linkedIssues.length === 0) {
+    // Narrow maintainer exemption: only the authenticated PR author can make a
+    // PR maintainer-authored. All participants are still evaluated below, just
+    // without assignee logins.
+    const author = normalizeLogin(data.pull.user?.login);
+    if (!author || !maintainers.has(author)) {
+      return failClosed("No closing reference to an issue was found in the pull request body; contributor assignment cannot be verified.");
+    }
+    mode = "maintainer";
+  } else {
+    for (const issue of data.linkedIssues ?? []) {
+      if (!issue || !Number.isSafeInteger(issue.number) || !Array.isArray(issue.assignees)) {
+        return failClosed("Linked issue data is incomplete; assignment could not be verified.");
+      }
+      for (const assignee of issue.assignees) {
+        if (assignee?.login) assignedLogins.add(normalizeLogin(assignee.login));
+      }
+    }
 
-    const excepted = (config.exceptions ?? []).some((exception) => validException(exception, participant, now));
-    if (!allowed && !excepted) {
-      findings.push(`Unexpected ${participant.kind} "${participant.identity}" in ${participant.source}.`);
+    const returnedIssueNumbers = new Set((data.linkedIssues ?? []).map((issue) => issue.number));
+    const missingIssues = linkedIssues.filter((number) => !returnedIssueNumbers.has(number));
+    if (missingIssues.length) {
+      return failClosed(`Linked issue data is missing for: ${missingIssues.map((n) => `#${n}`).join(", ")}.`);
+    }
+    if (assignedLogins.size === 0) {
+      return failClosed("The linked issue(s) have no assignees; contributor identity cannot be verified.");
     }
   }
 
-  const uniqueFindings = [...new Set(findings)];
+  const authorizedHumans = new Set([...maintainers, ...assignedLogins]);
+  const webFlow = config.verifiedWebFlowCommitter;
+  const { accounts, unmapped } = collectParticipants(data);
+  const uncertainties = [...unmapped];
+  // Unauthorized humans are counted per authenticated account, not per record.
+  const unauthorized = new Map();
+  let machineRecords = 0;
+
+  for (const account of accounts) {
+    const login = normalizeLogin(account.login);
+    if (!login) {
+      uncertainties.push(`A participation record in ${account.source} carries no GitHub login, so no authenticated identity could be established.`);
+      continue;
+    }
+    // Every GitHub App / bot account is permitted, whatever it is called. AI
+    // coding agents that act through their own GitHub account land here.
+    if (account.type === "Bot") {
+      machineRecords += 1;
+      continue;
+    }
+    if (webFlow && account.role === "committer" && login === normalizeLogin(webFlow.login)) {
+      const status = webFlowCommitterStatus(account.commit, webFlow);
+      if (status.ok) {
+        machineRecords += 1;
+      } else {
+        uncertainties.push(`Committer "${account.login}" in ${account.source} could not be confirmed as GitHub's web-flow service account (${status.reason}).`);
+      }
+      continue;
+    }
+    if (account.type !== "User") {
+      uncertainties.push(`Account "${account.login}" in ${account.source} has account type ${JSON.stringify(account.type ?? null)}, so its human/bot classification could not be established.`);
+      continue;
+    }
+    if (authorizedHumans.has(login)) continue;
+    if ((config.exceptions ?? []).some((exception) => validException(exception, login, now))) continue;
+
+    const entry = unauthorized.get(login) ?? { login: account.login, id: account.id, sources: [] };
+    if (!entry.sources.includes(account.source)) entry.sources.push(account.source);
+    unauthorized.set(login, entry);
+  }
+
+  const findings = [...unauthorized.values()].map((participant) => {
+    const shown = participant.sources.slice(0, MAX_REPORTED_SOURCES).join("; ");
+    const hidden = participant.sources.length - MAX_REPORTED_SOURCES;
+    const extra = hidden > 0 ? ` and ${hidden} further record${hidden === 1 ? "" : "s"}` : "";
+    return `Unauthorized human participant "${participant.login}" (account ${participant.id ?? "unknown"}) is neither a configured maintainer nor an assignee of a linked issue: ${shown}${extra}.`;
+  });
+
   return {
-    status: uniqueFindings.length ? "failure" : "pass",
-    findings: uniqueFindings,
+    status: findings.length ? "failure" : "pass",
+    findings,
+    uncertainties: [...new Set(uncertainties)],
+    mode,
     linkedIssues,
     assignedContributors: [...assignedLogins].sort(),
-    participantCount: participants.length,
+    unauthorizedHumanCount: unauthorized.size,
+    participantCount: accounts.length,
+    machineRecords,
   };
 }
 
@@ -232,8 +297,17 @@ async function main() {
   const result = evaluateParticipantData({ pull, comments, reviews, reviewComments, commits, issueEvents, linkedIssues, eventPayload }, config);
   console.log(`PR Participant Guard: ${result.status.toUpperCase()}`);
   for (const finding of result.findings) console.log(`- ${finding}`);
-  if (result.status !== "pass") process.exitCode = 1;
-  else console.log(`Reviewed ${result.participantCount} participation records across linked issue(s): ${result.linkedIssues.map((n) => `#${n}`).join(", ")}.`);
+  for (const uncertainty of result.uncertainties ?? []) console.log(`? ${uncertainty}`);
+  if (result.status !== "pass") {
+    process.exitCode = 1;
+    return;
+  }
+  const machine = `${result.machineRecords} bot or verified service record${result.machineRecords === 1 ? "" : "s"} permitted without individual approval`;
+  if (result.mode === "maintainer") {
+    console.log(`Reviewed ${result.participantCount} participation records for a maintainer-authored pull request without a linked issue (${machine}).`);
+  } else {
+    console.log(`Reviewed ${result.participantCount} participation records across linked issue(s): ${result.linkedIssues.map((n) => `#${n}`).join(", ")} (${machine}).`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

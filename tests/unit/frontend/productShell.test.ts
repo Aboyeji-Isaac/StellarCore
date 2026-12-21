@@ -2,10 +2,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const landingSource = readFileSync(
+const landingPageSource = readFileSync(
   new URL("../../../components/landing/LandingPage.tsx", import.meta.url),
   "utf8",
 );
+const networkMapSource = readFileSync(
+  new URL("../../../components/landing/NetworkMap.tsx", import.meta.url),
+  "utf8",
+);
+const landingAnimationSource = readFileSync(
+  new URL("../../../components/landing/landing-animation.ts", import.meta.url),
+  "utf8",
+);
+const landingGateSource = readFileSync(
+  new URL("../../../components/landing/LandingAnimationGate.tsx", import.meta.url),
+  "utf8",
+);
+const landingSource = [landingPageSource, networkMapSource, landingAnimationSource].join("\n");
 const worldMapGeometrySource = readFileSync(
   new URL("../../../components/landing/worldMapGeometry.ts", import.meta.url),
   "utf8",
@@ -83,7 +96,7 @@ test("landing source contains none of the known transfer-execution positioning",
 test("visible landing calls to action point to their stated destinations", () => {
   assert.match(landingSource, /href="\/dashboard">\s*Inspect the dashboard/);
   assert.match(landingSource, /href="\/dashboard">Open dashboard/);
-  assert.match(landingSource, /href="#evidence-model" aria-label="Scroll to the evidence model"/);
+  assert.match(landingSource, /href="#evidence-model">\s*<span>Inspect the model<\/span>/);
   assert.match(landingSource, /href="\/api\/anchors">Anchor API/);
 });
 
@@ -159,7 +172,7 @@ test("the pinned evidence cards pass beneath a dedicated readable glass layer", 
 });
 
 test("custom cursor suppression remains scoped to the landing page", () => {
-  assert.match(globalStyles, /\.landing-page,\s*\.landing-page a\s*\{\s*cursor:\s*none;/);
+  assert.match(globalStyles, /\.landing-page\.landing-animations-ready,\s*\.landing-page\.landing-animations-ready a\s*\{\s*cursor:\s*none;/);
   assert.doesNotMatch(globalStyles, /(?:^|\})\s*(?:html|body|\*|a)\s*\{[^}]*cursor:\s*none;/m);
 });
 

@@ -104,26 +104,88 @@ test("first entry of x-forwarded-for is used; fallbacks are real-ip then anonymo
 });
 
 test("every current public GET route enforces the shared limiter", () => {
-  const routeFiles = [
-    "../../../app/api/anchors/route.ts",
+  const directRouteFiles = [
     "../../../app/api/anchors/[slug]/route.ts",
-    "../../../app/api/corridors/route.ts",
     "../../../app/api/corridors/[slug]/route.ts",
-    "../../../app/api/rates/route.ts",
-    "../../../app/api/rates/history/route.ts",
     "../../../app/api/reputation/route.ts",
     "../../../app/api/reputation/[slug]/route.ts",
   ];
 
-  for (const relative of routeFiles) {
+  for (const relative of directRouteFiles) {
     const source = readFileSync(new URL(relative, import.meta.url), "utf8");
     assert.match(source, /@\/lib\/api\/rateLimiter/);
     assert.match(source, /getRateLimiter\(\)\.check\(request, Date\.now\(\)\)/);
   }
+
+  const delegatedRoutes = [
+    ["../../../app/api/anchors/route.ts", "handleAnchorsRequest"],
+    ["../../../app/api/corridors/route.ts", "handleCorridorsRequest"],
+    ["../../../app/api/rates/route.ts", "handleRatesRequest"],
+    ["../../../app/api/rates/history/route.ts", "handleRateHistoryRequest"],
+  ] as const;
+
+  for (const [relative, handler] of delegatedRoutes) {
+    const source = readFileSync(new URL(relative, import.meta.url), "utf8");
+    assert.match(source, /@\/lib\/api\/requestHandlers/);
+    assert.match(source, new RegExp(`return ${handler}\\(request\\)`));
+  }
+
+  const corridorFeedRoute = readFileSync(
+    new URL("../../../app/corridors/[slug]/feed.xml/route.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(corridorFeedRoute, /@\/lib\/api\/requestHandlers/);
+  assert.match(corridorFeedRoute, /return handleCorridorFeedRequest\(request, slug\)/);
+
+  const handlerSource = readFileSync(
+    new URL("../../../lib/api/requestHandlers.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(handlerSource, /@\/lib\/api\/rateLimiter/);
+  assert.equal(
+    [...handlerSource.matchAll(/getRateLimiter\(\)\.check\(request, Date\.now\(\)\)/g)].length,
+    delegatedRoutes.length + 1,
+  );
 
   const internalCron = readFileSync(
     new URL("../../../app/api/internal/cron/refresh/route.ts", import.meta.url),
     "utf8",
   );
   assert.doesNotMatch(internalCron, /@\/lib\/api\/rateLimiter/);
+});
+
+test("429 responses include Retry-After whole seconds from 1 to 60 across the window", async () => {
+  const windowMs = 60_000;
+  const windowStart = Math.floor(1_700_000_000_000 / windowMs) * windowMs;
+  const limiter = createRateLimiter(1, windowMs);
+
+  // Consume the single allowed request at the start of the window
+  assert.equal((await limiter.check(requestWithIp("198.51.100.42"), windowStart)).allowed, true);
+
+  // Start of window -> 60
+  const atStart = await limiter.check(requestWithIp("198.51.100.42"), windowStart);
+  assert.equal(atStart.allowed, false);
+  if (atStart.allowed) return assert.fail("expected 429");
+  assert.equal(atStart.response.headers.get("retry-after"), "60");
+
+  // Middle of window -> 30
+  const atMiddle = await limiter.check(requestWithIp("198.51.100.42"), windowStart + 30_000);
+  assert.equal(atMiddle.allowed, false);
+  if (atMiddle.allowed) return assert.fail("expected 429");
+  assert.equal(atMiddle.response.headers.get("retry-after"), "30");
+
+  // Fractional middle -> rounds up to whole second (30)
+  const atMiddleFrac = await limiter.check(requestWithIp("198.51.100.42"), windowStart + 30_500);
+  assert.equal(atMiddleFrac.allowed, false);
+  if (atMiddleFrac.allowed) return assert.fail("expected 429");
+  assert.equal(atMiddleFrac.response.headers.get("retry-after"), "30");
+
+  // Last moment of window -> 1
+  const atEnd = await limiter.check(requestWithIp("198.51.100.42"), windowStart + 59_999);
+  assert.equal(atEnd.allowed, false);
+  if (atEnd.allowed) return assert.fail("expected 429");
+  assert.equal(atEnd.response.headers.get("retry-after"), "1");
+
+  // New window -> allowed again
+  assert.equal((await limiter.check(requestWithIp("198.51.100.42"), windowStart + windowMs)).allowed, true);
 });

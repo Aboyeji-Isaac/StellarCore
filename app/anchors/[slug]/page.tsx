@@ -1,3 +1,4 @@
+import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,12 +7,19 @@ import { SEPS } from "@/constants/seps";
 import { getAnchorApiResult } from "@/lib/api/anchors";
 import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
+import { getRecentAnchorChecks } from "@/lib/stellar/anchorCheckRepository";
+import { RecentAnchorChecksSection } from "@/components/anchors/RecentAnchorChecksSection";
 import { ProductHeader } from "@/components/ui/ProductHeader";
+import { PublishedTechnicalDetails } from "@/components/anchors/PublishedTechnicalDetails";
+import { ReputationMetricsList } from "@/components/reputation/ReputationMetricsList";
+import { RetainedReputationNotice } from "@/components/reputation/RetainedReputationNotice";
+import { AnchorErrorState } from "./AnchorErrorState";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 import type {
   PublicReputation,
   PublicReputationScoreBand,
   PublicReputationState,
+  ReputationApiDetailResult,
 } from "@/types/api/reputation";
 
 type Props = Readonly<{ params: Promise<Readonly<{ slug: string }>> }>;
@@ -21,13 +29,17 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const result = await getAnchorApiResult(slug);
-  if (result.status !== 200) return { title: "Anchor not found — StellarCore" };
-
-  const { anchor } = result.body;
-  return {
-    title: `${anchor.name} — StellarCore`,
-    description: `Read-only anchor detail for ${anchor.name} (${anchor.homeDomain}).`,
-  };
+  if (result.status === 200) {
+    const { anchor } = result.body;
+    return {
+      title: `${anchor.name} — StellarCore`,
+      description: `Read-only anchor detail for ${anchor.name} (${anchor.homeDomain}).`,
+    };
+  }
+  if (result.status === 400 || result.status === 404) {
+    return { title: "Anchor not found — StellarCore" };
+  }
+  return { title: "Anchor unavailable — StellarCore" };
 }
 
 export default async function AnchorPage({ params }: Props) {
@@ -35,7 +47,7 @@ export default async function AnchorPage({ params }: Props) {
   const anchorResult = await getAnchorApiResult(slug);
   if (anchorResult.status === 404 || anchorResult.status === 400) notFound();
   if (anchorResult.status !== 200) {
-    return <ErrorState message={anchorResult.body.error.message} />;
+    return <AnchorErrorState message={anchorResult.body.error.message} />;
   }
 
   const { anchor } = anchorResult.body;
@@ -44,13 +56,11 @@ export default async function AnchorPage({ params }: Props) {
   const hasSep38 = anchor.seps.includes(SEPS.SEP_38);
 
   const reputationResult = await getAnchorReputationApiResult(slug);
-  const reputation = reputationResult.status === 200
-    ? reputationResult.body.reputation
-    : null;
+  const recentChecksResult = await getRecentAnchorChecks(slug);
 
   return (
     <>
-      <ProductHeader current="dashboard" />
+      <ProductHeader current="detail" />
       <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 sm:py-10 lg:px-12">
         <div className="mx-auto max-w-6xl">
           <nav aria-label="Breadcrumb" className="text-xs text-[var(--muted)]">
@@ -61,7 +71,7 @@ export default async function AnchorPage({ params }: Props) {
 
           <header className="mt-8 max-w-3xl">
             <p className="eyebrow">Anchor detail</p>
-            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={{ fontFamily: "var(--display)" }}>
+            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
               {anchor.name}
             </h1>
             <p className="mt-3 font-mono text-sm text-[var(--muted)]">{anchor.homeDomain}</p>
@@ -72,7 +82,7 @@ export default async function AnchorPage({ params }: Props) {
 
           <section aria-labelledby="synchronization-heading" className="mt-10">
             <p className="eyebrow">Synchronization</p>
-            <h2 id="synchronization-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="synchronization-heading" className="mt-2 text-xl display-font">
               Persisted sync state
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
@@ -81,9 +91,11 @@ export default async function AnchorPage({ params }: Props) {
             </p>
           </section>
 
+          <RecentAnchorChecksSection result={recentChecksResult} />
+
           <section aria-labelledby="seps-heading" className="mt-10">
             <p className="eyebrow">Advertised SEPs</p>
-            <h2 id="seps-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="seps-heading" className="mt-2 text-xl display-font">
               Advertised interfaces
             </h2>
             {anchor.seps.length === 0 ? (
@@ -126,9 +138,11 @@ export default async function AnchorPage({ params }: Props) {
             )}
           </section>
 
+          <PublishedTechnicalDetails details={anchor.publishedDetails} status={anchor.status} />
+
           <section aria-labelledby="corridors-heading" className="mt-10">
             <p className="eyebrow">Associated corridors</p>
-            <h2 id="corridors-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="corridors-heading" className="mt-2 text-xl display-font">
               {anchor.corridors.length} {anchor.corridors.length === 1 ? "corridor" : "corridors"}
             </h2>
             {anchor.corridors.length === 0 ? (
@@ -141,7 +155,7 @@ export default async function AnchorPage({ params }: Props) {
                     href={`/corridors/${corridor.slug}`}
                     className="rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--accent)] focus-visible:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
                   >
-                    <h3 className="text-lg text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>
+                    <h3 className="text-lg text-[var(--white)] display-font">
                       {corridor.sourceAsset} → {corridor.destinationAsset}
                     </h3>
                     <p className="mt-2 text-xs text-[var(--muted)]">
@@ -154,24 +168,42 @@ export default async function AnchorPage({ params }: Props) {
             )}
           </section>
 
-          <section aria-labelledby="reputation-heading" className="mt-10">
-            <p className="eyebrow">Reputation evidence</p>
-            <h2 id="reputation-heading" className="mt-2 text-xl" style={{ fontFamily: "var(--display)" }}>
-              Evaluated outcome history
-            </h2>
-            {reputation === null ? (
-              <div className="mt-5 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5">
-                <p className="text-sm text-[var(--muted)]">
-                  Reputation evidence is currently unavailable for this anchor.
-                </p>
-              </div>
-            ) : (
-              <ReputationEvidence reputation={reputation} />
-            )}
-          </section>
+          <AnchorReputationSection result={reputationResult} />
         </div>
       </main>
     </>
+  );
+}
+
+function AnchorReputationSection({ result }: { result: ReputationApiDetailResult }) {
+  return (
+    <section aria-labelledby="reputation-heading" className="mt-10">
+      <p className="eyebrow">Reputation evidence</p>
+      <h2 id="reputation-heading" className="mt-2 text-xl display-font">
+        Evaluated outcome history
+      </h2>
+      <RetainedReputationNotice result={result} />
+      {result.status === 200 ? (
+        <ReputationEvidence reputation={result.body.reputation} />
+      ) : (
+        <ReputationReadFailure />
+      )}
+    </section>
+  );
+}
+
+function ReputationReadFailure() {
+  return (
+    <div
+      role="alert"
+      data-reputation-state="error"
+      className="mt-5 rounded-lg border border-[rgba(238,143,129,0.35)] bg-[var(--surface)] p-5"
+    >
+      <p className="text-sm text-[#ee8f81]">Unable to load reputation evidence.</p>
+      <p className="mt-2 text-xs text-[var(--muted)]">
+        Reload this page to try again. Other anchor details remain available.
+      </p>
+    </div>
   );
 }
 
@@ -179,7 +211,7 @@ function ReputationEvidence({ reputation }: { reputation: PublicReputation }) {
   return (
     <div className="mt-5 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-lg text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>
+        <h3 className="text-lg text-[var(--white)] display-font">
           {reputation.anchor.name}
         </h3>
         <Badge tone={stateTone(reputation.state)} label={stateCopy(reputation.state)} />
@@ -187,7 +219,7 @@ function ReputationEvidence({ reputation }: { reputation: PublicReputation }) {
 
       {reputation.state === "established" && reputation.score !== null ? (
         <div className="mt-4 flex items-center gap-3">
-          <span className="text-3xl text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>
+          <span className="text-3xl text-[var(--white)] display-font">
             {reputation.score}
           </span>
           <span className="text-xs text-[var(--muted)]">/100</span>
@@ -209,38 +241,11 @@ function ReputationEvidence({ reputation }: { reputation: PublicReputation }) {
         </p>
       ) : null}
 
-      {reputation.metrics ? (
-        <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[var(--ghost)] pt-3 text-xs text-[var(--muted)]">
-          <div>
-            <dt>Fill rate 7d</dt>
-            <dd className="text-[var(--white)]">{formatMetric(reputation.metrics.fillRate7d)}</dd>
-          </div>
-          <div>
-            <dt>Fill rate 30d</dt>
-            <dd className="text-[var(--white)]">{formatMetric(reputation.metrics.fillRate30d)}</dd>
-          </div>
-          <div>
-            <dt>Fill rate 90d</dt>
-            <dd className="text-[var(--white)]">{formatMetric(reputation.metrics.fillRate90d)}</dd>
-          </div>
-          <div>
-            <dt>Settlement p50</dt>
-            <dd className="text-[var(--white)]">{formatMs(reputation.metrics.settleP50Ms)}</dd>
-          </div>
-          <div>
-            <dt>Settlement p95</dt>
-            <dd className="text-[var(--white)]">{formatMs(reputation.metrics.settleP95Ms)}</dd>
-          </div>
-          <div>
-            <dt>Slippage p50</dt>
-            <dd className="text-[var(--white)]">{formatMetric(reputation.metrics.slippageP50)}</dd>
-          </div>
-        </dl>
-      ) : null}
+      {reputation.metrics ? <ReputationMetricsList metrics={reputation.metrics} /> : null}
 
       {reputation.computedAt ? (
         <p className="mt-3 text-[10px] uppercase tracking-wide text-[var(--muted)]">
-          Computed {new Date(reputation.computedAt).toLocaleString()}
+          Computed {formatEvidenceTimestamp(reputation.computedAt)}
         </p>
       ) : null}
     </div>
@@ -286,14 +291,6 @@ function bandTone(band: PublicReputationScoreBand) {
   }
 }
 
-function formatMetric(value: number | null): string {
-  return value === null ? "—" : String(value);
-}
-
-function formatMs(value: number | null): string {
-  return value === null ? "—" : `${value} ms`;
-}
-
 type BadgeTone = "positive" | "warning" | "negative" | "neutral";
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
@@ -314,12 +311,4 @@ function Badge({ tone, label }: { tone: BadgeTone; label: string }) {
   );
 }
 
-function ErrorState({ message }: { message: string }) {
-  return (
-    <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-10 text-[var(--white)] sm:px-8">
-      <div className="mx-auto max-w-3xl rounded-lg border border-[rgba(238,143,129,0.35)] p-6 text-[#ee8f81]" role="alert">
-        {message}
-      </div>
-    </main>
-  );
-}
+
