@@ -75,11 +75,11 @@ export function CorridorRateEvidence({ rates }: Props) {
               <caption className="sr-only">Persisted rate observations</caption>
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-[var(--muted)]">
-                  <th className="px-3 py-2 font-medium">Anchor</th>
-                  <th className="px-3 py-2 font-medium">Rate</th>
-                  <th className="px-3 py-2 font-medium">Captured</th>
-                  <th className="px-3 py-2 font-medium">Freshness</th>
-                  <th className="px-3 py-2 font-medium">Eligibility</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Anchor</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Rate</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Captured</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Freshness</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Eligibility</th>
                 </tr>
               </thead>
               <tbody>
@@ -88,7 +88,7 @@ export function CorridorRateEvidence({ rates }: Props) {
                   const label = observation.anchor.name?.trim() || slug || "Unavailable";
                   return (
                     <tr key={observation.anchor.slug} className="border-t border-[var(--ghost)] align-top">
-                      <td className="px-3 py-3 text-[var(--white)]">
+                      <th scope="row" className="px-3 py-3 text-[var(--white)] font-normal">
                         {slug ? (
                           <Link
                             href={`/anchors/${encodeURIComponent(slug)}`}
@@ -98,7 +98,7 @@ export function CorridorRateEvidence({ rates }: Props) {
                             <span className="sr-only"> — view anchor evidence details</span>
                           </Link>
                         ) : label}
-                      </td>
+                      </th>
                       <td className="px-3 py-3 text-[var(--white)] break-all">{observation.rate}</td>
                       <td className="px-3 py-3 text-[var(--muted)]">
                         <EvidenceTimestamp value={observation.capturedAt} />
