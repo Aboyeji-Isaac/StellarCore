@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { exposeReactForClassicJsx } from "../../support/dashboardContracts";
 import DirectoryExportPage from "@/app/exports/directory/page";
+
+const pageSource = readFileSync(
+  new URL("../../../app/exports/directory/page.tsx", import.meta.url),
+  "utf8",
+);
 
 exposeReactForClassicJsx();
 
@@ -22,11 +28,16 @@ test("directory export page renders accessible controls and proper disclaimers",
   assert.match(markup, /Anchor Directory/);
   assert.match(markup, /Corridor Directory/);
 
-  // Buttons are keyboard accessible with ARIA labels
+  // Buttons expose their visible text as the spoken name (no overriding aria-label),
+  // including the loading text.
   assert.match(markup, /Export Anchors CSV/);
   assert.match(markup, /Export Corridors CSV/);
-  assert.match(markup, /aria-label="Export reviewed anchors as safe CSV"/);
-  assert.match(markup, /aria-label="Export reviewed corridors as safe CSV"/);
+  assert.doesNotMatch(markup, /aria-label="Export reviewed anchors as safe CSV"/);
+  assert.doesNotMatch(markup, /aria-label="Export reviewed corridors as safe CSV"/);
+
+  // Loading text is part of the spoken name for each button.
+  assert.match(pageSource, /Exporting Anchors\.\.\./);
+  assert.match(pageSource, /Exporting Corridors\.\.\./);
 
   // Live region for status updates
   assert.match(markup, /aria-live="polite"/);

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ProductHeader } from "@/components/ui/ProductHeader";
 import { ANCHOR_REGISTRY } from "@/constants/anchors";
 import { CORRIDOR_REGISTRY } from "@/constants/corridors";
 
@@ -21,7 +22,9 @@ export default function AboutPage() {
   const corridorCount = CORRIDOR_REGISTRY.length;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <>
+      <ProductHeader current="home" />
+      <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <h1 className="text-3xl font-bold sm:text-4xl">About StellarCore</h1>
       <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
         StellarCore is a read-only intelligence layer for Stellar anchors. It
@@ -117,5 +120,6 @@ export default function AboutPage() {
         the Stellar Development Foundation.
       </p>
     </main>
+    </>
   );
 }

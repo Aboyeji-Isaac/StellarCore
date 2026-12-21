@@ -13,13 +13,13 @@ import { escapeCsvCell } from "@/lib/directoryCsv/csvEscaping";
  * left empty. Text is escaped with the shared directory CSV escaper, which
  * also neutralizes spreadsheet formula injection.
  *
- * When the response is a saved older copy (degraded), a leading note says so.
+ * The header row is always the first row so CSV readers treat it as the header.
  */
 export function historyToCsv(
   corridorSlug: string,
   response: PublicRateHistoryResponse,
 ): string {
-  const { corridor, points, windowDays, evaluatedAt, degraded } = response;
+  const { corridor, points } = response;
 
   const unit = `${corridor.sourceAsset} per 1 ${corridor.destinationAsset}`;
 
@@ -64,19 +64,6 @@ export function historyToCsv(
 
   const lines: string[] = [];
 
-  if (degraded) {
-    lines.push(
-      `# Saved older copy (originally evaluated at ${new Date(
-        evaluatedAt,
-      ).toISOString()})`,
-    );
-  }
-
-  lines.push(
-    `Corridor Rate History CSV (${windowDays}-day window evaluated at ${new Date(
-      evaluatedAt,
-    ).toISOString()})`,
-  );
   lines.push(header.map((cell) => escapeCsvCell(cell)).join(","));
   for (const row of rows) {
     lines.push(row.map((cell) => escapeCsvCell(cell)).join(","));

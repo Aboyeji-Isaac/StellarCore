@@ -277,7 +277,9 @@ test("seeded corruption classes are detected and the audit never mutates rows", 
 
     assert.deepEqual(after, before, "the read-only audit must not mutate rows");
 
-    const seededFindings = result.findings;
+    const seededIds = new Set([...anchorIds, ...corridorIds]);
+    const seededFindings = result.findings.filter((finding) =>
+      seededIds.has(finding.entity.id));
     const detected = new Set(seededFindings.map((finding) => finding.code));
 
     const expected: readonly EvidenceIntegrityViolationCode[] = [

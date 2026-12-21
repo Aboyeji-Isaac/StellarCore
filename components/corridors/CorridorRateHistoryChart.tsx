@@ -106,7 +106,9 @@ export function CorridorRateHistoryChart({
     try {
       const csv = historyToCsv(corridorSlug, history);
       setExportCsv(csv);
-      const filename = `${corridorSlug}-${displayedDays}-day-history.csv`;
+      const filename = history.degraded
+        ? `${corridorSlug}-${displayedDays}-day-history-saved-older-copy.csv`
+        : `${corridorSlug}-${displayedDays}-day-history.csv`;
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
