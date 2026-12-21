@@ -41,6 +41,17 @@ export function CorridorDetailView({ corridor, ratesResult, historyResult }: Pro
               Read-only corridor evidence from StellarCore&apos;s persisted APIs. Configuration and advertised
               interfaces are shown separately from current rate observations.
             </p>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+              <a
+                href={`/corridors/${corridor.slug}/feed.xml`}
+                className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+              >
+                Follow new rate observations (Atom feed)
+              </a>
+              {" "}
+              in a feed reader. No account or contact details are needed. Entries are recorded indicative rates, not
+              offers or firm quotes.
+            </p>
           </header>
 
           <section aria-labelledby="anchors-heading" className="mt-10">

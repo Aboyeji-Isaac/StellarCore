@@ -138,11 +138,13 @@ test("token exchange integration rejects malformed, expired, mismatched, and non
 });
 
 test("unsafe discovered endpoints and challenge timeouts fail at their boundaries", async () => {
-  // Hostname hardening now rejects single-label localhost during SEP-1 URL
-  // validation, before the SEP-10 egress boundary is reached.
+  // Hostname hardening rejects single-label localhost during SEP-1 URL
+  // validation, before the SEP-10 egress boundary is reached. The address is
+  // ignored (never advertised) and the rest of the file is kept, so the
+  // controlled metadata no longer offers a web-auth endpoint to authenticate to.
   await assert.rejects(
     createControlledHarness({ authEndpoint: "https://localhost/auth" }),
-    hasCode("INVALID_DATA"),
+    /Controlled SEP-1 metadata is incomplete/,
   );
 
   const timeoutHarness = await createControlledHarness({
