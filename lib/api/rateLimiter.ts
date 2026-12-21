@@ -61,13 +61,18 @@ export function createRateLimiter(
       const clientKey = clientIp(request);
       const count = requestCounts.get(clientKey) ?? 0;
       if (count >= limit) {
+        const windowEndMs = (window + 1) * windowMs;
+        const retryAfterSeconds = Math.max(
+          1,
+          Math.ceil((windowEndMs - now) / 1_000),
+        );
         return Object.freeze({
           allowed: false,
           response: Response.json(RATE_LIMIT_ERROR_BODY, {
             status: 429,
             headers: Object.freeze({
-              ...PUBLIC_API_CORS_HEADERS,
               "Cache-Control": "no-store",
+              "Retry-After": String(retryAfterSeconds),
             }),
           }),
         });

@@ -78,7 +78,7 @@ test("a production mutation path fails closed when reviewed configuration eviden
       })),
     buildCandidates: async () => {
       builds += 1;
-      return [];
+      return { candidates: [], failures: [] };
     },
     executeCandidates: async () => {
       executions += 1;
@@ -161,7 +161,7 @@ test("valid reviewed configuration continues through the existing safeguards", a
       assertStellarCoreConfiguration(configuration()),
     buildCandidates: async () => {
       builds += 1;
-      return [];
+      return { candidates: [], failures: [] };
     },
     executeCandidates: async () => runSummary(),
   });

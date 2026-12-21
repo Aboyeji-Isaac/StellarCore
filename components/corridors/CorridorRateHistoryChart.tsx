@@ -244,8 +244,7 @@ export function CorridorRateHistoryChart({
           <p className="eyebrow">Rate timeline</p>
           <h2
             id="rate-history-heading"
-            className="mt-2 text-2xl"
-            style={{ fontFamily: "var(--display)" }}
+            className="mt-2 text-2xl display-font"
           >
             Historical rate chart
           </h2>
@@ -624,8 +623,7 @@ export function CorridorRateHistoryChart({
                         Median Rate
                       </p>
                       <p
-                        className="text-lg font-medium text-[var(--white)]"
-                        style={{ fontFamily: "var(--display)" }}
+                        className="text-lg font-medium text-[var(--white)] display-font"
                       >
                         {activePoint.medianRate ?? "Unavailable"}
                       </p>

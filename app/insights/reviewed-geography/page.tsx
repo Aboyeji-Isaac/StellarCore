@@ -19,7 +19,7 @@ export default function ReviewedGeographyPage() {
         <div className="mx-auto max-w-6xl">
           <header className="max-w-3xl">
             <p className="eyebrow">Corridor intelligence</p>
-            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={{ fontFamily: "var(--display)" }}>
+            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
               Reviewed corridor geography
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
