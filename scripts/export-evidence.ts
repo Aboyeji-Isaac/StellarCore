@@ -1,16 +1,22 @@
-import { parseArgs } from "node:util";
 import { resolve } from "node:path";
+import { parseArgs } from "node:util";
 
-import { exportEvidence, createPrismaExportDependencies } from "@/lib/export";
+import {
+  createPrismaExportDependencies,
+  exportEvidence,
+} from "@/lib/export";
 
-interface ExportArgs {
-  start: string;
-  end: string;
-  anchorSlugs?: string[];
-  corridorSlugs?: string[];
-  output: string;
-  exportedBy?: string;
-}
+const { values } = parseArgs({
+  args: process.argv.slice(2),
+  options: {
+    start: { type: "string" },
+    end: { type: "string" },
+    anchor: { type: "string", multiple: true },
+    corridor: { type: "string", multiple: true },
+    output: { type: "string" },
+    "exported-by": { type: "string" },
+  },
+});
 
 function parseExportArgs(): ExportArgs {
   const { values, positionals } = parseArgs({
