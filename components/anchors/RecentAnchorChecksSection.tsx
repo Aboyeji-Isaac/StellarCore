@@ -37,8 +37,7 @@ export function RecentAnchorChecksSection({ result }: Props) {
       <p className="eyebrow">SEP-1 check history</p>
       <h2
         id="recent-checks-heading"
-        className="mt-2 text-xl"
-        style={{ fontFamily: "var(--display)" }}
+        className="mt-2 text-xl display-font"
       >
         Recent checks
       </h2>

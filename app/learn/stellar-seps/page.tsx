@@ -24,8 +24,7 @@ export default function StellarSepsGuidePage() {
           <header className="max-w-3xl">
             <p className="eyebrow">Integration guide</p>
             <h1
-              className="mt-2 text-3xl leading-tight sm:text-4xl"
-              style={{ fontFamily: "var(--display)" }}
+              className="mt-2 text-3xl leading-tight sm:text-4xl display-font"
             >
               What each Stellar SEP means for an integration
             </h1>
@@ -84,8 +83,7 @@ export default function StellarSepsGuidePage() {
           <section className="mt-10" aria-labelledby="recorded-seps-heading">
             <h2
               id="recorded-seps-heading"
-              className="text-xl text-[var(--white)] sm:text-2xl"
-              style={{ fontFamily: "var(--display)" }}
+              className="text-xl text-[var(--white)] sm:text-2xl display-font"
             >
               The six SEPs StellarCore records
             </h2>
@@ -159,8 +157,7 @@ export default function StellarSepsGuidePage() {
           >
             <h2
               id="references-heading"
-              className="text-xl text-[var(--white)]"
-              style={{ fontFamily: "var(--display)" }}
+              className="text-xl text-[var(--white)] display-font"
             >
               Continue with the read-only sources
             </h2>

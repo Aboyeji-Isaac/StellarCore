@@ -73,6 +73,7 @@ export function createRateLimiter(
             headers: Object.freeze({
               "Cache-Control": "no-store",
               "Retry-After": String(retryAfterSeconds),
+              ...PUBLIC_API_CORS_HEADERS,
             }),
           }),
         });
