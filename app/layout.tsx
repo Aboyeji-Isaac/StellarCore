@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "StellarCore — Anchor Intelligence",
-  description: "Read-only Stellar anchor, corridor, rate-evidence, and reputation intelligence.",
-};
+import { siteSharingMetadata } from "@/lib/seo/sharing";
+
+export const metadata: Metadata = siteSharingMetadata();
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Nonce-based CSP requires request-time rendering so Next.js can read the

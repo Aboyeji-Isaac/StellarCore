@@ -35,6 +35,24 @@ by copying README examples.
 - **Rate limiting:** all eight public routes are rate limited per client IP
   (see [Rate limiting](#rate-limiting) at the end). The single internal cron
   route is **not** rate limited.
+- **Query parameters:** each public route accepts only the parameters
+  listed below. Any other parameter — including a misspelling such as
+  `limt=1` — is refused on every route with `400` and error code
+  `invalid_query`; the message does not repeat the name or value sent.
+  Repeating a documented parameter keeps that parameter's existing
+  specific error (`invalid_pagination`, `invalid_corridor`,
+  `invalid_days`, or `invalid_query` on `/api/rates`).
+
+| Route | Accepted query parameters |
+| ----- | ------------------------- |
+| `GET /api/anchors` | `limit`, `offset` (both optional) |
+| `GET /api/anchors/{slug}` | none |
+| `GET /api/corridors` | `limit`, `offset` (both optional) |
+| `GET /api/corridors/{slug}` | none |
+| `GET /api/rates` | `corridor` (required) |
+| `GET /api/rates/history` | `corridor` (required), `days` (optional) |
+| `GET /api/reputation` | none |
+| `GET /api/reputation/{slug}` | none |
 
 ---
 

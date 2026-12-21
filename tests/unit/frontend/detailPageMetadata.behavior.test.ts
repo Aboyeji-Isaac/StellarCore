@@ -32,10 +32,11 @@ async function loadModules() {
 test("anchor metadata is truthful for success, not-found, and read failures", async () => {
   const { generateAnchorMetadata } = await loadModules();
   anchorResult.current = { status: 200, body: { anchor: { name: "Example Anchor", homeDomain: "example.com" } } };
-  assert.deepEqual(await generateAnchorMetadata({ params: Promise.resolve({ slug: "example-anchor" }) }), {
-    title: "Example Anchor — StellarCore",
-    description: "Read-only anchor detail for Example Anchor (example.com).",
-  });
+  const anchorMetadata = await generateAnchorMetadata({ params: Promise.resolve({ slug: "example-anchor" }) });
+  assert.equal(anchorMetadata.title, "Example Anchor — StellarCore");
+  assert.equal(anchorMetadata.description, "Read-only anchor detail for Example Anchor (example.com).");
+  assert.equal(anchorMetadata.openGraph?.title, "Example Anchor — StellarCore");
+  assert.equal(anchorMetadata.twitter?.title, "Example Anchor — StellarCore");
   anchorResult.current = { status: 404, body: { error: { code: "anchor_not_found", message: "Anchor not found." } } };
   assert.deepEqual(await generateAnchorMetadata({ params: Promise.resolve({ slug: "missing" }) }), { title: "Anchor not found — StellarCore" });
   anchorResult.current = { status: 400, body: { error: { code: "invalid_anchor_slug", message: "bad" } } };
@@ -49,10 +50,11 @@ test("anchor metadata is truthful for success, not-found, and read failures", as
 test("corridor metadata is truthful for success, not-found, and read failures", async () => {
   const { generateCorridorMetadata } = await loadModules();
   corridorResult.current = { status: 200, body: { corridor: { sourceAsset: "USDC", destinationAsset: "BRL", sourceCountry: "US", destinationCountry: "BR" } } };
-  assert.deepEqual(await generateCorridorMetadata({ params: Promise.resolve({ slug: "usdc-brl" }) }), {
-    title: "USDC → BRL — StellarCore",
-    description: "Read-only evidence for the US to BR corridor.",
-  });
+  const corridorMetadata = await generateCorridorMetadata({ params: Promise.resolve({ slug: "usdc-brl" }) });
+  assert.equal(corridorMetadata.title, "USDC → BRL — StellarCore");
+  assert.equal(corridorMetadata.description, "Read-only evidence for the US to BR corridor.");
+  assert.equal(corridorMetadata.openGraph?.title, "USDC → BRL — StellarCore");
+  assert.equal(corridorMetadata.twitter?.title, "USDC → BRL — StellarCore");
   corridorResult.current = { status: 404, body: { error: { code: "corridor_not_found", message: "Corridor not found." } } };
   assert.deepEqual(await generateCorridorMetadata({ params: Promise.resolve({ slug: "missing" }) }), { title: "Corridor not found — StellarCore" });
   corridorResult.current = { status: 400, body: { error: { code: "invalid_corridor_slug", message: "bad" } } };

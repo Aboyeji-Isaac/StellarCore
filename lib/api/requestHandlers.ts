@@ -20,6 +20,7 @@ import {
   respondUnlessRequestAborted,
 } from "@/lib/api/http";
 import { readPaginationQuery } from "@/lib/api/pagination";
+import { rejectUnknownQueryParameters } from "@/lib/api/queryParameters";
 import { getRateLimiter } from "@/lib/api/rateLimiter";
 import { staleEvidenceHeaders } from "@/lib/api/staleEvidence";
 
@@ -30,10 +31,14 @@ export async function handleAnchorsRequest(
   const decision = await getRateLimiter().check(request, Date.now());
   if (!decision.allowed) return decision.response;
 
+  const searchParams = new URL(request.url).searchParams;
+  const rejected = rejectUnknownQueryParameters("anchors", searchParams);
+  if (rejected) return rejected;
+
   return publicApiJsonResponse(
     await getAnchorsApiResult(
       dependencies,
-      readPaginationQuery(new URL(request.url).searchParams),
+      readPaginationQuery(searchParams),
     ),
   );
 }
@@ -45,10 +50,14 @@ export async function handleCorridorsRequest(
   const decision = await getRateLimiter().check(request, Date.now());
   if (!decision.allowed) return decision.response;
 
+  const searchParams = new URL(request.url).searchParams;
+  const rejected = rejectUnknownQueryParameters("corridors", searchParams);
+  if (rejected) return rejected;
+
   return publicApiJsonResponse(
     await getCorridorsApiResult(
       dependencies,
-      readPaginationQuery(new URL(request.url).searchParams),
+      readPaginationQuery(searchParams),
     ),
   );
 }
@@ -63,12 +72,10 @@ export async function handleRatesRequest(
 
     const evaluatedAt = dependencies.now?.() ?? new Date();
     const searchParams = new URL(request.url).searchParams;
-    const corridorValues = searchParams.getAll("corridor");
-    const hasUnsupportedParameter = [...searchParams.keys()].some(
-      (key) => key !== "corridor",
-    );
+    const rejected = rejectUnknownQueryParameters("rates", searchParams);
+    if (rejected) return rejected;
 
-    if (corridorValues.length > 1 || hasUnsupportedParameter) {
+    if (searchParams.getAll("corridor").length > 1) {
       return Response.json(
         {
           error: {
@@ -109,6 +116,9 @@ export async function handleRateHistoryRequest(
 
     const evaluatedAt = dependencies.now?.() ?? new Date();
     const searchParams = new URL(request.url).searchParams;
+    const rejected = rejectUnknownQueryParameters("rateHistory", searchParams);
+    if (rejected) return rejected;
+
     const corridor = readQueryParameter(searchParams, "corridor");
     const days = readQueryParameter(searchParams, "days");
 

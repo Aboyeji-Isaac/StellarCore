@@ -11,6 +11,8 @@ with your pull request.
 
 ### Added
 
+- Read-only rate evidence page at `/insights/rate-evidence` listing recorded rates for a chosen corridor and 7/30/90-day window with their capture-time source type, request version, stored time and configuration fingerprint; older rates without recorded details are labelled as such and never filled in from current settings (#819).
+- Sitemap, robots file, and sharing metadata for search engines and shared links, with preview deployments asking not to be indexed (#797).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
 - Pull-request malware detection for payloads hidden in configuration files, long whitespace runs, and newer PolinRider markers.
 - End-to-end evidence provenance walkthrough documenting the journey from reviewed registry configuration to dashboard-rendered rate observation (#597).
@@ -41,8 +43,13 @@ with your pull request.
 - Isolated PostgreSQL wire-level failover tests covering outage, recovery, interrupted transactions, deadlines, and pool storm bounds (#209).
 - Operational failover behavior and tuning guidance in `docs/database-failover.md` (#209).
 
+### Changed
+
+- Public API routes now refuse unknown query parameters with `400 invalid_query` on every route instead of silently ignoring them; repeated documented parameters keep their existing specific errors (#835).
+
 ### Fixed
 
+- Showed the recorded source amount, destination amount, and destination-currency fee alongside each rate on corridor pages, with a note when rates were recorded for different source amounts (#848).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
 - Anchor detail pages now say when their reputation evidence is a saved older copy, with its times, instead of showing it like a new read (#793).
 - Made the reputation metric availability page load the public reputation list and report stale, empty and failed reads separately (#768).

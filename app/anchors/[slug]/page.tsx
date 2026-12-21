@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SEPS } from "@/constants/seps";
+import { sharingMetadata } from "@/lib/seo/sharing";
 import { getAnchorApiResult } from "@/lib/api/anchors";
 import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
@@ -27,10 +28,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const result = await getAnchorApiResult(slug);
   if (result.status === 200) {
     const { anchor } = result.body;
-    return {
+    return sharingMetadata({
       title: `${anchor.name} — StellarCore`,
       description: `Read-only anchor detail for ${anchor.name} (${anchor.homeDomain}).`,
-    };
+      path: `/anchors/${slug}`,
+    });
   }
   if (result.status === 400 || result.status === 404) {
     return { title: "Anchor not found — StellarCore" };
