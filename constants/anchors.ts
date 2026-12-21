@@ -17,6 +17,16 @@ const anchorRegistry = [
     name: "Zeam",
     homeDomain: "zeam.money",
   }),
+  Object.freeze({
+    slug: "link",
+    name: "LINK",
+    homeDomain: "ngnc.online",
+  }),
+  Object.freeze({
+    slug: "sofizpay",
+    name: "SofizPay",
+    homeDomain: "sofizpay.com",
+  }),
 ] as const satisfies readonly AnchorRegistryEntry[];
 
 validateAnchorRegistry(anchorRegistry);

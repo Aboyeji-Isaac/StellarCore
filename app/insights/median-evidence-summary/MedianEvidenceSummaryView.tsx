@@ -266,8 +266,7 @@ export function MedianEvidenceSummaryView({
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--ghost)] pb-4">
               <h3
                 id="median-summary-result-heading"
-                className="text-xl text-[var(--white)]"
-                style={{ fontFamily: "var(--display)" }}
+                className="text-xl text-[var(--white)] display-font"
               >
                 {corridorLabel}
               </h3>
