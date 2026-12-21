@@ -54,7 +54,7 @@ The following table describes the main public API error categories.
 | HTTP status | Common error code | Meaning | Recommended action |
 | --- | --- | --- | --- |
 | `400 Bad Request` | `missing_corridor`, `invalid_corridor`, `invalid_days`, `invalid_anchor_slug`, `invalid_corridor_slug`, `invalid_pagination`, `invalid_query` | The request contains a missing, malformed, or unsupported parameter | Correct the request before retrying |
-| `404 Not Found` | `anchor_not_found`, `corridor_not_found` | The supplied, syntactically valid resource identifier does not match a persisted resource | Check the slug and confirm that the resource exists |
+| `404 Not Found` | `anchor_not_found`, `corridor_not_found`, `route_not_found` | The supplied, syntactically valid resource identifier does not match a persisted resource, or the requested `/api/` path does not exist | Check the slug or endpoint path and confirm that it exists |
 | `429 Too Many Requests` | `rate_limited` | The client has exceeded the configured request budget | Stop rapid retries and retry later with bounded backoff |
 | `500 Internal Server Error` | `internal_error` | StellarCore could not complete the requested operation | Retry cautiously if appropriate; report a persistent failure |
 
