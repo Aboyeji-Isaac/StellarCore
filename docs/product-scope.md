@@ -24,7 +24,7 @@ The public API exposes persisted anchor fields such as:
 
 These fields describe records and metadata known to StellarCore. A declared SEP interface or a persisted status is not a real-time health check and does not establish that an anchor is currently accepting requests or processing customer transfers.
 
-See the [Public API Reference](api-reference.md#get-api-anchors) and [Dashboard User Guide](dashboard-guide.md#2-anchors).
+See the [Public API Reference](api-reference.md#get-apianchors) and [Dashboard User Guide](dashboard-guide.md#3-anchors).
 
 ### 2. Reviewed corridor relationships
 

@@ -10,6 +10,8 @@ import { PRISMA_RATE_SNAPSHOT_REPOSITORY } from "@/lib/rates/snapshot";
 import { PRISMA_SUPPRESSION_REPOSITORY } from "@/lib/scheduled/suppressionRepository";
 import type {
   PreparedLiveRateCandidate,
+  PreparedLiveRateSources,
+  RatePreparationFailure,
   ReviewedLiveRateSource,
   SafeLiveRateRunSummary,
 } from "@/types/liveRateSource";
@@ -19,7 +21,7 @@ export type SnapshotReviewedLiveRatesDependencies = Readonly<{
   assertConfiguration: () => void;
   buildCandidates: (
     sources?: readonly ReviewedLiveRateSource[],
-  ) => Promise<readonly PreparedLiveRateCandidate[]>;
+  ) => Promise<PreparedLiveRateSources>;
   listSuppressed?: () => Promise<readonly ScheduledSourceIdentity[]>;
   executeCandidates: (
     candidates: readonly PreparedLiveRateCandidate[],
@@ -48,14 +50,33 @@ export async function snapshotReviewedLiveRates(
       !suppressedKeys.has(`${anchorSlug}\0${corridorSlug}`),
   );
 
-  const candidates = await dependencies.buildCandidates(eligibleSources);
-  const summary = await dependencies.executeCandidates(candidates);
+  const { candidates, failures } = await dependencies.buildCandidates(eligibleSources);
+  const summary = withPreparationFailures(
+    await dependencies.executeCandidates(candidates),
+    failures,
+  );
   if (suppressed.length === 0) return summary;
 
   return Object.freeze({
     ...summary,
     totalCandidates: summary.totalCandidates + suppressed.length,
     suppressed: suppressed.length,
+  });
+}
+
+/** Counts each source that could not be prepared as attempted and failed. */
+function withPreparationFailures(
+  summary: SafeLiveRateRunSummary,
+  failures: readonly RatePreparationFailure[],
+): SafeLiveRateRunSummary {
+  if (failures.length === 0) return summary;
+
+  return Object.freeze({
+    ...summary,
+    totalCandidates: summary.totalCandidates + failures.length,
+    totalAttempted: summary.totalAttempted + failures.length,
+    failed: summary.failed + failures.length,
+    failures: Object.freeze([...failures, ...summary.failures]),
   });
 }
 

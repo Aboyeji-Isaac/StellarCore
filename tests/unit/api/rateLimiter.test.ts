@@ -132,6 +132,13 @@ test("every current public GET route enforces the shared limiter", () => {
     assert.match(source, new RegExp(`return ${handler}\\(request\\)`));
   }
 
+  const corridorFeedRoute = readFileSync(
+    new URL("../../../app/corridors/[slug]/feed.xml/route.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(corridorFeedRoute, /@\/lib\/api\/requestHandlers/);
+  assert.match(corridorFeedRoute, /return handleCorridorFeedRequest\(request, slug\)/);
+
   const handlerSource = readFileSync(
     new URL("../../../lib/api/requestHandlers.ts", import.meta.url),
     "utf8",
@@ -139,7 +146,7 @@ test("every current public GET route enforces the shared limiter", () => {
   assert.match(handlerSource, /@\/lib\/api\/rateLimiter/);
   assert.equal(
     [...handlerSource.matchAll(/getRateLimiter\(\)\.check\(request, Date\.now\(\)\)/g)].length,
-    delegatedRoutes.length,
+    delegatedRoutes.length + 1,
   );
 
   const internalCron = readFileSync(
@@ -197,4 +204,40 @@ test("maxEntries bounds memory, keeps limiter active via overflow bucket, and re
   // Next minute clears all buckets including overflow
   const nextWindow = now + 60_000;
   assert.equal((await limiter.check(requestWithIp("198.51.100.4"), nextWindow)).allowed, true);
+});
+
+test("429 responses include Retry-After whole seconds from 1 to 60 across the window", async () => {
+  const windowMs = 60_000;
+  const windowStart = Math.floor(1_700_000_000_000 / windowMs) * windowMs;
+  const limiter = createRateLimiter(1, windowMs);
+
+  // Consume the single allowed request at the start of the window
+  assert.equal((await limiter.check(requestWithIp("198.51.100.42"), windowStart)).allowed, true);
+
+  // Start of window -> 60
+  const atStart = await limiter.check(requestWithIp("198.51.100.42"), windowStart);
+  assert.equal(atStart.allowed, false);
+  if (atStart.allowed) return assert.fail("expected 429");
+  assert.equal(atStart.response.headers.get("retry-after"), "60");
+
+  // Middle of window -> 30
+  const atMiddle = await limiter.check(requestWithIp("198.51.100.42"), windowStart + 30_000);
+  assert.equal(atMiddle.allowed, false);
+  if (atMiddle.allowed) return assert.fail("expected 429");
+  assert.equal(atMiddle.response.headers.get("retry-after"), "30");
+
+  // Fractional middle -> rounds up to whole second (30)
+  const atMiddleFrac = await limiter.check(requestWithIp("198.51.100.42"), windowStart + 30_500);
+  assert.equal(atMiddleFrac.allowed, false);
+  if (atMiddleFrac.allowed) return assert.fail("expected 429");
+  assert.equal(atMiddleFrac.response.headers.get("retry-after"), "30");
+
+  // Last moment of window -> 1
+  const atEnd = await limiter.check(requestWithIp("198.51.100.42"), windowStart + 59_999);
+  assert.equal(atEnd.allowed, false);
+  if (atEnd.allowed) return assert.fail("expected 429");
+  assert.equal(atEnd.response.headers.get("retry-after"), "1");
+
+  // New window -> allowed again
+  assert.equal((await limiter.check(requestWithIp("198.51.100.42"), windowStart + windowMs)).allowed, true);
 });
