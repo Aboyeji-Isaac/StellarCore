@@ -393,7 +393,7 @@ npx prisma migrate dev
 npm run bootstrap:registry
 
 # 6. Stamp this database as development
-npx tsx scripts/stamp-database-environment.ts development
+STELLARCORE_STAMP_ENVIRONMENT=development STELLARCORE_ENVIRONMENT=development npm run stamp:environment
 
 # 7. Optionally fill deterministic made-up local evidence
 npm run sample:data
@@ -435,7 +435,7 @@ records are made up and must never be used as evidence or for operational
 decisions. Stamp the database before the first run:
 
 ```bash
-npx tsx scripts/stamp-database-environment.ts development
+STELLARCORE_STAMP_ENVIRONMENT=development STELLARCORE_ENVIRONMENT=development npm run stamp:environment
 npm run sample:data
 ```
 
