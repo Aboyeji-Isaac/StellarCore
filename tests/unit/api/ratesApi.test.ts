@@ -308,6 +308,7 @@ test("serializer exposes an exact healthy median and normalized exclusions", () 
     "reviewedCandidateConfiguration",
     "sourceCount",
     "state",
+    "suppressedSourceCount",
   ]);
   assert.deepEqual(Object.keys(body.corridor).sort(), [
     "destinationAsset",

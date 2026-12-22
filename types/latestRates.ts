@@ -58,6 +58,7 @@ export type LatestCorridorRate = Readonly<{
   median: string | null;
   totalIndependentSources: number;
   freshSourceCount: number;
+  suppressedSourceCount?: number;
   observations: readonly LatestRateSourceObservation[];
   exclusions: readonly LatestRateSourceObservation[];
 }>;
