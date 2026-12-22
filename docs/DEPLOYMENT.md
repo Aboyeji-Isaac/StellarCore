@@ -384,3 +384,17 @@ npm run suppression:reactivate
 The command resets the suppression counter/state only. It never deletes,
 rewrites, or fabricates evidence. The source is eligible for the next scheduled
 run, where normal validation and quote handling apply again.
+
+## Summary
+
+> Moved from the project README (#898) so the README stays short.
+
+
+StellarCore targets Vercel Node.js functions with managed PostgreSQL and Prisma ORM. The full staged deployment procedure is in this guide; it does not provision or deploy infrastructure.
+
+- Use Node.js 22.x and `npm run build`; existing `postinstall` generates Prisma Client.
+- Set server-only `DATABASE_URL` and `CRON_SECRET`; `DIRECT_URL` is not used.
+- Apply tracked migrations only through the manual **Deploy production migrations** GitHub Actions workflow (`.github/workflows/deploy-production-migrations.yml`, `workflow_dispatch` only), which runs `npx prisma migrate deploy` — never ordinary Vercel builds or previews. See this guide.
+- Synchronize the reviewed registry through the manual **Bootstrap production registry** GitHub Actions workflow (`.github/workflows/bootstrap-production-registry.yml`, `workflow_dispatch` only), which runs `npm run bootstrap:registry` once after migration and before the first refresh; it is idempotent and may be re-run after a reviewed registry change. See this guide.
+- The Hobby-compatible Vercel Cron calls the authenticated refresh route daily at `0 0 * * *`.
+- Keep production database and cron secrets out of preview deployments until isolated preview infrastructure exists.
