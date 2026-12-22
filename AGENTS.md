@@ -46,6 +46,10 @@ Write Vitest tests for normalization, median pricing, staleness, and reputation 
 
 No commit convention is established yet. Use concise, imperative subjects, optionally with Conventional Commit prefixes, for example `feat: add SEP-38 quote normalization`. Keep commits focused. Pull requests should explain behavior and architecture changes, link the relevant issue, list verification commands, and include screenshots or recordings for UI and animation work. Note schema, environment, accessibility, and reduced-motion impacts explicitly.
 
+## Pull Request Review and Malware Checks
+
+Every pull request is reviewed for malware before it is merged, carried into another branch, checked out, installed or run, even when every check is green. Follow "Reviewing a pull request before merge" in `docs/pr-malware-scan.md`: read the diff first, review and merge only the reviewed head commit, check the timeline for force-pushes, and treat `.vscode/` files, font-like files, build or test configuration, package scripts, lockfile sources, workflows and binary files as needing an explanation. Never hide or rename a pattern to pass the scan. Changes to workflows, migrations, security checks or the scanner are merged only with the maintainer's explicit approval for that pull request.
+
 ## Security & Configuration
 
 Copy `.env.example` to `.env.local`; never commit credentials, private keys, Supabase secrets, or production anchor tokens. Validate external TOML and quote data at trust boundaries, and apply timeouts and rate limits to outbound requests.

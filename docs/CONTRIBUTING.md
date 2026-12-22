@@ -175,7 +175,19 @@ A useful pull request should include:
 Use a focused description. Explain what changed, why it changed, and how
 reviewers can verify it.
 
+New pull requests open with a short template
+(`.github/pull_request_template.md`) covering the issue, what changed, how it
+was tested, screenshots and a checklist. Fill it in rather than deleting it.
+
+To report a bug, use the **Report a bug** form. Report security vulnerabilities
+privately through
+[private vulnerability reporting](https://github.com/Aboyeji-Isaac/StellarCore/security/advisories/new),
+never in a public issue.
+
 All new community pull requests must target `contributions`.
+A check named **Check pull request target branch** fails when a contributor pull
+request targets `development` or `main`, and explains how to change the base
+branch to `contributions` without opening a new pull request.
 
 ## Changelog
 

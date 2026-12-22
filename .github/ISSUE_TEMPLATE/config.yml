@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/Aboyeji-Isaac/StellarCore/security/advisories/new
+    about: Please report vulnerabilities through private reporting, not in a public issue.

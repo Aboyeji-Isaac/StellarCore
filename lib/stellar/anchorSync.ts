@@ -7,6 +7,8 @@ import {
   type Sep1ErrorCode,
 } from "@/lib/stellar/sep1";
 import { toPublishedDetails } from "@/lib/stellar/anchorPublishedDetails";
+import { saveAnchorTransferSettings } from "@/lib/stellar/anchorTransferSettings";
+import { readSep24Info, type Sep24InfoReadResult } from "@/lib/stellar/sep24Info";
 import type {
   AnchorRegistryEntry,
   DiscoveredAnchor,
@@ -50,6 +52,9 @@ export type AnchorSyncDependencies = Readonly<{
   persist: (anchor: DiscoveredAnchor, order: bigint) => Promise<PersistedAnchor | null>;
   markDown: (slug: string, order: bigint) => Promise<"MARKED_DOWN" | "NOT_FOUND" | "STALE">;
   recordCheck?: (record: AnchorCheckWriteInput) => Promise<void>;
+  /** Reads a published SEP-24 /info file (#905). Omitted: not read. */
+  readTransferSettings?: (transferServer: string) => Promise<Sep24InfoReadResult | null>;
+  saveTransferSettings?: (slug: string, result: Sep24InfoReadResult, attemptedAt: Date) => Promise<void>;
   now?: () => Date;
   nowMs?: () => number;
 }>;
@@ -147,7 +152,10 @@ export async function syncAnchorRegistry(
 
     try {
       const persisted = await dependencies.persist(discovered, order);
-      if (persisted) successfulSlugs.push(entry.slug);
+      if (persisted) {
+        successfulSlugs.push(entry.slug);
+        await safelyRecordTransferSettings(dependencies, discovered, now);
+      }
       else failures.push(Object.freeze({ slug: entry.slug, phase: "PERSISTENCE", code: "STALE_WRITE_REJECTED", statusUpdate: "NOT_ATTEMPTED" }));
     } catch {
       failures.push(
@@ -184,6 +192,8 @@ const DEFAULT_SYNC_DEPENDENCIES = Object.freeze({
   persist: persistDiscoveredAnchor,
   markDown: markAnchorDownIfExists,
   recordCheck: recordAnchorCheck,
+  readTransferSettings: (server: string) => readSep24Info(server),
+  saveTransferSettings: saveAnchorTransferSettings,
   now: () => new Date(),
   nowMs: () => performance.now(),
 }) satisfies AnchorSyncDependencies;
@@ -235,4 +245,25 @@ function freezePersistedAnchor(anchor: {
     ...anchor,
     seps: Object.freeze([...anchor.seps]),
   });
+}
+
+/**
+ * Reads and saves the anchor's published SEP-24 settings after a successful
+ * sync. Never throws: a failure here does not change the anchor's sync result.
+ */
+async function safelyRecordTransferSettings(
+  dependencies: AnchorSyncDependencies,
+  anchor: DiscoveredAnchor,
+  now: () => Date,
+): Promise<void> {
+  const { readTransferSettings, saveTransferSettings } = dependencies;
+  if (!readTransferSettings || !saveTransferSettings) return;
+  try {
+    const server = anchor.endpoints?.transferServerSep24;
+    if (!server) return;
+    const result = await readTransferSettings(server);
+    if (result) await saveTransferSettings(anchor.slug, result, now());
+  } catch {
+    // Recording published settings is best effort; sync results are unaffected.
+  }
 }

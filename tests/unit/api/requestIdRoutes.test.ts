@@ -121,6 +121,7 @@ test("every public API route runs inside withRequestId", () => {
     "app/api/reputation/[slug]/route.ts",
     "app/api/rates/route.ts",
     "app/api/rates/history/route.ts",
+    "app/api/health/route.ts",
     "app/corridors/[slug]/feed.xml/route.ts",
   ]) {
     assert.match(readFileSync(file, "utf8"), /export const GET = withRequestId\(handleGet\);/, file);
