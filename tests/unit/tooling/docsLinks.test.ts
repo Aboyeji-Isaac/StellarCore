@@ -178,9 +178,9 @@ test("known exception allows a missing file but fails once the file exists", () 
   );
 });
 
-test("repository exception list targets the README LICENSE link while missing", () => {
+test("repository exception list is empty now that LICENSE exists", () => {
   assert.deepEqual(
     KNOWN_DOCS_LINK_EXCEPTIONS.map((item) => [item.file, item.target]),
-    [["README.md", "LICENSE"]],
+    [],
   );
 });
