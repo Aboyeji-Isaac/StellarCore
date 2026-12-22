@@ -34,9 +34,10 @@ export function isWatchlistItem(value: unknown): value is WatchlistItem {
 export function createWatchlistStore(
   storageKey: string = "stellarcore-watchlist",
 ): WatchlistStore {
-  const saved: WatchlistItem[] = [];
-  try {
-    if (typeof window !== "undefined") {
+  const readSaved = (fallback: readonly WatchlistItem[] = []): WatchlistItem[] => {
+    const saved: WatchlistItem[] = [];
+    try {
+      if (typeof window === "undefined") return [...fallback];
       const raw = window.localStorage.getItem(storageKey);
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
@@ -49,10 +50,12 @@ export function createWatchlistStore(
           }
         }
       }
+    } catch {
+      // Corrupt or blocked localStorage must not break read-only navigation.
+      return [...fallback];
     }
-  } catch {
-    // Corrupt or blocked localStorage is handled as an empty watchlist.
-  }
+    return saved;
+  };
 
   const persist = (items: readonly WatchlistItem[]): boolean => {
     try {
@@ -74,19 +77,28 @@ export function createWatchlistStore(
       items: Object.freeze([...items]),
       lastWrite,
       add(item: WatchlistItem): WatchlistStore {
-        if (!isWatchlistItem(item) || current.items.some((existing) => existing.id === item.id)) return current;
-        if (current.items.length >= MAX_ITEMS) return snapshot(current.items, "limit");
-        const next = [...current.items, item];
+        if (!isWatchlistItem(item)) return current;
+        const latest = current.lastWrite === "unavailable" ? current.items : readSaved(current.items);
+        if (latest.some((existing) => existing.id === item.id)) {
+          return sameItems(latest, current.items) ? current : snapshot(latest);
+        }
+        if (latest.length >= MAX_ITEMS) return snapshot(latest, "limit");
+        const next = [...latest, item];
         return snapshot(next, persist(next) ? "saved" : "unavailable");
       },
       remove(id: string): WatchlistStore {
-        const next = current.items.filter((item) => item.id !== id);
-        if (next.length === current.items.length) return current;
+        const latest = current.lastWrite === "unavailable" ? current.items : readSaved(current.items);
+        const next = latest.filter((item) => item.id !== id);
+        if (next.length === latest.length) return sameItems(latest, current.items) ? current : snapshot(latest);
         return snapshot(next, persist(next) ? "saved" : "unavailable");
       },
     });
     return current;
   };
 
-  return snapshot(saved);
+  return snapshot(readSaved());
+}
+
+function sameItems(a: readonly WatchlistItem[], b: readonly WatchlistItem[]): boolean {
+  return a.length === b.length && a.every((item, index) => item.id === b[index]?.id);
 }

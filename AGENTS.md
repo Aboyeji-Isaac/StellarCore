@@ -13,13 +13,14 @@ After `package.json` is introduced, use the documented npm workflow:
 - `npm install` installs locked dependencies.
 - `npm run dev` starts the local Next.js server.
 - `npm run build` creates a production build and catches route/type failures.
-- `npm test` runs Vitest unit and integration tests.
+- `npm test` runs the full unit and integration test suite. `npm run test:database` runs every PostgreSQL-backed integration test (except the live TLS pair) and refuses non-local or non-test database URLs; see `docs/testing-guide.md`.
 - `npm run audit:config` checks repository-controlled registry relationships offline; run it for anchor, corridor, membership, or reviewed rate-source changes.
 - `npm run audit:compatibility` verifies current public API serializers against the versioned compatibility contracts and fails on breaking regressions.
 - `npm run contract:update` updates canonical API fixtures only for intentional reviewed contract changes.
 - `npm run registry:print` prints a read-only, human-readable summary of the checked-in anchor, corridor, membership, and reviewed rate-source registries; it touches no database and performs no network requests.
 - `npm run audit:integrity` runs the read-only evidence-graph integrity audit against the configured database; it prints a bounded JSON report with stable record keys and remediation guidance, performs no writes, and exits nonzero when findings exist.
 - `npm run audit:sql` inventories reviewed Prisma raw-SQL boundaries and fails on new unreviewed raw-query files, unsafe raw APIs, or `Prisma.raw` fragments.
+- `npm run audit:docs` checks every Markdown file for relative links to missing files and missing headings; it ignores code blocks and never contacts external sites.
 - `npm run verify:sep10` runs the opt-in live SEP-10 check against Stellar's official test anchor; it is never part of tests or builds.
 - `npm run benchmark:latest-observations` seeds synthetic snapshots into the database named by `BENCHMARK_DATABASE_URL` (a throwaway database, never production) and records `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` for the latest-observation queries; it is never part of tests or builds. The database-backed differential test for those queries runs only with `RUN_LATEST_OBSERVATION_DATABASE_INTEGRATION=1`.
 - `npx playwright test` runs browser-level user flows.

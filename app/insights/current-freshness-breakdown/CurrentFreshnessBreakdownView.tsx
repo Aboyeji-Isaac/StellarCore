@@ -190,8 +190,7 @@ export function CurrentFreshnessBreakdownView({
               </p>
               <h2
                 id="freshness-breakdown-result-heading"
-                className="mt-1 text-xl text-[var(--white)]"
-                style={{ fontFamily: "var(--display)" }}
+                className="mt-1 text-xl text-[var(--white)] display-font"
               >
                 {corridorLabel}
               </h2>

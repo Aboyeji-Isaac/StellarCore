@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  API_SECURITY_HEADERS,
   buildBrowserSecurityHeaders,
   buildContentSecurityPolicy,
+  CSP_HEADER,
   generateCspNonce,
 } from "@/lib/security/browserHeaders";
+import { publicApiJsonResponse } from "@/lib/api/http";
 
 test("CSP nonces are fresh and contain only source-safe characters", () => {
   const first = generateCspNonce();
@@ -66,4 +69,26 @@ test("production browser security headers include transport and browser hardenin
 test("development omits HSTS", () => {
   const headers = buildBrowserSecurityHeaders("abc123", true);
   assert.equal(headers["Strict-Transport-Security"], undefined);
+});
+
+test("API security headers cover success and error responses without adding CSP", () => {
+  assert.deepEqual(API_SECURITY_HEADERS, {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+  });
+
+  const ok = publicApiJsonResponse({ status: 200, body: { ok: true } });
+  const err = publicApiJsonResponse({
+    status: 404,
+    body: { error: { code: "corridor_not_found", message: "Not found." } },
+  });
+
+  for (const response of [ok, err]) {
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(
+      response.headers.get("referrer-policy"),
+      "strict-origin-when-cross-origin",
+    );
+    assert.equal(response.headers.get(CSP_HEADER), null);
+  }
 });

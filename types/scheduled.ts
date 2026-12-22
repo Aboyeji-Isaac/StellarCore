@@ -1,6 +1,8 @@
+import type { RatePreparationFailure } from "@/types/liveRateSource";
 import type { RateEngineFailure } from "@/types/rates";
 
-export type ScheduledRateFailure = RateEngineFailure | Readonly<{
+/** The last form has no source: the run stopped before any was prepared. */
+export type ScheduledRateFailure = RateEngineFailure | RatePreparationFailure | Readonly<{
   phase: "PREPARATION";
   code: "LIVE_RATE_PREPARATION_FAILURE";
 }>;

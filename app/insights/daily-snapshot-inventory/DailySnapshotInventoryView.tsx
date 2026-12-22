@@ -351,8 +351,7 @@ export function DailySnapshotInventoryView({
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--ghost)] pb-4">
               <h2
                 id="daily-snapshot-inventory-result-heading"
-                className="text-xl text-[var(--white)]"
-                style={{ fontFamily: "var(--display)" }}
+                className="text-xl text-[var(--white)] display-font"
               >
                 {corridorLabel}
               </h2>

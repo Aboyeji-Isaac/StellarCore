@@ -21,6 +21,10 @@ test("durable stamp enforces every allowed and forbidden pairing in PostgreSQL",
   } = await import("@/lib/config/environmentGuardDb");
 
   const previousExplicit = TEST_ENV.STELLARCORE_ENVIRONMENT;
+  const originalStampRows = await db.$queryRaw<{ environment: string }[]>`
+    SELECT "environment" FROM "database_environment" WHERE "id" = 1
+  `;
+  const originalDatabaseEnvironment = originalStampRows[0]?.environment ?? null;
 
   try {
     for (const databaseEnvironment of DATABASE_ENVIRONMENT_IDS) {
@@ -61,6 +65,17 @@ test("durable stamp enforces every allowed and forbidden pairing in PostgreSQL",
       `,
     );
   } finally {
+    if (originalDatabaseEnvironment === null) {
+      await db.$executeRaw`
+        DELETE FROM "database_environment" WHERE "id" = 1
+      `;
+    } else {
+      await db.$executeRaw`
+        UPDATE "database_environment"
+        SET "environment" = ${originalDatabaseEnvironment}::text
+        WHERE "id" = 1
+      `;
+    }
     resetEnvironmentGuardCacheForTests();
     if (previousExplicit === undefined) delete TEST_ENV.STELLARCORE_ENVIRONMENT;
     else TEST_ENV.STELLARCORE_ENVIRONMENT = previousExplicit;

@@ -162,26 +162,34 @@ test("seeded corruption classes are detected and the audit never mutates rows", 
         capturedAt: new Date(now - DAY),
       },
     });
-    await db.rateSnapshot.create({
-      data: {
-        anchorId: sharedAnchor,
-        corridorId: baseCorridor,
+    // Non-positive amounts and negative fees are refused by PostgreSQL check
+    // constraints (migration 20260929090000_enforce_evidence_data_invariants),
+    // so the audit's defensive checks for them cannot be seeded through the
+    // database. Prove the boundary refuses them instead of silently skipping.
+    for (const invalidRate of [
+      {
         rate: "0",
         sourceAmount: "100",
         destinationAmount: "17.5",
         fee: "0",
       },
-    });
-    await db.rateSnapshot.create({
-      data: {
-        anchorId: sharedAnchor,
-        corridorId: baseCorridor,
+      {
         rate: "0.175",
         sourceAmount: "100",
         destinationAmount: "17.5",
         fee: "-1",
       },
-    });
+    ]) {
+      await assert.rejects(
+        db.rateSnapshot.create({
+          data: {
+            anchorId: sharedAnchor,
+            corridorId: baseCorridor,
+            ...invalidRate,
+          },
+        }),
+      );
+    }
 
     await db.transferOutcome.create({
       data: {
@@ -248,21 +256,24 @@ test("seeded corruption classes are detected and the audit never mutates rows", 
       });
     };
 
-    await seedScore("ok-thin-sample", { sampleSize: 29 });
-    await seedScore("ok-no-score", { compositeScore: null });
-    await seedScore("ok-no-band", { scoreBand: null });
-    await seedScore("insufficient-with-score", { state: "INSUFFICIENT_DATA" as const });
-    await seedScore("out-of-range", { compositeScore: 150, scoreBand: "GREEN" as const });
-    await seedScore("band-mismatch", { scoreBand: "GREEN" as const });
-    await seedScore("negative-sample", {
-      state: "INSUFFICIENT_DATA" as const,
-      compositeScore: null,
-      scoreBand: null,
-      sampleSize: -1,
-    });
-    await seedScore("bad-fill-rate", { fillRate7d: 2 });
-    await seedScore("percentile-order", { settleP50Ms: 5_000, settleP95Ms: 1_000 });
-    await seedScore("negative-duration", { settleP50Ms: -1, settleP95Ms: 1_000 });
+    // Reputation-score value coherence is enforced by PostgreSQL check
+    // constraints (migration 20260929090000_enforce_evidence_data_invariants).
+    // The integration test therefore seeds the reachable timestamp
+    // corruptions only; value incoherence stays covered by the pure audit
+    // unit tests. Prove the database refuses incoherent score rows too.
+    const invalidScoreAnchor = await createAnchor("invalid-score");
+    for (const invalidScore of [
+      { state: "OK" as const, compositeScore: 90, scoreBand: "AMBER" as const, sampleSize: 29 },
+      { state: "OK" as const, compositeScore: 150, scoreBand: "GREEN" as const, sampleSize: 30 },
+      { state: "OK" as const, compositeScore: 90, scoreBand: "GREEN" as const, sampleSize: 30 },
+    ]) {
+      await assert.rejects(
+        db.reputationScore.create({
+          data: { anchorId: invalidScoreAnchor, ...validScore, ...invalidScore },
+        }),
+      );
+    }
+
     await seedScore("future-score", { computedAt: new Date(now + DAY) });
     await seedScore("stale-score", { computedAt: new Date(now - DAY) });
 
@@ -292,18 +303,6 @@ test("seeded corruption classes are detected and the audit never mutates rows", 
       "TRANSFER_OUTCOME_TIMESTAMP_BEFORE_ANCHOR",
       "REPUTATION_SCORE_TIMESTAMP_FUTURE",
       "REPUTATION_SCORE_TIMESTAMP_BEFORE_ANCHOR",
-      "REPUTATION_STATE_OK_WITH_INSUFFICIENT_SAMPLE",
-      "REPUTATION_STATE_OK_WITHOUT_COMPOSITE_SCORE",
-      "REPUTATION_STATE_OK_WITHOUT_SCORE_BAND",
-      "REPUTATION_INSUFFICIENT_DATA_WITH_SCORE",
-      "REPUTATION_COMPOSITE_SCORE_OUT_OF_RANGE",
-      "REPUTATION_SCORE_BAND_MISMATCH",
-      "REPUTATION_SAMPLE_SIZE_NEGATIVE",
-      "REPUTATION_FILL_RATE_OUT_OF_RANGE",
-      "REPUTATION_PERCENTILE_ORDER",
-      "REPUTATION_DURATION_NEGATIVE",
-      "RATE_SNAPSHOT_NON_POSITIVE_AMOUNT",
-      "RATE_SNAPSHOT_NEGATIVE_FEE",
       "TRANSFER_OUTCOME_NEGATIVE_SETTLEMENT",
       "TRANSFER_OUTCOME_FILL_RATE_OUT_OF_RANGE",
     ];
