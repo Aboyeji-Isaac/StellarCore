@@ -93,6 +93,7 @@ console.log({ evidenceState, medianRate: data.medianRate });
 | GET | `/api/rates/history?corridor={slug}&days={1..365}` | `app/api/rates/history/route.ts` | yes |
 | GET | `/api/reputation` | `app/api/reputation/route.ts` | yes |
 | GET | `/api/reputation/{slug}` | `app/api/reputation/[slug]/route.ts` | yes |
+| GET | `/api/health` | `app/api/health/route.ts` | yes |
 | GET | `/api/internal/cron/refresh` | `app/api/internal/cron/refresh/route.ts` | **no** |
 
 ---
@@ -680,6 +681,35 @@ Same entry shape as the list route (all three states above), under a
 ```json
 { "error": { "code": "internal_error", "message": "Unable to load reputation." } }
 ```
+
+---
+
+## GET /api/health
+
+Says whether the app can reach its database, for uptime monitors. It runs one
+fixed `SELECT 1` with a 2-second time limit and reads no evidence. It accepts no
+query parameters, is rate limited like the other public routes, and is never
+cached (`Cache-Control: no-store`). The body never contains a version, host,
+database name, error text or timings.
+
+### 200 OK
+
+```json
+{ "status": "ok" }
+```
+
+### 503 Service Unavailable
+
+Returned when the database cannot be reached or does not answer within the time
+limit.
+
+```json
+{ "status": "unavailable" }
+```
+
+### 429 Too Many Requests
+
+The standard rate limit response, with `Retry-After`.
 
 ---
 

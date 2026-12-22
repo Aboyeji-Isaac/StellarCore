@@ -281,6 +281,14 @@ Running the bootstrap:
 6. Only then continue to the application deployment and scheduled refresh
    described below.
 
+## Uptime monitoring
+
+Point uptime monitors at `GET /api/health`. It returns `{"status":"ok"}` when
+the app can reach its database and HTTP 503 with `{"status":"unavailable"}` when
+it cannot, within about 2 seconds. It is rate limited like other public routes,
+so poll at a modest interval (for example once a minute). See
+[the API reference](api-reference.md#get-apihealth).
+
 ## Scheduler
 
 ### Cron secret rotation

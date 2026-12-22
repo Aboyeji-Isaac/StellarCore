@@ -26,6 +26,7 @@ export const PUBLIC_API_QUERY_PARAMETERS = Object.freeze({
   rateHistory: Object.freeze(["corridor", "days"] as const),
   reputation: Object.freeze([] as const),
   reputationDetail: Object.freeze([] as const),
+  health: Object.freeze([] as const),
 });
 
 export type PublicApiRoute = keyof typeof PUBLIC_API_QUERY_PARAMETERS;

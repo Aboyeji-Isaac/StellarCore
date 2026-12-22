@@ -22,6 +22,7 @@ import {
 } from "@/lib/api/http";
 import { readPaginationQuery } from "@/lib/api/pagination";
 import { rejectUnknownQueryParameters } from "@/lib/api/queryParameters";
+import { getHealthResult, type HealthDependencies } from "@/lib/api/health";
 import { getRateLimiter } from "@/lib/api/rateLimiter";
 import { staleEvidenceHeaders } from "@/lib/api/staleEvidence";
 
@@ -165,4 +166,17 @@ export async function handleCorridorFeedRequest(
       },
     });
   });
+}
+
+export async function handleHealthRequest(
+  request: Request,
+  dependencies: HealthDependencies = {},
+): Promise<Response> {
+  const decision = await getRateLimiter().check(request, Date.now());
+  if (!decision.allowed) return decision.response;
+
+  const rejected = rejectUnknownQueryParameters("health", new URL(request.url).searchParams);
+  if (rejected) return rejected;
+
+  return publicApiJsonResponse(await getHealthResult(dependencies), { "Cache-Control": "no-store" });
 }
