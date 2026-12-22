@@ -390,7 +390,7 @@ export function RateHistoryCoverageClient({
               />
             )}
             {corridors.kind === "error" && (
-              <p role="alert" className="mt-2 text-xs text-[#ee8f81]">
+              <p role="alert" className="mt-2 text-xs text-[var(--danger)]">
                 {corridors.message}
               </p>
             )}

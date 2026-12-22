@@ -43,9 +43,9 @@ export function SectionError({ message }: { message: string }) {
     <div
       role="alert"
       data-evidence-state="unavailable"
-      className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
+      className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-5 text-sm text-[var(--danger)]"
     >
-      <StateTag state="unavailable" className="text-[#ee8f81]" />
+      <StateTag state="unavailable" className="text-[var(--danger)]" />
       <p className="mt-2">{message}</p>
       <p className="mt-1 text-xs text-[var(--muted)]">
         Evidence could not be loaded. This does not mean it is absent.

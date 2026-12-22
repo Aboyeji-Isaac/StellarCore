@@ -26,6 +26,15 @@ deadline. A successful decision logs only a bounded hostname, decision,
 reason, and answer count. Paths, query strings, headers, credentials, response
 bodies, and resolved addresses are not logged.
 
+### Effect on anchor status
+
+Anchor sync separates the two kinds of denial. No request is sent in either.
+
+| Reason | SEP-1 failure code | Anchor status |
+| --- | --- | --- |
+| `DNS_FAILURE`, `DNS_TIMEOUT`, `NO_ADDRESSES` | `DOMAIN_LOOKUP_FAILURE` | Updated like any other failed sync |
+| `DISALLOWED_ADDRESS`, `MIXED_ADDRESSES`, `UNSUPPORTED_RUNTIME` | `EGRESS_POLICY` | Left as it was |
+
 ## Request identification
 
 Every outbound request sent through the shared egress transport (SEP-1
