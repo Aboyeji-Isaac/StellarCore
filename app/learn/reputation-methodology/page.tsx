@@ -127,8 +127,8 @@ export default function ReputationMethodologyPage() {
             <div className="mt-5 rounded-lg border border-[color-mix(in_srgb,var(--warn)_35%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] p-4" role="status" aria-label="Insufficient evidence example">
               <p className="text-sm font-medium text-[var(--warn)]">Not enough verified outcomes</p>
               <p className="mt-2 text-sm text-[var(--muted)]">
-                When eligibility is not met, StellarCore does not publish a numeric reputation score. The API and UI
-                represent this as insufficient evidence or not evaluated, with a null score.
+                When eligibility is not met, StellarCore does not publish a numeric reputation score; the API and UI
+                mark it as insufficient evidence or not evaluated with no score.
               </p>
             </div>
           </section>
