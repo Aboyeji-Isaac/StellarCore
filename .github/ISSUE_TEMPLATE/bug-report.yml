@@ -1,0 +1,47 @@
+name: Report a bug
+description: Something on the site or in the public API does not work as expected.
+title: "Bug: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not include passwords, tokens, wallet details or other personal information.
+        **Security problems:** do not open a public issue. Use private vulnerability reporting instead (link below the issue templates).
+  - type: input
+    id: location
+    attributes:
+      label: Page or API endpoint
+      description: The page address or endpoint where it happens.
+      placeholder: "https://stellarcore-chi.vercel.app/dashboard or /api/rates?corridor=usdc-us-brl-br"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead. Add a screenshot or the response body if it helps.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: "Chrome 131 on Android, Safari 18 on macOS, curl, ..."
+    validations:
+      required: false
