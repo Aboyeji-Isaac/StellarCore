@@ -25,6 +25,7 @@ export type PublicCorridorDetail = PublicCorridor & Readonly<{
 export type PublicCorridorsResponse = Readonly<{
   corridors: readonly PublicCorridor[];
   count: number;
+  total?: number;
 }>;
 
 export type PublicCorridorResponse = Readonly<{
