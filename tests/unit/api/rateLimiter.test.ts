@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  clientIp,
   createRateLimiter,
   getRateLimiter,
+  MAX_RATE_LIMIT_ENTRIES,
   PUBLIC_RATE_LIMIT,
   PUBLIC_RATE_LIMIT_WINDOW_MS,
   RATE_LIMIT_ERROR_BODY,
@@ -122,6 +124,7 @@ test("every current public GET route enforces the shared limiter", () => {
     ["../../../app/api/corridors/route.ts", "handleCorridorsRequest"],
     ["../../../app/api/rates/route.ts", "handleRatesRequest"],
     ["../../../app/api/rates/history/route.ts", "handleRateHistoryRequest"],
+    ["../../../app/api/health/route.ts", "handleHealthRequest"],
   ] as const;
 
   for (const [relative, handler] of delegatedRoutes) {
@@ -152,6 +155,56 @@ test("every current public GET route enforces the shared limiter", () => {
     "utf8",
   );
   assert.doesNotMatch(internalCron, /@\/lib\/api\/rateLimiter/);
+});
+
+test("invalid and very long address headers are not stored raw and share anonymous", async () => {
+  const longHeader = "x".repeat(5_000);
+  assert.equal(clientIp(requestWithIp(longHeader)), "anonymous");
+  assert.equal(clientIp(requestWithIp("not-an-ip")), "anonymous");
+  assert.equal(clientIp(requestWithIp("999.999.999.999")), "anonymous");
+
+  const limiter = createRateLimiter(2, 60_000);
+  const now = 1_700_000_000_000;
+  assert.equal((await limiter.check(requestWithIp("garbage-one"), now)).allowed, true);
+  assert.equal((await limiter.check(requestWithIp(longHeader), now)).allowed, true);
+  assert.equal((await limiter.check(requestWithIp("garbage-two"), now)).allowed, false);
+});
+
+test("IPv4, IPv4-mapped IPv6, and IPv6 /64 prefix grouping normalize keys", async () => {
+  assert.equal(clientIp(requestWithIp("198.51.100.1")), "198.51.100.1");
+  assert.equal(clientIp(requestWithIp("::ffff:198.51.100.1")), "198.51.100.1");
+  assert.equal(
+    clientIp(requestWithIp("2001:db8:abcd:0012::1")),
+    clientIp(requestWithIp("2001:db8:abcd:12:ffff::99")),
+  );
+  assert.notEqual(
+    clientIp(requestWithIp("2001:db8:abcd:0012::1")),
+    clientIp(requestWithIp("2001:db8:abcd:0013::1")),
+  );
+
+  const limiter = createRateLimiter(1, 60_000);
+  const now = 1_700_000_000_000;
+  assert.equal((await limiter.check(requestWithIp("2001:db8:abcd:12::1"), now)).allowed, true);
+  assert.equal((await limiter.check(requestWithIp("2001:db8:abcd:12::2"), now)).allowed, false);
+  assert.equal((await limiter.check(requestWithIp("2001:db8:abcd:13::1"), now)).allowed, true);
+});
+
+test("maxEntries bounds memory, keeps limiter active via overflow bucket, and resets next minute", async () => {
+  assert.equal(MAX_RATE_LIMIT_ENTRIES, 10_000);
+  const limiter = createRateLimiter(1, 60_000, 3);
+  const now = 1_700_000_000_000;
+
+  // Dedicated buckets (maxEntries - 1 = 2)
+  assert.equal((await limiter.check(requestWithIp("198.51.100.1"), now)).allowed, true);
+  assert.equal((await limiter.check(requestWithIp("198.51.100.2"), now)).allowed, true);
+
+  // Unseen IPs share the single overflow bucket and stay rate limited
+  assert.equal((await limiter.check(requestWithIp("198.51.100.3"), now)).allowed, true);
+  assert.equal((await limiter.check(requestWithIp("198.51.100.4"), now)).allowed, false);
+
+  // Next minute clears all buckets including overflow
+  const nextWindow = now + 60_000;
+  assert.equal((await limiter.check(requestWithIp("198.51.100.4"), nextWindow)).allowed, true);
 });
 
 test("429 responses include Retry-After whole seconds from 1 to 60 across the window", async () => {

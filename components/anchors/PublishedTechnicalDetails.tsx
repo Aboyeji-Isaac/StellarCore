@@ -46,7 +46,7 @@ export function PublishedTechnicalDetails({ details, status }: Props) {
             </a>
           </p>
           {status === "DOWN" || status === "DEGRADED" ? (
-            <p role="note" className="mt-3 text-xs text-[#f3b864]" data-published-details-notice="last-successful-sync">
+            <p role="note" className="mt-3 text-xs text-[var(--warn)]" data-published-details-notice="last-successful-sync">
               The latest sync did not succeed. These details are from the last successful sync and have not been
               checked again since.
             </p>

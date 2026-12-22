@@ -38,7 +38,7 @@ export const MAX_OFFSET_ROWS = 200;
 function TimestampCell({ raw, utc }: Readonly<{ raw: string | null; utc: string | null }>) {
   if (utc === null) {
     return (
-      <span className="text-[#ee8f81]">
+      <span className="text-[var(--danger)]">
         Unavailable{raw !== null ? <span className="block break-all font-mono text-[11px]">raw: {raw}</span> : null}
       </span>
     );
@@ -200,7 +200,7 @@ export function CaptureOffsetsView({
         <div
           role="alert"
           data-testid="capture-offsets-refresh-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p className="font-semibold">
             Request failed: could not load the {failure.requestedDays}-day history: {failure.message}
@@ -213,7 +213,7 @@ export function CaptureOffsetsView({
           <button
             type="button"
             onClick={() => handleWindowChange(failure.requestedDays, true)}
-            className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Retry
           </button>
@@ -224,7 +224,7 @@ export function CaptureOffsetsView({
         <div
           role="alert"
           data-testid="capture-offsets-initial-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p>
             Unable to load rate history{initialError ? `: ${initialError}` : "."} This is a request
@@ -235,7 +235,7 @@ export function CaptureOffsetsView({
             <button
               type="button"
               onClick={() => handleWindowChange(initialDays, true)}
-              className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               Retry request
             </button>
@@ -247,7 +247,7 @@ export function CaptureOffsetsView({
             <div
               role="status"
               data-testid="capture-offsets-stale"
-              className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
+              className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-xs text-[var(--caution)]"
             >
               <p className="font-medium">
                 Stale fallback: these offsets come from a previously saved copy of the{" "}
@@ -356,7 +356,7 @@ export function CaptureOffsetsView({
                     be computed.
                   </p>
                 ) : (
-                  <div className="mt-5 overflow-x-auto" tabIndex={0} aria-label="Capture offsets table, scrollable">
+                  <div className="mt-5 overflow-x-auto" role="region" tabIndex={0} aria-label="Capture offsets table, scrollable">
                     <table className="w-full min-w-[720px] border-collapse text-left text-sm">
                       <caption className="pb-2 text-left text-xs text-[var(--muted)]">
                         Signed offset = observation capture time − point snapshot time (

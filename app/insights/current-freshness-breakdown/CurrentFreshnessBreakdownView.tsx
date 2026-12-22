@@ -129,7 +129,7 @@ export function CurrentFreshnessBreakdownView({
         <div
           role="alert"
           data-testid="freshness-breakdown-refresh-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p className="font-semibold">
             Could not refresh current rates: {failure.message}
@@ -142,7 +142,7 @@ export function CurrentFreshnessBreakdownView({
           <button
             type="button"
             onClick={handleRetry}
-            className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Retry
           </button>
@@ -151,13 +151,13 @@ export function CurrentFreshnessBreakdownView({
         <div
           role="alert"
           data-testid="freshness-breakdown-initial-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p>Unable to load current rates{initialError ? `: ${initialError}` : "."}.</p>
           <button
             type="button"
             onClick={handleRetry}
-            className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Retry request
           </button>
@@ -168,7 +168,7 @@ export function CurrentFreshnessBreakdownView({
         <div
           role="status"
           data-testid="freshness-breakdown-degraded"
-          className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-xs text-[var(--caution)]"
         >
           <p className="font-medium">
             Displaying a verified stale copy of the latest rates due to temporary database unavailability.
@@ -232,7 +232,7 @@ export function CurrentFreshnessBreakdownView({
                           : "all ages reported"}
                       </dd>
                       {group.hasNegativeAge ? (
-                        <dd className="mt-1 text-xs text-[rgba(238,143,129,0.9)]">
+                        <dd className="mt-1 text-xs text-[color-mix(in_srgb,var(--danger)_90%,transparent)]">
                           Negative age values present (as reported)
                         </dd>
                       ) : null}

@@ -1,5 +1,11 @@
 
-import { publicApiErrorResult } from "@/lib/api/errors";
+import {
+  consolePublicApiErrorReporter,
+  publicApiErrorResult,
+  REQUEST_ID_HEADER,
+  type PublicApiErrorReporter,
+} from "@/lib/api/errors";
+import { currentRequestId, generateRequestId } from "@/lib/api/requestContext";
 import { API_SECURITY_HEADERS } from "@/lib/security/browserHeaders";
 import type { PublicApiErrorCode } from "@/types/api/errors";
 
@@ -9,6 +15,7 @@ export const PUBLIC_API_EXPOSED_HEADERS = Object.freeze([
   "X-Evidence-Expires-At",
   "X-Evidence-Source-Time",
   "Warning",
+  "X-Request-Id",
 ] as const);
 
 export const PUBLIC_API_CORS_HEADERS: Readonly<Record<string, string>> =
@@ -58,6 +65,7 @@ export async function respondUnlessRequestAborted(
 export function publicApiJsonResponse(
   result: PublicApiHttpResult,
   headers: Readonly<Record<string, string>> = {},
+  options: Readonly<{ requestId?: string }> = {},
 ): Response {
   const isError = result.status >= 400;
   const mergedHeaders: Record<string, string> = {};
@@ -65,6 +73,9 @@ export function publicApiJsonResponse(
   for (const [key, value] of Object.entries(headers)) {
     const lowerKey = key.toLowerCase();
     if (isError && lowerKey === "cache-control") {
+      continue;
+    }
+    if (lowerKey === REQUEST_ID_HEADER.toLowerCase()) {
       continue;
     }
     if (
@@ -91,6 +102,10 @@ export function publicApiJsonResponse(
   for (const [key, value] of Object.entries(API_SECURITY_HEADERS)) {
     mergedHeaders[key] = value;
   }
+
+  // One server-generated reference per request; a caller-supplied value is never reused.
+  mergedHeaders[REQUEST_ID_HEADER] =
+    options.requestId ?? currentRequestId() ?? generateRequestId();
 
   return Response.json(result.body, {
     status: result.status,
@@ -119,21 +134,38 @@ export function publicApiErrorResponse<Code extends PublicApiErrorCode>(
   code: Code,
   message: string,
   headers: Readonly<Record<string, string>> = {},
+  options: Readonly<{ requestId?: string }> = {},
 ): Response {
   return publicApiJsonResponse(
     publicApiErrorResult(code, message),
     headers,
+    options,
   );
 }
 
 export function publicApiUnexpectedErrorResponse(
-  _error?: unknown,
+  error?: unknown,
   message: string = "An unexpected error occurred.",
   headers: Readonly<Record<string, string>> = {},
+  options: Readonly<{
+    route?: string;
+    operation?: string;
+    reportError?: PublicApiErrorReporter;
+  }> = {},
 ): Response {
+  const requestId = currentRequestId() ?? generateRequestId();
+  if (error !== undefined) {
+    (options.reportError ?? consolePublicApiErrorReporter)(error, {
+      operation: options.operation ?? "public-api.unexpected",
+      code: "internal_error",
+      requestId,
+      ...(options.route ? { route: options.route } : {}),
+    });
+  }
   return publicApiErrorResponse(
     "internal_error",
     message,
     headers,
+    { requestId },
   );
 }

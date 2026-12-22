@@ -179,6 +179,23 @@ export function describeEvidence(outcome: ExplorerOutcome): readonly EvidenceNot
     return [{ kind: "unavailable", title: "Network error", detail: outcome.message }];
   }
 
+  if (outcome.endpoint === "health.check") {
+    if (outcome.statusClass === "success" && isRecord(outcome.body) && outcome.body.status === "ok") {
+      return [{
+        kind: "persisted",
+        title: "Database reachable",
+        detail: "The app reached its database. This says nothing about rate or reputation evidence.",
+      }];
+    }
+    if (outcome.status === 503) {
+      return [{
+        kind: "unavailable",
+        title: "Database unreachable (503)",
+        detail: "The app could not reach its database within the health check's time limit.",
+      }];
+    }
+  }
+
   if (outcome.statusClass !== "success") {
     const envelope = readErrorEnvelope(outcome.body);
     const detail = envelope

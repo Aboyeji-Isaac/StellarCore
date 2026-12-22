@@ -281,7 +281,31 @@ Running the bootstrap:
 6. Only then continue to the application deployment and scheduled refresh
    described below.
 
+## Uptime monitoring
+
+Point uptime monitors at `GET /api/health`. It returns `{"status":"ok"}` when
+the app can reach its database and HTTP 503 with `{"status":"unavailable"}` when
+it cannot, within about 2 seconds. It is rate limited like other public routes,
+so poll at a modest interval (for example once a minute). See
+[the API reference](api-reference.md#get-apihealth).
+
 ## Scheduler
+
+### Refresh time limits (#904)
+
+All values are in `lib/scheduled/timeBudget.ts`:
+
+| Setting | Value | Meaning |
+|---|---|---|
+| `REFRESH_MAX_DURATION_SECONDS` | 60 | The refresh route's `maxDuration`, within the Vercel Hobby limit. |
+| `RATE_CAPTURE_BUDGET_MS` | 35,000 | Time rate capture may use, leaving the rest for suppression bookkeeping and reputation evaluation. |
+| `MIN_TIME_TO_START_SOURCE_MS` | 10,000 | A new source starts only while at least this much of the capture budget remains (one outbound request's time limit). |
+
+When the budget runs low, StellarCore stops starting new sources, still
+evaluates reputation, and returns a summary. Sources not started are listed in
+`rates.skippedForTime` with the code `TIME_BUDGET_EXHAUSTED`. They are counted as
+skipped, not failed, so they never count toward permanent suppression. A request
+already in progress is never cut off, so a capture is saved whole or not at all.
 
 ### Cron secret rotation
 
@@ -384,3 +408,17 @@ npm run suppression:reactivate
 The command resets the suppression counter/state only. It never deletes,
 rewrites, or fabricates evidence. The source is eligible for the next scheduled
 run, where normal validation and quote handling apply again.
+
+## Summary
+
+> Moved from the project README (#898) so the README stays short.
+
+
+StellarCore targets Vercel Node.js functions with managed PostgreSQL and Prisma ORM. The full staged deployment procedure is in this guide; it does not provision or deploy infrastructure.
+
+- Use Node.js 22.x and `npm run build`; existing `postinstall` generates Prisma Client.
+- Set server-only `DATABASE_URL` and `CRON_SECRET`; `DIRECT_URL` is not used.
+- Apply tracked migrations only through the manual **Deploy production migrations** GitHub Actions workflow (`.github/workflows/deploy-production-migrations.yml`, `workflow_dispatch` only), which runs `npx prisma migrate deploy` — never ordinary Vercel builds or previews. See this guide.
+- Synchronize the reviewed registry through the manual **Bootstrap production registry** GitHub Actions workflow (`.github/workflows/bootstrap-production-registry.yml`, `workflow_dispatch` only), which runs `npm run bootstrap:registry` once after migration and before the first refresh; it is idempotent and may be re-run after a reviewed registry change. See this guide.
+- The Hobby-compatible Vercel Cron calls the authenticated refresh route daily at `0 0 * * *`.
+- Keep production database and cron secrets out of preview deployments until isolated preview infrastructure exists.

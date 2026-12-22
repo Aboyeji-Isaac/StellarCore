@@ -5,6 +5,8 @@ const ROOTS = ["app", "lib", "scripts"] as const;
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs"]);
 
 const REVIEWED_RAW_SQL_FILES = new Set([
+  // Health check: a fixed `SELECT 1` with no parameters (#906).
+  "lib/api/health.ts",
   "lib/config/environmentGuardDb.ts",
   "lib/rates/latestRateRepository.ts",
   "lib/rates/rateHistoryRepository.ts",

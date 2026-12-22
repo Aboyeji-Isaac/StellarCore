@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCorridorApiResult } from "@/lib/api/corridors";
+import { resolveDetailRecord, safeDetailPanel } from "@/lib/api/detailPageHelpers";
 import { getRatesApiResult } from "@/lib/api/rates";
 import { getRateHistoryApiResult } from "@/lib/api/rateHistory";
-import { CorridorDetailView, CorridorPageError } from "./CorridorDetailView";
+import type { RatesApiResult } from "@/types/api/rates";
+import type { RateHistoryApiResult } from "@/types/api/rateHistory";
+import { sharingMetadata } from "@/lib/seo/sharing";
+import { CorridorDetailView } from "./CorridorDetailView";
 
 type Props = Readonly<{ params: Promise<Readonly<{ slug: string }>> }>;
 
@@ -11,36 +15,53 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const result = await getCorridorApiResult(slug);
-  if (result.status === 200) {
-    const { corridor } = result.body;
-    return {
-      title: `${corridor.sourceAsset} → ${corridor.destinationAsset} — StellarCore`,
-      description: `Read-only evidence for the ${corridor.sourceCountry} to ${corridor.destinationCountry} corridor.`,
-      alternates: {
-        types: {
-          "application/atom+xml": `/corridors/${slug}/feed.xml`,
+  try {
+    const result = await getCorridorApiResult(slug);
+    if (result.status === 200) {
+      const { corridor } = result.body;
+      const metadata = sharingMetadata({
+        title: `${corridor.sourceAsset} → ${corridor.destinationAsset} — StellarCore`,
+        description: `Read-only evidence for the ${corridor.sourceCountry} to ${corridor.destinationCountry} corridor.`,
+        path: `/corridors/${slug}`,
+      });
+      return {
+        ...metadata,
+        alternates: {
+          ...metadata.alternates,
+          types: {
+            "application/atom+xml": `/corridors/${slug}/feed.xml`,
+          },
         },
-      },
-    };
+      };
+    }
+    if (result.status === 400 || result.status === 404) {
+      return { title: "Corridor not found — StellarCore" };
+    }
+    return { title: "Corridor unavailable — StellarCore" };
+  } catch {
+    return { title: "Corridor unavailable — StellarCore" };
   }
-  if (result.status === 400 || result.status === 404) {
-    return { title: "Corridor not found — StellarCore" };
-  }
-  return { title: "Corridor unavailable — StellarCore" };
 }
 
 export default async function CorridorPage({ params }: Props) {
   const { slug } = await params;
-  const corridorResult = await getCorridorApiResult(slug);
-  if (corridorResult.status === 404 || corridorResult.status === 400) notFound();
-  if (corridorResult.status !== 200) {
-    return <CorridorPageError message={corridorResult.body.error.message} />;
-  }
+  const corridorResult = await resolveDetailRecord("corridor", () => getCorridorApiResult(slug));
+  if (!corridorResult) notFound();
 
   const { corridor } = corridorResult.body;
-  const ratesResult = await getRatesApiResult(slug);
-  const historyResult = await getRateHistoryApiResult(slug);
+  const ratesFallback: RatesApiResult = {
+    status: 500,
+    body: { error: { code: "internal_error", message: "Unable to read rates." } },
+  };
+  const historyFallback: RateHistoryApiResult = {
+    status: 500,
+    body: { error: { code: "internal_error", message: "Unable to read rate history." } },
+  };
+
+  const [ratesResult, historyResult] = await Promise.all([
+    safeDetailPanel(() => getRatesApiResult(slug), (result) => result, ratesFallback),
+    safeDetailPanel(() => getRateHistoryApiResult(slug), (result) => result, historyFallback),
+  ]);
 
   return (
     <CorridorDetailView

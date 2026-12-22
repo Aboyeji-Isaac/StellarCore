@@ -4,13 +4,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SEPS } from "@/constants/seps";
+import { sharingMetadata } from "@/lib/seo/sharing";
 import { getAnchorApiResult } from "@/lib/api/anchors";
+import { resolveDetailRecord } from "@/lib/api/detailPageHelpers";
 import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
 import { getRecentAnchorChecks } from "@/lib/stellar/anchorCheckRepository";
 import { RecentAnchorChecksSection } from "@/components/anchors/RecentAnchorChecksSection";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import { PublishedTechnicalDetails } from "@/components/anchors/PublishedTechnicalDetails";
+import { PublishedTransferSettings } from "@/components/anchors/PublishedTransferSettings";
 import { ReputationMetricsList } from "@/components/reputation/ReputationMetricsList";
 import { RetainedReputationNotice } from "@/components/reputation/RetainedReputationNotice";
 import { AnchorErrorState } from "./AnchorErrorState";
@@ -28,27 +31,29 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const result = await getAnchorApiResult(slug);
-  if (result.status === 200) {
-    const { anchor } = result.body;
-    return {
-      title: `${anchor.name} — StellarCore`,
-      description: `Read-only anchor detail for ${anchor.name} (${anchor.homeDomain}).`,
-    };
+  try {
+    const result = await getAnchorApiResult(slug);
+    if (result.status === 200) {
+      const { anchor } = result.body;
+      return sharingMetadata({
+        title: `${anchor.name} — StellarCore`,
+        description: `Read-only anchor detail for ${anchor.name} (${anchor.homeDomain}).`,
+        path: `/anchors/${slug}`,
+      });
+    }
+    if (result.status === 400 || result.status === 404) {
+      return { title: "Anchor not found — StellarCore" };
+    }
+    return { title: "Anchor unavailable — StellarCore" };
+  } catch {
+    return { title: "Anchor unavailable — StellarCore" };
   }
-  if (result.status === 400 || result.status === 404) {
-    return { title: "Anchor not found — StellarCore" };
-  }
-  return { title: "Anchor unavailable — StellarCore" };
 }
 
 export default async function AnchorPage({ params }: Props) {
   const { slug } = await params;
-  const anchorResult = await getAnchorApiResult(slug);
-  if (anchorResult.status === 404 || anchorResult.status === 400) notFound();
-  if (anchorResult.status !== 200) {
-    return <AnchorErrorState message={anchorResult.body.error.message} />;
-  }
+  const anchorResult = await resolveDetailRecord("anchor", () => getAnchorApiResult(slug));
+  if (!anchorResult) notFound();
 
   const { anchor } = anchorResult.body;
   const sync = syncPresentation(anchor.status);
@@ -139,6 +144,7 @@ export default async function AnchorPage({ params }: Props) {
           </section>
 
           <PublishedTechnicalDetails details={anchor.publishedDetails} status={anchor.status} />
+          <PublishedTransferSettings settings={anchor.publishedTransferSettings} />
 
           <section aria-labelledby="corridors-heading" className="mt-10">
             <p className="eyebrow">Associated corridors</p>
@@ -197,9 +203,9 @@ function ReputationReadFailure() {
     <div
       role="alert"
       data-reputation-state="error"
-      className="mt-5 rounded-lg border border-[rgba(238,143,129,0.35)] bg-[var(--surface)] p-5"
+      className="mt-5 rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--surface)] p-5"
     >
-      <p className="text-sm text-[#ee8f81]">Unable to load reputation evidence.</p>
+      <p className="text-sm text-[var(--danger)]">Unable to load reputation evidence.</p>
       <p className="mt-2 text-xs text-[var(--muted)]">
         Reload this page to try again. Other anchor details remain available.
       </p>
@@ -296,9 +302,9 @@ type BadgeTone = "positive" | "warning" | "negative" | "neutral";
 const TONE_CLASSES: Record<BadgeTone, string> = {
   positive:
     "bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] text-[var(--accent)] border-[color-mix(in_srgb,var(--accent)_45%,transparent)]",
-  warning: "bg-[rgba(243,184,100,0.14)] text-[#f3b864] border-[rgba(243,184,100,0.4)]",
-  negative: "bg-[rgba(238,143,129,0.14)] text-[#ee8f81] border-[rgba(238,143,129,0.4)]",
-  neutral: "bg-[var(--ghost)] text-[var(--muted)] border-[rgba(255,255,255,0.14)]",
+  warning: "bg-[color-mix(in_srgb,var(--warn)_14%,transparent)] text-[var(--warn)] border-[color-mix(in_srgb,var(--warn)_40%,transparent)]",
+  negative: "bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] text-[var(--danger)] border-[color-mix(in_srgb,var(--danger)_40%,transparent)]",
+  neutral: "bg-[var(--ghost)] text-[var(--muted)] border-[color-mix(in_srgb,var(--line-base)_14%,transparent)]",
 };
 
 function Badge({ tone, label }: { tone: BadgeTone; label: string }) {
@@ -310,5 +316,3 @@ function Badge({ tone, label }: { tone: BadgeTone; label: string }) {
     </span>
   );
 }
-
-

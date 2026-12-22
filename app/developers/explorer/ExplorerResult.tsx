@@ -89,6 +89,7 @@ export function ExplorerResult({
         <div className="mt-5">
           <h3 className="text-xs uppercase tracking-wide text-[var(--muted)]">Response JSON</h3>
           <pre
+            role="region"
             tabIndex={0}
             aria-label="Response JSON"
             className="mt-2 max-h-[32rem] overflow-auto rounded-md border border-[var(--ghost)] bg-[var(--black)] p-3 font-mono text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"

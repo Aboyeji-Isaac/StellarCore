@@ -20,6 +20,7 @@ export const EXPLORER_ENDPOINT_IDS = [
   "rates.history",
   "reputation.list",
   "reputation.detail",
+  "health.check",
 ] as const;
 
 export type ExplorerEndpointId = (typeof EXPLORER_ENDPOINT_IDS)[number];
@@ -117,6 +118,14 @@ export const EXPLORER_ENDPOINTS: Readonly<Record<ExplorerEndpointId, ExplorerEnd
       pathTemplate: "/api/reputation/:anchor",
       description: "Reputation evaluation state for one reviewed anchor.",
       required: Object.freeze(["anchor"] as const),
+      optional: Object.freeze([]),
+    }),
+    "health.check": Object.freeze({
+      id: "health.check",
+      label: "Health check",
+      pathTemplate: "/api/health",
+      description: "Whether the app can reach its database, for uptime monitors.",
+      required: Object.freeze([]),
       optional: Object.freeze([]),
     }),
   });
@@ -268,6 +277,8 @@ function composePath(
       return "/api/reputation";
     case "reputation.detail":
       return `/api/reputation/${segment(params.anchor)}`;
+    case "health.check":
+      return "/api/health";
   }
 }
 
@@ -280,6 +291,7 @@ const ALLOWLISTED_PATH_PATTERNS: readonly RegExp[] = Object.freeze([
   /^\/api\/rates\/history\?corridor=[a-z0-9]+(?:-[a-z0-9]+)*&days=[1-9][0-9]*$/,
   /^\/api\/reputation$/,
   /^\/api\/reputation\/[a-z0-9]+(?:-[a-z0-9]+)*$/,
+  /^\/api\/health$/,
 ]);
 
 /**

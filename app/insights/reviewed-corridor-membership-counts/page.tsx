@@ -173,7 +173,7 @@ export default async function ReviewedCorridorMembershipCountsPage() {
         {all.status === "error" && (
           <div
             role="alert"
-            className="mt-8 rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
+            className="mt-8 rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-5 text-sm text-[var(--danger)]"
           >
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">Unavailable</p>
             <p className="mt-2">
@@ -189,7 +189,7 @@ export default async function ReviewedCorridorMembershipCountsPage() {
         {all.status === "ok" && all.corridors.length === 0 && (
           <div
             role="alert"
-            className="mt-8 rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
+            className="mt-8 rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-5 text-sm text-[var(--danger)]"
           >
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">Empty directory</p>
             <p className="mt-2">No reviewed corridors were returned from the directory.</p>

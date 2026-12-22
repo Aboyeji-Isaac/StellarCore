@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/pagination";
 import { transferCapable } from "@/lib/stellar/anchors";
 import { serializePublishedDetails } from "@/lib/stellar/anchorPublishedDetails";
+import { serializeTransferSettings } from "@/lib/stellar/anchorTransferSettingsPublic";
 import {
   consolePublicApiErrorReporter,
   publicApiErrorResult,
@@ -132,6 +133,10 @@ export function serializeAnchorDetail(
     ? serializePublishedDetails(record.publishedDetails)
     : null;
 
+  const publishedTransferSettings = record.publishedTransferSettings
+    ? serializeTransferSettings(record.publishedTransferSettings)
+    : null;
+
   return Object.freeze({
     slug: record.slug,
     name: record.name,
@@ -141,6 +146,7 @@ export function serializeAnchorDetail(
     isTransferCapable: transferCapable(seps),
     corridors,
     ...(publishedDetails ? { publishedDetails } : {}),
+    ...(publishedTransferSettings ? { publishedTransferSettings } : {}),
   });
 }
 

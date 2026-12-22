@@ -4,6 +4,7 @@ import {
   type ReputationEvaluationRunSummary,
 } from "@/lib/reputation/run";
 import { classifyPermanentScheduledFailure } from "@/lib/scheduled/suppression";
+import { TIME_BUDGET_EXHAUSTED } from "@/lib/scheduled/timeBudget";
 import {
   PRISMA_SUPPRESSION_REPOSITORY,
   type SuppressionRepository,
@@ -75,6 +76,13 @@ const DEFAULT_DEPENDENCIES = Object.freeze({
 }) satisfies ScheduledRefreshDependencies;
 
 function toScheduledRates(summary: SafeLiveRateRunSummary): ScheduledRefreshResult["rates"] {
+  const skippedForTime = summary.skippedSources
+    .filter((source) => source.reason === TIME_BUDGET_EXHAUSTED)
+    .map((source) => Object.freeze({
+      anchorSlug: source.anchorSlug,
+      corridorSlug: source.corridorSlug,
+      code: TIME_BUDGET_EXHAUSTED,
+    }));
   return Object.freeze({
     attempted: summary.totalAttempted,
     succeeded: summary.succeeded,
@@ -84,6 +92,7 @@ function toScheduledRates(summary: SafeLiveRateRunSummary): ScheduledRefreshResu
       ? { suppressed: summary.suppressed }
       : {}),
     failures: Object.freeze(summary.failures.map((failure) => Object.freeze({ ...failure }))),
+    ...(skippedForTime.length > 0 ? { skippedForTime: Object.freeze(skippedForTime) } : {}),
   });
 }
 
