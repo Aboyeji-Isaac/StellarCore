@@ -87,7 +87,7 @@ export default async function MonitoringPage() {
 
         <header className="mt-8 max-w-3xl">
           <p className="eyebrow">Persisted sync status</p>
-          <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={{ fontFamily: "var(--display)" }}>
+          <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
             Anchor synchronization overview
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--muted)]">
@@ -103,9 +103,9 @@ export default async function MonitoringPage() {
               return (
                 <div
                   key={status}
-                  className={`rounded-lg border p-6 border-[var(--ghost)] ${tone === "positive" ? "bg-[color-mix(in_srgb,var(--accent)_18%,transparent)]" : tone === "warning" ? "bg-[rgba(243,184,100,0.14)]" : tone === "negative" ? "bg-[rgba(238,143,129,0.14)]" : "bg-[var(--ghost)]"} ${tone === "positive" ? "text-[var(--accent)]" : tone === "warning" ? "text-[#f3b864]" : tone === "negative" ? "text-[#ee8f81]" : "text-[var(--muted)]"}`}
+                  className={`rounded-lg border p-4 border-[var(--ghost)] sm:p-6 ${tone === "positive" ? "bg-[color-mix(in_srgb,var(--accent)_18%,transparent)]" : tone === "warning" ? "bg-[rgba(243,184,100,0.14)]" : tone === "negative" ? "bg-[rgba(238,143,129,0.14)]" : "bg-[var(--ghost)]"} ${tone === "positive" ? "text-[var(--accent)]" : tone === "warning" ? "text-[#f3b864]" : tone === "negative" ? "text-[#ee8f81]" : "text-[var(--muted)]"}`}
                 >
-                  <p className="text-xs font-medium uppercase tracking-wide whitespace-nowrap">{STATUS_LABELS[status as keyof typeof STATUS_LABELS]}</p>
+                  <p className="break-words text-xs font-medium uppercase tracking-wide">{STATUS_LABELS[status as keyof typeof STATUS_LABELS]}</p>
                   <p className="text-4xl font-bold">{count}</p>
                   <p className="text-xs mt-1">{count} {count === 1 ? "anchor" : "anchors"}</p>
                 </div>
@@ -130,13 +130,13 @@ export default async function MonitoringPage() {
               href={`/anchors/${anchor.slug}`}
               className="rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)] focus-visible:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
             >
-              <h3 className="text-lg text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>
+              <h3 className="break-words text-lg text-[var(--white)] display-font">
                 {anchor.name}
               </h3>
-              <p className="mt-1 text-xs text-[var(--muted)]">
+              <p className="mt-1 break-words text-xs text-[var(--muted)]">
                 {anchor.homeDomain}
               </p>
-              <Badge tone="neutral" label={anchor.isTransferCapable ? "Transfer interface advertised" : "No transfer interface advertised"} />
+              <Badge wrap tone="neutral" label={anchor.isTransferCapable ? "Transfer interface advertised" : "No transfer interface advertised"} />
             </Link>
           ))}
         </div>

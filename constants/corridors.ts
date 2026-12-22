@@ -32,6 +32,22 @@ const corridorRegistry = [
     assetCodeTo: "BRL",
     countryTo: "BR",
   }),
+  // Live SEP-1 NGNC NGN anchor (LINK) with SEP-24 withdrawals enabled; no SEP-38 rate source.
+  Object.freeze({
+    slug: "ngnc-ng-ngn-ng",
+    assetCodeFrom: "NGNC",
+    countryFrom: "NG",
+    assetCodeTo: "NGN",
+    countryTo: "NG",
+  }),
+  // Live SEP-1 DZT DZD anchor (SofizPay) with SEP-24 deposits and withdrawals enabled; no SEP-38 rate source.
+  Object.freeze({
+    slug: "dzt-dz-dzd-dz",
+    assetCodeFrom: "DZT",
+    countryFrom: "DZ",
+    assetCodeTo: "DZD",
+    countryTo: "DZ",
+  }),
 ] as const satisfies readonly CorridorRegistryEntry[];
 
 const anchorCorridorRegistry = [
@@ -46,6 +62,14 @@ const anchorCorridorRegistry = [
   Object.freeze({
     anchorSlug: "zeam",
     corridorSlugs: Object.freeze(["usdc-us-brl-br"]),
+  }),
+  Object.freeze({
+    anchorSlug: "link",
+    corridorSlugs: Object.freeze(["ngnc-ng-ngn-ng"]),
+  }),
+  Object.freeze({
+    anchorSlug: "sofizpay",
+    corridorSlugs: Object.freeze(["dzt-dz-dzd-dz"]),
   }),
 ] as const satisfies readonly AnchorCorridorRegistryEntry[];
 

@@ -35,18 +35,29 @@ export function CorridorDetailView({ corridor, ratesResult, historyResult }: Pro
 
           <header className="mt-8 max-w-3xl">
             <p className="eyebrow">Corridor detail</p>
-            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={{ fontFamily: "var(--display)" }}>
+            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
               {corridor.sourceAsset} ({formatCountryName(corridor.sourceCountry)}) → {corridor.destinationAsset} ({formatCountryName(corridor.destinationCountry)})
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
               Read-only corridor evidence from StellarCore&apos;s persisted APIs. Configuration and advertised
               interfaces are shown separately from current rate observations.
             </p>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+              <a
+                href={`/corridors/${corridor.slug}/feed.xml`}
+                className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+              >
+                Follow new rate observations (Atom feed)
+              </a>
+              {" "}
+              in a feed reader. No account or contact details are needed. Entries are recorded indicative rates, not
+              offers or firm quotes.
+            </p>
           </header>
 
           <section aria-labelledby="anchors-heading" className="mt-10">
             <p className="eyebrow">Associated anchors</p>
-            <h2 id="anchors-heading" className="mt-2 text-2xl" style={{ fontFamily: "var(--display)" }}>
+            <h2 id="anchors-heading" className="mt-2 text-2xl display-font">
               {corridor.anchorCount} {corridor.anchorCount === 1 ? "anchor" : "anchors"}
             </h2>
             {corridor.anchors.length === 0 ? (
@@ -61,7 +72,7 @@ export function CorridorDetailView({ corridor, ratesResult, historyResult }: Pro
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-lg text-[var(--white)]" style={{ fontFamily: "var(--display)" }}>{anchor.name}</h3>
+                        <h3 className="text-lg text-[var(--white)] display-font">{anchor.name}</h3>
                         <p className="mt-1 text-xs text-[var(--muted)]">{anchor.homeDomain}</p>
                       </div>
                       <span className="text-xs uppercase tracking-wide text-[var(--muted)]">{anchor.status}</span>
@@ -103,7 +114,7 @@ function RateHistoryFailureState() {
       data-testid="corridor-rate-history-section"
     >
       <p className="eyebrow">Rate timeline</p>
-      <h2 id="rate-history-heading" className="mt-2 text-2xl" style={{ fontFamily: "var(--display)" }}>
+      <h2 id="rate-history-heading" className="mt-2 text-2xl display-font">
         Historical rate chart
       </h2>
       <div role="alert" data-testid="rate-history-failure-state"
@@ -128,7 +139,7 @@ export function CorridorRateUnavailable({ message }: Readonly<{ message: string 
       data-evidence-state="unavailable"
     >
       <p className="eyebrow">Persisted observations</p>
-      <h2 id="rate-evidence-heading" className="mt-2 text-2xl" style={{ fontFamily: "var(--display)" }}>
+      <h2 id="rate-evidence-heading" className="mt-2 text-2xl display-font">
         Latest rate evidence
       </h2>
       <div
@@ -148,16 +159,4 @@ export function CorridorRateUnavailable({ message }: Readonly<{ message: string 
   );
 }
 
-/**
- * Top-level failure to read the corridor itself (not a 404). Rendered as the
- * page's only main landmark; unchanged from the original page behavior.
- */
-export function CorridorPageError({ message }: Readonly<{ message: string }>) {
-  return (
-    <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-10 text-[var(--white)] sm:px-8">
-      <div className="mx-auto max-w-3xl rounded-lg border border-[rgba(238,143,129,0.35)] p-6 text-[#ee8f81]" role="alert">
-        {message}
-      </div>
-    </main>
-  );
-}
+export { CorridorPageError } from "./CorridorErrorState";

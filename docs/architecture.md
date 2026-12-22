@@ -136,9 +136,10 @@ or operational mistakes.
 
 The protected `GET /api/internal/cron/refresh` route requires the exact
 `CRON_SECRET` bearer credential. It prepares and snapshots reviewed indicative
-rates, then evaluates reputation. Rate preparation failures are returned in a
-safe summary while reputation evaluation still runs; a fatal reputation
-failure produces a safe server error. The production cron invokes this route
+rates, then evaluates reputation. Each source is prepared separately, so one
+that fails is returned in a safe summary while the others are still captured
+and reputation evaluation still runs; a fatal reputation failure produces a
+safe server error. The production cron invokes this route
 daily, while registry bootstrap remains a separate manual GitHub Actions job.
 
 See the [README](../README.md) for setup, API details, and operational

@@ -24,6 +24,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
       { href: "/insights/median-exclusions", title: "Median exclusions", description: "Inspect observations excluded from median evidence." },
       { href: "/insights/median-extrema", title: "Median extrema", description: "Review the observed bounds around median evidence." },
       { href: "/insights/observed-rate-range", title: "Observed rate range", description: "Inspect persisted rate ranges by reviewed corridor." },
+      { href: "/insights/rate-changes", title: "Recorded rate changes", description: "Compare each anchor's first and last recorded rate within a reviewed corridor and window." },
       { href: "/insights/rate-history-coverage", title: "Rate history coverage", description: "Review the availability of stored rate history." },
       { href: "/insights/rate-history-table", title: "Rate history table", description: "Browse stored rate history rows." },
       { href: "/insights/rate-observation-breakdown", title: "Rate observation breakdown", description: "Inspect the state and coverage of rate observations." },
@@ -74,6 +75,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
     pages: [
       { href: "/learn/evidence-states", title: "Evidence states", description: "Learn how persisted evidence states are distinguished." },
       { href: "/learn/reputation-methodology", title: "Reputation methodology", description: "Read how persisted reputation evidence is interpreted." },
+      { href: "/learn/stellar-seps", title: "Stellar SEP guide", description: "Read what the six recorded Stellar SEP labels mean and what they do not establish." },
     ],
   },
   {
@@ -82,6 +84,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
       { href: "/", title: "Home", description: "Read the product overview and its evidence boundaries." },
       { href: "/dashboard", title: "Dashboard", description: "Review persisted anchor, corridor, and rate evidence." },
       { href: "/explore", title: "Explore", description: "Browse every public StellarCore page." },
+      { href: "/status", title: "Data status", description: "Review the age and overdue state of stored rates, reputation evaluations, and anchor syncs." },
     ],
   },
 ]);

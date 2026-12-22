@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "contractVersion": "v1",
-  "updatedAt": "2026-09-30T14:16:42.032Z",
+  "updatedAt": "2026-12-18T20:28:36.037Z",
   "reviewedBy": "StellarCore Core Team",
   "reviewReason": "Public API compatibility contract baseline",
   "breakingChangesApproved": false,
@@ -25,7 +25,7 @@
     {
       "name": "anchors.detail.success",
       "path": "fixtures/anchors/detail-success.json",
-      "sha256": "e521659898b9107b6df92f947aa3172f0b53617287568e200366757e38cc4b3f"
+      "sha256": "03af680f4b38ce07107309a97046d3622e1ae622a6a2fe6fe3b16e478ad3fa18"
     },
     {
       "name": "anchors.list.empty",
