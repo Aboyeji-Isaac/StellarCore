@@ -73,14 +73,14 @@ export default async function AnchorAssetPairsPage({ searchParams }: Props) {
 
           {directoryResult.status !== 200 ? (
             <div
-              className="mt-8 max-w-3xl rounded-lg border border-[rgba(238,143,129,0.35)] p-6 text-sm text-[#ee8f81]"
+              className="mt-8 max-w-3xl rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] p-6 text-sm text-[var(--danger)]"
               role="alert"
             >
               {directoryResult.body.error.message}
             </div>
           ) : detailResult && detailResult.status !== 200 ? (
             <div
-              className="mt-8 max-w-3xl rounded-lg border border-[rgba(238,143,129,0.35)] p-6 text-sm text-[#ee8f81]"
+              className="mt-8 max-w-3xl rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] p-6 text-sm text-[var(--danger)]"
               role="alert"
             >
               {detailResult.body.error.message}

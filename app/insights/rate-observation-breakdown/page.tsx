@@ -64,7 +64,7 @@ export default async function RateObservationBreakdownPage({ searchParams }: Pro
           role="alert"
           data-evidence-state="unavailable"
           data-breakdown-state="corridors-unavailable"
-          className="mt-8 rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
+          className="mt-8 rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-5 text-sm text-[var(--danger)]"
         >
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">
             Unavailable<span className="sr-only">: </span>

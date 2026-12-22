@@ -9,10 +9,6 @@ with your pull request.
 
 ## [Unreleased]
 
-### Fixed
-
-- `npm install` now succeeds on a fresh copy without `DATABASE_URL`; database commands still fail clearly when it is missing, and the README setup steps use `.env` and `prisma migrate deploy` (#815).
-
 ### Added
 
 - Read-only Atom feed of a corridor's recorded rate observations at `/corridors/<slug>/feed.xml`, linked from the corridor page, rate limited, and marked when served from a saved older copy (#792).

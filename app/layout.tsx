@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
+import { EARLY_THEME_SCRIPT } from "@/lib/theme/themeChoice";
 
 export const metadata: Metadata = {
   title: "StellarCore — Anchor Intelligence",
@@ -19,7 +20,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var key="stellarcore-theme";var stored=null;try{stored=localStorage.getItem(key);}catch(e){stored=null;}var choice=stored==="light"||stored==="dark"||stored==="device"?stored:"device";var root=document.documentElement;if(choice==="light"){root.setAttribute("data-theme","light");}else if(choice==="dark"){root.setAttribute("data-theme","dark");}else{root.removeAttribute("data-theme");}}catch(e){}})();`,
+            __html: EARLY_THEME_SCRIPT,
           }}
         />
       </head>

@@ -94,7 +94,7 @@ export function StaleEvidenceNotice({
       role="status"
       data-evidence-state="stale"
       data-testid="stale-evidence-notice"
-      className="rounded-lg border border-dashed border-[rgba(243,184,100,0.55)] bg-[rgba(243,184,100,0.08)] p-4 text-sm text-[#f3b864]"
+      className="rounded-lg border border-dashed border-[color-mix(in_srgb,var(--warn)_55%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] p-4 text-sm text-[var(--warn)]"
     >
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">
         Stale fallback
