@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
-import { readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { EXPLORE_GROUPS } from "@/lib/navigation/explorePages";
 
 const APP_ROOT = path.join(process.cwd(), "app");
+
+function readSource(relativePath: string): string {
+  return readFileSync(path.join(process.cwd(), relativePath), "utf8");
+}
 
 function findPageFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
@@ -44,5 +48,26 @@ test("page descriptions avoid unsupported rate, uptime, and transaction claims",
   const descriptions = EXPLORE_GROUPS.flatMap((group) => group.pages).map((page) => page.description.toLowerCase());
   for (const phrase of ["guaranteed rate", "live uptime", "execute a transfer", "transact now"]) {
     assert.equal(descriptions.some((description) => description.includes(phrase)), false, phrase);
+  }
+});
+
+test("Explore is linked from the shared header and dashboard", () => {
+  const header = readSource("components/ui/ProductHeader.tsx");
+  assert.match(header, /<Link href="\/explore"[^>]*>\s*Explore\s*<\/Link>/);
+  assert.match(readSource("components/landing/LandingPage.tsx"), /<ProductHeader current="home"/);
+  assert.match(readSource("app/dashboard/page.tsx"), /href="\/explore"/);
+});
+
+test("the shared header is rendered on the previously headerless pages", () => {
+  const pages = [
+    "app/compare/anchors/page.tsx",
+    "app/compare/corridors/page.tsx",
+    "app/watchlist/page.tsx",
+    "components/monitoring/MonitoringPageView.tsx",
+    "app/exports/directory/page.tsx",
+    "app/developers/contracts/page.tsx",
+  ];
+  for (const page of pages) {
+    assert.match(readSource(page), /<ProductHeader current="insights"/, `${page} must render the shared header`);
   }
 });

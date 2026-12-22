@@ -10,5 +10,5 @@ export function formatCountryName(input: string): string {
   if (!/^[A-Z]{2}$/.test(code)) return trimmed;
 
   const name = regionNames.of(code);
-  return name && name !== code ? `${name} (${code})` : trimmed;
+  return name && name !== code && name !== "Unknown Region" ? `${name} (${code})` : trimmed;
 }
