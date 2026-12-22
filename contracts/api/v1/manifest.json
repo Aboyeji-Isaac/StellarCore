@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "contractVersion": "v1",
-  "updatedAt": "2026-12-22T15:39:21.225Z",
+  "updatedAt": "2026-12-22T16:08:17.136Z",
   "reviewedBy": "StellarCore Core Team",
   "reviewReason": "Add temporary database-unavailable responses for public read routes",
   "breakingChangesApproved": false,
@@ -35,7 +35,7 @@
     {
       "name": "anchors.list.empty",
       "path": "fixtures/anchors/list-empty.json",
-      "sha256": "64304bdfedd3e0135e82e725474856e5b24b80e6e53e61584a47765627c77a67"
+      "sha256": "961b07d54df11c70d364c200f553d831fc6583c194b0fe5984be881451f3315a"
     },
     {
       "name": "anchors.list.error_500",
@@ -50,7 +50,7 @@
     {
       "name": "anchors.list.success",
       "path": "fixtures/anchors/list-success.json",
-      "sha256": "2b27757a7a1b7a0e0a5257a81ea3b624e52ae8f687fb2f3fe791c307950b224a"
+      "sha256": "fabbb8c344b958da31ad8009580c46e53d4068696a622e058aba6ad9119d042b"
     },
     {
       "name": "corridors.detail.empty_anchors",
@@ -85,7 +85,7 @@
     {
       "name": "corridors.list.empty",
       "path": "fixtures/corridors/list-empty.json",
-      "sha256": "496ca47b0139e9230649eb04113a25cb3f5cd446755f63a6d81e59df3f3f4c2a"
+      "sha256": "bc425a8824d26f8b66425c1e56cbb176359e6d97a3a9d120f68491883a77d7be"
     },
     {
       "name": "corridors.list.error_500",
@@ -100,7 +100,7 @@
     {
       "name": "corridors.list.success",
       "path": "fixtures/corridors/list-success.json",
-      "sha256": "9c17cc84c7e5672113a42ce3b21363b6660af55b44ac49060b18062775e3f52a"
+      "sha256": "f0639f78f7bd27013b0ba22ec8061fd399ce615f338a44d715843ac7db1d0751"
     },
     {
       "name": "rates.empty.success",
