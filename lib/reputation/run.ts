@@ -2,7 +2,7 @@ import { ANCHOR_REGISTRY } from "@/constants/anchors";
 import { evaluateAnchorReputation } from "@/lib/reputation/engine";
 import type { ReputationEvaluationResult } from "@/types/reputation";
 
-const REVIEWED_ANCHOR_SLUGS = new Set(
+const REVIEWED_ANCHOR_SLUGS: ReadonlySet<string> = new Set<string>(
   ANCHOR_REGISTRY.map(({ slug }) => slug),
 );
 

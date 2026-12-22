@@ -1,14 +1,8 @@
-import { ANCHOR_REGISTRY } from "@/constants/anchors";
-import { CORRIDOR_REGISTRY } from "@/constants/corridors";
+import {
+  DEFAULT_REVIEWED_REGISTRY_SLUGS,
+  type ReviewedRegistrySlugs,
+} from "@/lib/api/anchorRepository";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
-
-/**
- * Public directory reads show only anchors and corridors in the
- * source-controlled reviewed registries (#845). A row left in the database
- * after its entry was removed from review is treated as not found.
- */
-const REVIEWED_ANCHOR_SLUGS = ANCHOR_REGISTRY.map(({ slug }) => slug);
-const REVIEWED_CORRIDOR_SLUGS = CORRIDOR_REGISTRY.map(({ slug }) => slug);
 
 export type CorridorDirectoryRecord = Readonly<{
   slug: string;
@@ -42,7 +36,16 @@ export type CorridorDetailRepository = Readonly<{
   findBySlug: (slug: string) => Promise<CorridorDetailRecord | null>;
 }>;
 
-export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
+/**
+ * Builds the database repository for a given reviewed list. Production uses
+ * the source-controlled registries; tests can name their own fixture slugs.
+ */
+export function createPrismaCorridorDirectoryRepository(
+  reviewed: ReviewedRegistrySlugs = DEFAULT_REVIEWED_REGISTRY_SLUGS,
+): CorridorDirectoryRepository & CorridorDetailRepository {
+  const REVIEWED_ANCHOR_SLUGS = [...reviewed.anchors];
+  const REVIEWED_CORRIDOR_SLUGS = [...reviewed.corridors];
+  return Object.freeze({
   async findAll(): Promise<readonly CorridorDirectoryRecord[]> {
     const { getPublicReadDatabase } = await import("@/lib/dbClient");
     const db = getPublicReadDatabase();
@@ -117,4 +120,7 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
       }))),
     });
   },
-}) satisfies CorridorDirectoryRepository & CorridorDetailRepository;
+});
+}
+
+export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = createPrismaCorridorDirectoryRepository();
