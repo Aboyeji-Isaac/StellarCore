@@ -24,6 +24,7 @@ export const STATIC_PUBLIC_PAGES = Object.freeze([
   "/dashboard",
   "/developers/contracts",
   "/developers/explorer",
+  "/explore",
   "/exports/directory",
   "/insights/anchor-asset-pairs",
   "/insights/anchor-corridor-matrix",

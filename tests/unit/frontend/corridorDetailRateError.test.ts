@@ -170,7 +170,7 @@ test("top-level corridor-fetch failure keeps its own single main and alert", () 
 test("the route throws on corridor-fetch failure and delegates scoped rate failure to the view", () => {
   const page = read("app/corridors/[slug]/page.tsx");
   const view = read("app/corridors/[slug]/CorridorDetailView.tsx");
-  assert.match(page, /resolveDetailRecord\("corridor", \(\) => getCorridorApiResult\(slug\)\)/);
+  assert.match(page, /resolveDetailRecord\("corridor", \(\) => getCorridorForRequest\(slug\)\)/);
   assert.match(page, /if \(!corridorResult\) notFound\(\)/);
   assert.doesNotMatch(view, /<CorridorPageError /);
   assert.match(view, /<CorridorRateUnavailable message=\{ratesResult\.body\.error\.message\} \/>/);
