@@ -138,9 +138,14 @@ test("both list routes read limit and offset from the request URL and keep cachi
   }
 
   assert.equal(
-    [...handlerSource.matchAll(/readPaginationQuery\(new URL\(request\.url\)\.searchParams\)/g)].length,
+    [...handlerSource.matchAll(/readPaginationQuery\(searchParams\)/g)].length,
     2,
     "both handlers must parse pagination from the request URL",
+  );
+  assert.ok(
+    [...handlerSource.matchAll(/const searchParams = new URL\(request\.url\)\.searchParams/g)]
+      .length >= 2,
+    "both handlers must read search params from the request URL",
   );
   assert.equal(
     [...handlerSource.matchAll(/getRateLimiter\(\)\.check\(request, Date\.now\(\)\)/g)].length,

@@ -39,7 +39,7 @@ export function ObservedRateRangePanel({ history, stale }: Props) {
 
       {stale ? (
         <div
-          className="mt-5 rounded-lg border border-[rgba(243,184,100,0.4)] bg-[rgba(243,184,100,0.08)] p-4 text-xs text-[#f3b864]"
+          className="mt-5 rounded-lg border border-[color-mix(in_srgb,var(--warn)_40%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] p-4 text-xs text-[var(--warn)]"
           data-state="stale"
           role="status"
         >

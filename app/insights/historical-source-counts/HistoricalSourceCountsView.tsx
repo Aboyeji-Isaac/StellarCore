@@ -192,7 +192,7 @@ export function HistoricalSourceCountsView({
         <div
           role="alert"
           data-testid="historical-source-counts-refresh-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p className="font-semibold">
             Could not load the {failure.requestedDays}-day history: {failure.message}
@@ -205,7 +205,7 @@ export function HistoricalSourceCountsView({
           <button
             type="button"
             onClick={() => handleWindowChange(failure.requestedDays, true)}
-            className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Retry
           </button>
@@ -216,7 +216,7 @@ export function HistoricalSourceCountsView({
         <div
           role="alert"
           data-testid="historical-source-counts-initial-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p>
             Unable to load rate history{initialError ? `: ${initialError}` : "."} No summary is shown
@@ -226,7 +226,7 @@ export function HistoricalSourceCountsView({
             <button
               type="button"
               onClick={() => handleWindowChange(initialDays, true)}
-              className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               Retry request
             </button>
@@ -238,7 +238,7 @@ export function HistoricalSourceCountsView({
             <div
               role="status"
               data-testid="historical-source-counts-stale"
-              className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
+              className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-xs text-[var(--caution)]"
             >
               <p className="font-medium">
                 Stale fallback: these counts come from a previously saved copy of the{" "}
@@ -387,7 +387,7 @@ export function HistoricalSourceCountsView({
                           <tr
                             key={index}
                             className={`border-b border-[var(--ghost)] last:border-0 ${
-                              isMismatch ? "bg-[rgba(238,143,129,0.05)]" : ""
+                              isMismatch ? "bg-[color-mix(in_srgb,var(--danger)_5%,transparent)]" : ""
                             }`}
                           >
                             <td className="px-3 py-2 font-mono text-xs text-[var(--muted)]">

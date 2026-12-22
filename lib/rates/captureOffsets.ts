@@ -66,8 +66,54 @@ const ZONED_ISO_8601 =
 /** Parses a zoned ISO-8601 instant to epoch milliseconds, or null. */
 export function parseZonedInstant(value: unknown): number | null {
   if (typeof value !== "string" || !ZONED_ISO_8601.test(value)) return null;
-  const time = new Date(value).getTime();
+  const strict = parseStrictCaptureTimestamp(value);
+  if (!strict) return null;
+  const time = strict.getTime();
   return Number.isFinite(time) ? time : null;
+}
+
+export function parseStrictCaptureTimestamp(value: unknown): Date | null {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText = "00", fraction = "", offset] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const second = Number(secondText);
+  if (
+    month < 1 || month > 12 ||
+    day < 1 || day > daysInMonth(year, month) ||
+    hour > 23 || minute > 59 || second > 59
+  ) return null;
+  if (offset !== "Z") {
+    const offsetHour = Number(offset.slice(1, 3));
+    const offsetMinute = Number(offset.slice(4, 6));
+    if (offsetHour > 23 || offsetMinute > 59) return null;
+  }
+  const milliseconds = Number((fraction + "000").slice(0, 3));
+  const date = new Date(
+    `${yearText}-${monthText}-${dayText}T${hourText}:${minuteText}:${secondText}.${String(milliseconds).padStart(3, "0")}Z`,
+  );
+  if (!Number.isFinite(date.getTime())) return null;
+  if (offset !== "Z") {
+    const sign = offset[0] === "+" ? 1 : -1;
+    const offsetHour = Number(offset.slice(1, 3));
+    const offsetMinute = Number(offset.slice(4, 6));
+    date.setTime(date.getTime() - sign * (offsetHour * 60 + offsetMinute) * 60_000);
+  }
+  return date;
+}
+
+export function formatCaptureTimeUTC(value: unknown): string {
+  const date = parseStrictCaptureTimestamp(value);
+  return date ? date.toISOString().replace(".000Z", "Z") : "Unavailable";
+}
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
