@@ -1,4 +1,14 @@
+import { ANCHOR_REGISTRY } from "@/constants/anchors";
+import { CORRIDOR_REGISTRY } from "@/constants/corridors";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
+
+/**
+ * Public directory reads show only anchors and corridors in the
+ * source-controlled reviewed registries (#845). A row left in the database
+ * after its entry was removed from review is treated as not found.
+ */
+const REVIEWED_ANCHOR_SLUGS = ANCHOR_REGISTRY.map(({ slug }) => slug);
+const REVIEWED_CORRIDOR_SLUGS = CORRIDOR_REGISTRY.map(({ slug }) => slug);
 
 export type CorridorDirectoryRecord = Readonly<{
   slug: string;
@@ -37,6 +47,7 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
     const { getPublicReadDatabase } = await import("@/lib/dbClient");
     const db = getPublicReadDatabase();
     const corridors = await db.corridor.findMany({
+      where: { slug: { in: REVIEWED_CORRIDOR_SLUGS } },
       orderBy: { slug: "asc" },
       select: {
         slug: true,
@@ -44,7 +55,11 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
         countryFrom: true,
         assetCodeTo: true,
         countryTo: true,
-        _count: { select: { anchors: true } },
+        _count: {
+          select: {
+            anchors: { where: { anchor: { slug: { in: REVIEWED_ANCHOR_SLUGS } } } },
+          },
+        },
       },
     });
 
@@ -59,6 +74,7 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
   },
 
   async findBySlug(slug: string): Promise<CorridorDetailRecord | null> {
+    if (!REVIEWED_CORRIDOR_SLUGS.includes(slug)) return null;
     const { getPublicReadDatabase } = await import("@/lib/dbClient");
     const db = getPublicReadDatabase();
     const corridor = await db.corridor.findUnique({
@@ -70,6 +86,7 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
         assetCodeTo: true,
         countryTo: true,
         anchors: {
+          where: { anchor: { slug: { in: REVIEWED_ANCHOR_SLUGS } } },
           orderBy: { anchor: { slug: "asc" } },
           select: {
             anchor: {
