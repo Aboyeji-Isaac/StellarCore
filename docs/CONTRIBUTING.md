@@ -147,6 +147,20 @@ Documentation-only contributions should still be checked for:
 - No unsupported claims about live availability, firm quotes, verified
   transfers, or reputation scores.
 
+### Test coverage
+
+`npm run test:coverage` runs the same tests as `npm test` with Node.js's
+built-in coverage. It prints a table at the end with line, branch and function
+coverage for each file in `app`, `components`, `lib` and `scripts` (tests and
+generated code are left out), and writes an lcov report to
+`coverage/lcov.info`.
+
+CI runs this command and uploads the report as the `coverage-report` artifact
+on each pull request. Open the run's summary page, download the artifact, and
+load `lcov.info` into any lcov viewer, or read the table in the job log. The
+numbers are for information only: CI does not fail because of a coverage
+percentage.
+
 ## Pull Request Requirements
 
 A useful pull request should include:
