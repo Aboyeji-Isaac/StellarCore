@@ -288,9 +288,10 @@ test("seeded corruption classes are detected and the audit never mutates rows", 
 
     assert.deepEqual(after, before, "the read-only audit must not mutate rows");
 
-    const seededIds = new Set([...anchorIds, ...corridorIds]);
+    // Evidence rows carry their own IDs and identify the seeded anchor by slug.
+    const seededCorridorIds = new Set(corridorIds);
     const seededFindings = result.findings.filter((finding) =>
-      seededIds.has(finding.entity.id));
+      finding.anchorSlug?.endsWith(`-${suffix}`) || seededCorridorIds.has(finding.entity.id));
     const detected = new Set(seededFindings.map((finding) => finding.code));
 
     const expected: readonly EvidenceIntegrityViolationCode[] = [
