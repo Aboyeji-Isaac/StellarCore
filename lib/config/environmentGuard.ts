@@ -40,7 +40,8 @@ export type EnvironmentGuardError =
         | "RUNTIME_ENVIRONMENT_INVALID"
         | "DATABASE_STAMP_MISSING"
         | "DATABASE_STAMP_INVALID"
-        | "ENVIRONMENT_MISMATCH";
+        | "ENVIRONMENT_MISMATCH"
+        | "DATABASE_CHECK_FAILED";
       runtimeEnvironment: string | null;
       databaseEnvironment: string | null;
     }>;
@@ -150,7 +151,7 @@ export function verifyEnvironmentPairing(
 export class EnvironmentIsolationError extends Error {
   readonly code: Extract<
     Extract<EnvironmentGuardError, { ok: false }>["code"],
-    "ENVIRONMENT_MISMATCH" | "DATABASE_STAMP_MISSING" | "DATABASE_STAMP_INVALID" | "RUNTIME_ENVIRONMENT_MISSING" | "RUNTIME_ENVIRONMENT_INVALID"
+    "ENVIRONMENT_MISMATCH" | "DATABASE_STAMP_MISSING" | "DATABASE_STAMP_INVALID" | "RUNTIME_ENVIRONMENT_MISSING" | "RUNTIME_ENVIRONMENT_INVALID" | "DATABASE_CHECK_FAILED"
   >;
   readonly runtimeEnvironment: string | null;
   readonly databaseEnvironment: string | null;

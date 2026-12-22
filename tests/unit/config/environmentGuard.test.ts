@@ -130,17 +130,19 @@ test("stamp verification fails closed without a database stamp and never falls b
     },
   };
 
-  await assert.rejects(
-    () =>
-      assertDatabaseEnvironmentMatchesRuntime(failingClient as never),
-    (error: unknown) => {
-      assert.ok(error instanceof EnvironmentIsolationError);
-      assert.equal(error.code, "DATABASE_STAMP_MISSING");
-      // The raw driver message must not leak into the guard error.
-      assert.doesNotMatch(error.message, /relation does not exist/);
-      return true;
-    },
-  );
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await assert.rejects(
+      () =>
+        assertDatabaseEnvironmentMatchesRuntime(failingClient as never),
+      (error: unknown) => {
+        assert.ok(error instanceof EnvironmentIsolationError);
+        assert.equal(error.code, "DATABASE_STAMP_MISSING");
+        // The raw driver message must not leak into the guard error.
+        assert.doesNotMatch(error.message, /relation does not exist/);
+        return true;
+      },
+    );
+  }
   if (previous === undefined) delete TEST_ENV.STELLARCORE_ENVIRONMENT;
   else TEST_ENV.STELLARCORE_ENVIRONMENT = previous;
 });
@@ -175,15 +177,116 @@ test("mismatched stamps throw a typed isolation error", async () => {
     $queryRaw: async () => [{ environment: "production" }],
   };
 
-  await assert.rejects(
-    () => assertDatabaseEnvironmentMatchesRuntime(client as never),
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await assert.rejects(
+      () => assertDatabaseEnvironmentMatchesRuntime(client as never),
+      (error: unknown) => {
+        assert.ok(error instanceof EnvironmentIsolationError);
+        assert.equal(error.code, "ENVIRONMENT_MISMATCH");
+        assert.equal(error.databaseEnvironment, "production");
+        return true;
+      },
+    );
+  }
+  resetEnvironmentGuardCacheForTests();
+  if (previous === undefined) delete TEST_ENV.STELLARCORE_ENVIRONMENT;
+  else TEST_ENV.STELLARCORE_ENVIRONMENT = previous;
+});
+
+test("successful concurrent checks share one stamp read", async () => {
+  resetEnvironmentGuardCacheForTests();
+  const previous = TEST_ENV.STELLARCORE_ENVIRONMENT;
+  TEST_ENV.STELLARCORE_ENVIRONMENT = "test";
+  let reads = 0;
+  const client = {
+    $queryRaw: async () => {
+      reads += 1;
+      return [{ environment: "test" }];
+    },
+  };
+
+  const results = await Promise.all([
+    assertDatabaseEnvironmentMatchesRuntime(client as never),
+    assertDatabaseEnvironmentMatchesRuntime(client as never),
+  ]);
+  assert.deepEqual(results.map((result) => result.databaseEnvironment), ["test", "test"]);
+  assert.equal(reads, 1);
+
+  resetEnvironmentGuardCacheForTests();
+  if (previous === undefined) delete TEST_ENV.STELLARCORE_ENVIRONMENT;
+  else TEST_ENV.STELLARCORE_ENVIRONMENT = previous;
+});
+
+test("temporary database failures can be retried and concurrent checks are shared", async () => {
+  resetEnvironmentGuardCacheForTests();
+  const previous = TEST_ENV.STELLARCORE_ENVIRONMENT;
+  TEST_ENV.STELLARCORE_ENVIRONMENT = "test";
+  let reads = 0;
+  let release: (() => void) | undefined;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const client = {
+    $queryRaw: async () => {
+      reads += 1;
+      if (reads === 1) {
+        await blocked;
+        throw new Error("postgres://user:password@private-host/database");
+      }
+      return [{ environment: "test" }];
+    },
+  };
+
+  const concurrent = [
+    assertDatabaseEnvironmentMatchesRuntime(client as never),
+    assertDatabaseEnvironmentMatchesRuntime(client as never),
+  ];
+  release?.();
+  await Promise.all(concurrent).then(
+    () => assert.fail("the temporary failure should reject"),
     (error: unknown) => {
       assert.ok(error instanceof EnvironmentIsolationError);
-      assert.equal(error.code, "ENVIRONMENT_MISMATCH");
-      assert.equal(error.databaseEnvironment, "production");
-      return true;
+      assert.equal(error.code, "DATABASE_CHECK_FAILED");
+      assert.doesNotMatch(error.message, /postgres/i);
+      assert.doesNotMatch(error.message, /password/i);
     },
   );
+  assert.equal(reads, 1);
+
+  const recovered = await assertDatabaseEnvironmentMatchesRuntime(client as never);
+  assert.equal(recovered.databaseEnvironment, "test");
+  assert.equal(reads, 2);
+
+  resetEnvironmentGuardCacheForTests();
+  if (previous === undefined) delete TEST_ENV.STELLARCORE_ENVIRONMENT;
+  else TEST_ENV.STELLARCORE_ENVIRONMENT = previous;
+});
+
+test("repeated temporary failures are not cached", async () => {
+  resetEnvironmentGuardCacheForTests();
+  const previous = TEST_ENV.STELLARCORE_ENVIRONMENT;
+  TEST_ENV.STELLARCORE_ENVIRONMENT = "test";
+  let reads = 0;
+  const client = {
+    $queryRaw: async () => {
+      reads += 1;
+      throw new Error("temporary connection failure at postgres://user:secret@host/db");
+    },
+  };
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await assert.rejects(
+      () => assertDatabaseEnvironmentMatchesRuntime(client as never),
+      (error: unknown) => {
+        assert.ok(error instanceof EnvironmentIsolationError);
+        assert.equal(error.code, "DATABASE_CHECK_FAILED");
+        assert.doesNotMatch(error.message, /postgres|secret/i);
+        return true;
+      },
+    );
+  }
+  assert.equal(reads, 2);
+
   resetEnvironmentGuardCacheForTests();
   if (previous === undefined) delete TEST_ENV.STELLARCORE_ENVIRONMENT;
   else TEST_ENV.STELLARCORE_ENVIRONMENT = previous;

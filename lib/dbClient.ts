@@ -158,10 +158,31 @@ export function getPublicReadDatabasePool(): Pool {
  * identity. Verification is cached per process after a successful pass.
  */
 export async function ensureDatabaseEnvironment(): Promise<void> {
-  globalForPrisma.prismaEnvironmentVerified ??= (async () => {
+  const pending = globalForPrisma.prismaEnvironmentVerified;
+  if (pending) {
+    try {
+      await pending;
+      return;
+    } catch (error) {
+      if (globalForPrisma.prismaEnvironmentVerified === pending) {
+        globalForPrisma.prismaEnvironmentVerified = undefined;
+      }
+      throw error;
+    }
+  }
+
+  const verification = (async () => {
     await assertDatabaseEnvironmentMatchesRuntime(db);
   })();
-  await globalForPrisma.prismaEnvironmentVerified;
+  globalForPrisma.prismaEnvironmentVerified = verification;
+  try {
+    await verification;
+  } catch (error) {
+    if (globalForPrisma.prismaEnvironmentVerified === verification) {
+      globalForPrisma.prismaEnvironmentVerified = undefined;
+    }
+    throw error;
+  }
 }
 
 /** Test hook: clears the cached verification so guard tests can re-run it. */
