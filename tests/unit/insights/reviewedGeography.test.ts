@@ -7,11 +7,15 @@ import {
 } from "@/app/insights/reviewed-geography/geography";
 import type { PublicCorridor } from "@/types/api/corridors";
 
-test("getCountryDisplayName returns controlled mapping or uppercase code", () => {
+test("getCountryDisplayName formats ISO countries and preserves invalid codes", () => {
   assert.equal(getCountryDisplayName("US"), "United States (US)");
   assert.equal(getCountryDisplayName("ng"), "Nigeria (NG)");
   assert.equal(getCountryDisplayName("GH"), "Ghana (GH)");
+  assert.equal(getCountryDisplayName("DZ"), "Algeria (DZ)");
+  assert.equal(getCountryDisplayName("ZM"), "Zambia (ZM)");
+  assert.equal(getCountryDisplayName("EU"), "European Union (EU)");
   assert.equal(getCountryDisplayName("XX"), "XX");
+  assert.equal(getCountryDisplayName("US1"), "US1");
   assert.equal(getCountryDisplayName(""), "Unknown");
 });
 

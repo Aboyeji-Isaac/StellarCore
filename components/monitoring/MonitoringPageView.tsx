@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/dashboard/Badge";
 import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";
+import { ProductHeader } from "@/components/ui/ProductHeader";
 import type { AnchorsApiResult, PublicAnchorStatus } from "@/types/api/anchors";
 
 const STATUS_LABELS: Record<PublicAnchorStatus, string> = {
@@ -35,7 +36,10 @@ export function MonitoringPageView({ result }: { result: AnchorsApiResult }) {
     });
   }
 
+  // Shared header on every state, including load failure and empty (#926).
   return (
+    <>
+    <ProductHeader current="insights" />
     <main
       id="main-content"
       className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 sm:py-10 lg:px-12"
@@ -116,5 +120,6 @@ export function MonitoringPageView({ result }: { result: AnchorsApiResult }) {
         )}
       </div>
     </main>
+    </>
   );
 }
