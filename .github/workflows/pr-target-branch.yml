@@ -1,0 +1,38 @@
+name: Pull request target branch
+
+# Warns when a contributor pull request targets a maintainer-only branch (#901).
+# Uses pull_request (not pull_request_target) with read-only permissions. It
+# checks out the base branch, so the check and the maintainer list always come
+# from reviewed code, never from the pull request. It posts no comments and
+# changes nothing. Its job name is not a required check.
+on:
+  pull_request:
+    branches: [contributions, development, main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  target-branch:
+    name: Check pull request target branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Check the target branch
+        run: |
+          if [ ! -f scripts/ci/check-pr-target.mjs ]; then
+            echo "::notice::The base branch does not have the target branch check yet; skipping."
+            exit 0
+          fi
+          node scripts/ci/check-pr-target.mjs
