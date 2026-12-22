@@ -52,8 +52,7 @@ function PageShell({ children }: Readonly<{ children: ReactNode }>) {
             <p className="eyebrow">API response evidence</p>
 
             <h1
-              className="mt-2 text-3xl leading-tight sm:text-4xl"
-              style={{ fontFamily: "var(--display)" }}
+              className="mt-2 text-3xl leading-tight sm:text-4xl display-font"
             >
               Response consistency
             </h1>

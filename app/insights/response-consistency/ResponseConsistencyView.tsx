@@ -159,8 +159,7 @@ export function ResponseConsistencyView({
 
             <h2
               id="consistency-heading"
-              className="mt-1 text-xl text-[var(--white)]"
-              style={{ fontFamily: "var(--display)" }}
+              className="mt-1 text-xl text-[var(--white)] display-font"
             >
               {responseConsistencyCorridorLabel(selected)}
             </h2>

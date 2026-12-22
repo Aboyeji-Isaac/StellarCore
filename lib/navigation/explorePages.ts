@@ -26,6 +26,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
       { href: "/insights/observed-rate-range", title: "Observed rate range", description: "Inspect persisted rate ranges by reviewed corridor." },
       { href: "/insights/rate-changes", title: "Recorded rate changes", description: "Compare each anchor's first and last recorded rate within a reviewed corridor and window." },
       { href: "/insights/rate-evidence", title: "Rate evidence", description: "Review the persisted rate evidence behind each reviewed corridor." },
+      { href: "/insights/response-consistency", title: "Response consistency", description: "Check that a corridor's latest rate and history responses agree with themselves." },
       { href: "/insights/rate-history-coverage", title: "Rate history coverage", description: "Review the availability of stored rate history." },
       { href: "/insights/rate-history-table", title: "Rate history table", description: "Browse stored rate history rows." },
       { href: "/insights/rate-observation-breakdown", title: "Rate observation breakdown", description: "Inspect the state and coverage of rate observations." },
