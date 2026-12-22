@@ -103,15 +103,6 @@ export function CorridorRateEvidence({ rates }: Props) {
                 <tr className="text-xs uppercase tracking-wide text-[var(--muted)]">
                   <th scope="col" className="px-3 py-2 font-medium">Anchor</th>
                   <th scope="col" className="px-3 py-2 font-medium">Rate</th>
-                  <th scope="col" className="px-3 py-2 font-medium">
-                    {`Source amount (${rates.corridor.sourceAsset})`}
-                  </th>
-                  <th scope="col" className="px-3 py-2 font-medium">
-                    {`Destination amount (${rates.corridor.destinationAsset})`}
-                  </th>
-                  <th scope="col" className="px-3 py-2 font-medium">
-                    {`Fee (${rates.corridor.destinationAsset}, destination currency)`}
-                  </th>
                   <th scope="col" className="px-3 py-2 font-medium">Captured</th>
                   <th scope="col" className="px-3 py-2 font-medium">Freshness</th>
                   <th scope="col" className="px-3 py-2 font-medium">Eligibility</th>
@@ -123,7 +114,7 @@ export function CorridorRateEvidence({ rates }: Props) {
                   const label = observation.anchor.name?.trim() || slug || "Unavailable";
                   return (
                     <tr key={observation.anchor.slug} className="border-t border-[var(--ghost)] align-top">
-                      <td className="px-3 py-3 text-[var(--white)]">
+                      <th scope="row" className="px-3 py-3 text-[var(--white)] font-normal">
                         {slug ? (
                           <Link
                             href={`/anchors/${encodeURIComponent(slug)}`}
@@ -133,7 +124,7 @@ export function CorridorRateEvidence({ rates }: Props) {
                             <span className="sr-only"> — view anchor evidence details</span>
                           </Link>
                         ) : label}
-                      </td>
+                      </th>
                       <td className="px-3 py-3 text-[var(--white)] break-all">{observation.rate}</td>
                       <td className="px-3 py-3 text-[var(--white)] break-all">
                         {`${observation.sourceAmount} ${rates.corridor.sourceAsset}`}

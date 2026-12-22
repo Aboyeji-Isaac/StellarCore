@@ -1,19 +1,10 @@
-"use client";
-
-import { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ProductHeader } from "@/components/ui/ProductHeader";
-import {
-  gsap,
-  useGSAP,
-} from "@/lib/gsap";
 import type { CorridorRegistryEntry } from "@/types/corridor";
-import {
-  REVIEWED_COUNTRY_MAP_POINTS,
-  WORLD_GRATICULE_PATH,
-  WORLD_LAND_PATH,
-} from "./worldMapGeometry";
+import { LandingAnimationGate } from "./LandingAnimationGate";
+import { NetworkMap } from "./NetworkMap";
+export { NetworkMap } from "./NetworkMap";
 
 type ReviewedCorridor = Pick<
   CorridorRegistryEntry,
@@ -103,107 +94,6 @@ function Arrow() {
   return <span aria-hidden="true">↗</span>;
 }
 
-function corridorLabel(corridor: ReviewedCorridor) {
-  return `${corridor.assetCodeFrom} · ${corridor.countryFrom} → ${corridor.assetCodeTo} · ${corridor.countryTo}`;
-}
-
-function countryPoint(countryCode: string) {
-  return REVIEWED_COUNTRY_MAP_POINTS[
-    countryCode as keyof typeof REVIEWED_COUNTRY_MAP_POINTS
-  ];
-}
-
-export function NetworkMap({ reviewedCorridors }: { reviewedCorridors: readonly ReviewedCorridor[] }) {
-  const mappedCorridors = reviewedCorridors.flatMap((corridor) => {
-    const from = countryPoint(corridor.countryFrom);
-    const to = countryPoint(corridor.countryTo);
-    return from && to ? [{ corridor, from, to }] : [];
-  });
-  const reviewedCountries = Array.from(
-    new Set(reviewedCorridors.flatMap((corridor) => [corridor.countryFrom, corridor.countryTo])),
-  ).flatMap((countryCode) => {
-    const point = countryPoint(countryCode);
-    return point ? [{ countryCode, ...point }] : [];
-  });
-  const accessibleSummary = reviewedCorridors.map(corridorLabel).join("; ");
-
-  return (
-    <figure
-      className="network-map"
-      aria-labelledby="reviewed-corridor-map-caption"
-    >
-      <div className="map-glow" aria-hidden="true" />
-      <svg viewBox="0 0 1200 500" aria-hidden="true" focusable="false">
-        <g className="map-graticule">
-          <path d={WORLD_GRATICULE_PATH} />
-        </g>
-        <g className="world-land">
-          <path d={WORLD_LAND_PATH} />
-        </g>
-        <g className="reviewed-corridor-geography">
-          {mappedCorridors.map(({ corridor, from, to }) => {
-            if (corridor.countryFrom === corridor.countryTo) {
-              return (
-                <g className="local-corridor" key={corridor.slug}>
-                  <circle cx={from.x} cy={from.y} r="18" />
-                  <circle cx={from.x} cy={from.y} r="25" />
-                </g>
-              );
-            }
-
-            const controlX = (from.x + to.x) / 2;
-            const controlY = Math.min(from.y, to.y) - 120;
-            return (
-              <path
-                className="corridor corridor-cross-country"
-                d={`M${from.x} ${from.y} Q${controlX} ${controlY} ${to.x} ${to.y}`}
-                key={corridor.slug}
-              />
-            );
-          })}
-          {reviewedCountries.map((country) => (
-            <g className="configuration-country" key={country.countryCode}>
-              <line x1={country.x - 8} y1={country.y} x2={country.x + 8} y2={country.y} />
-              <line x1={country.x} y1={country.y - 8} x2={country.x} y2={country.y + 8} />
-              <circle cx={country.x} cy={country.y} r="5" />
-              <text className="map-country-label" x={country.labelX} y={country.labelY}>
-                {country.label}
-              </text>
-            </g>
-          ))}
-        </g>
-      </svg>
-      <div className="map-evidence-key" aria-label="Evidence key">
-        <span><i className="configuration-key" /> Reviewed configuration</span>
-        <span><i className="observation-key" /> Persisted observations: dashboard only</span>
-      </div>
-      <ul className="map-corridor-list" aria-label="Reviewed corridor configuration">
-        {reviewedCorridors.map((corridor) => (
-          <li key={corridor.slug}>
-            <Link
-              className="map-corridor-link underline-offset-4 transition-colors hover:text-[var(--accent)] hover:underline focus-visible:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-              href={`/corridors/${encodeURIComponent(corridor.slug)}`}
-            >
-              {corridorLabel(corridor)}
-              <span className="sr-only"> — view reviewed corridor evidence</span>
-            </Link>
-            <small>{corridor.countryFrom === corridor.countryTo ? "local geography" : "cross-country geography"}</small>
-          </li>
-        ))}
-      </ul>
-      <div className="route-readout">
-        <span>Reviewed configuration geography</span>
-        <strong>Configuration ≠ observation</strong>
-      </div>
-      <figcaption className="map-accessible-summary" id="reviewed-corridor-map-caption">
-        Reviewed corridor configuration: {accessibleSummary}. Same-country corridors use local rings,
-        while cross-country corridors use geographic arcs. Persisted observations are not plotted on
-        this landing-page map and remain available in the dashboard.
-      </figcaption>
-    </figure>
-  );
-}
-
 function Hero({ reviewedCorridors }: { reviewedCorridors: readonly ReviewedCorridor[] }) {
   return (
     <section className="hero" id="top">
@@ -227,7 +117,7 @@ function Hero({ reviewedCorridors }: { reviewedCorridors: readonly ReviewedCorri
         <div className="evidence-note"><i /> Evidence stays distinct</div>
       </div>
       <NetworkMap reviewedCorridors={reviewedCorridors} />
-      <a className="scroll-cue reveal-item" href="#evidence-model" aria-label="Scroll to the evidence model">
+      <a className="scroll-cue reveal-item" href="#evidence-model">
         <span>Inspect the model</span>
         <i />
       </a>
@@ -350,6 +240,7 @@ function ProductContractSection() {
         <div>
           <Link href="/">Home</Link>
           <Link href="/dashboard">Dashboard</Link>
+          <Link href="/about">About</Link>
           <Link href="/api/anchors">Anchor API</Link>
         </div>
         <span>Stellar intelligence · 2026</span>
@@ -363,149 +254,9 @@ function Cursor() {
 }
 
 export function LandingPage({ reviewedCorridors }: { reviewedCorridors: readonly ReviewedCorridor[] }) {
-  const root = useRef<HTMLDivElement>(null);
-
-  useGSAP(() => {
-    const mm = gsap.matchMedia();
-
-    mm.add({
-      motion: "(prefers-reduced-motion: no-preference)",
-      desktop: "(min-width: 900px)",
-    }, (context) => {
-      const { motion, desktop } = context.conditions as { motion: boolean; desktop: boolean };
-      if (!motion) {
-        gsap.set("[data-nav], .reveal-item", { autoAlpha: 1 });
-        return;
-      }
-
-      const introText = gsap.utils.toArray<HTMLElement>(
-        ".hero h1, .hero-kicker span, .hero-bottom p, .hero-bottom a, .evidence-note",
-      );
-      const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
-      intro
-        .from(introText, { y: 16, autoAlpha: 0, duration: 0.8, stagger: 0.06 })
-        .from(".network-map", { scale: 0.92, autoAlpha: 0, duration: 1.2 }, "-=0.55")
-        .from(".reveal-item", { y: 18, autoAlpha: 0, duration: 0.7, stagger: 0.08 }, "-=0.65")
-        .from("[data-nav]", { y: -20, autoAlpha: 0, duration: 0.7 }, "-=0.5");
-
-      const scrollText = gsap.utils.toArray<HTMLElement>([
-        ".rate-section .eyebrow",
-        ".section-intro p",
-        ".rate-item > *",
-        ".system-section .eyebrow",
-        ".system-heading h2 > *",
-        ".system-heading p",
-        ".step-top span",
-        ".system-step h3",
-        ".system-step > p",
-        ".anchors-section .eyebrow",
-        ".anchors-heading h2 > *",
-        ".anchor-copy > *",
-        ".card-footer span:last-child",
-        ".stats-section .eyebrow",
-        ".stats-copy h2 > *",
-        ".contract-grid article > *",
-        "footer p",
-        "footer > div a",
-        "footer > span",
-      ].join(", "));
-
-      scrollText.forEach((element) => {
-        gsap.from(element, {
-          y: 16,
-          autoAlpha: 0,
-          duration: 0.7,
-          ease: "power3.out",
-          scrollTrigger: { trigger: element, start: "top 88%", once: true },
-        });
-      });
-
-      const mapIntro = gsap.timeline({ delay: 0.35 });
-      mapIntro
-        .from(".map-graticule path", { autoAlpha: 0, duration: 0.8, ease: "power2.out" })
-        .from(".world-land path", { y: 4, autoAlpha: 0, duration: 0.9, ease: "power2.out" }, "-=0.5")
-        .from(".configuration-country circle, .configuration-country line", {
-          scale: 0,
-          transformOrigin: "center",
-          duration: 0.5,
-          stagger: 0.06,
-          ease: "back.out(1.4)",
-        }, "-=0.25")
-        .from(".local-corridor", {
-          scale: 0,
-          transformOrigin: "center",
-          duration: 0.55,
-          stagger: 0.08,
-          ease: "back.out(1.35)",
-        }, "-=0.2")
-        .fromTo(
-          ".corridor-cross-country",
-          { strokeDasharray: 420, strokeDashoffset: 420 },
-          { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut" },
-          "-=0.15",
-        )
-        .from(".map-country-label, .map-evidence-key, .map-corridor-list, .route-readout", {
-          y: 5,
-          autoAlpha: 0,
-          duration: 0.55,
-          stagger: 0.04,
-          ease: "power2.out",
-        }, "-=0.45");
-      gsap.to(".ticker-track", { xPercent: -50, duration: 25, repeat: -1, ease: "none" });
-
-      gsap.utils.toArray<HTMLElement>(".system-step").forEach((step) => {
-        gsap.from(step.children, {
-          y: 44,
-          autoAlpha: 0,
-          stagger: 0.08,
-          duration: 0.8,
-          ease: "power3.out",
-          scrollTrigger: { trigger: step, start: "top 78%", once: true },
-        });
-      });
-
-      if (desktop) {
-        const track = document.querySelector<HTMLElement>(".anchor-track");
-        const viewport = document.querySelector<HTMLElement>(".anchor-viewport");
-        if (track && viewport) {
-          const travel = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
-          gsap.to(track, {
-            x: () => -travel(),
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".anchors-section",
-              start: "top top",
-              end: () => `+=${Math.max(850, travel() + 280)}`,
-              scrub: 0.8,
-              pin: true,
-              invalidateOnRefresh: true,
-            },
-          });
-        }
-
-        const cursor = document.querySelector<HTMLElement>(".cursor");
-        if (cursor) {
-          const xTo = gsap.quickTo(cursor, "x", { duration: 0.35, ease: "power3.out" });
-          const yTo = gsap.quickTo(cursor, "y", { duration: 0.35, ease: "power3.out" });
-          const move = (event: PointerEvent) => { xTo(event.clientX); yTo(event.clientY); };
-          window.addEventListener("pointermove", move);
-          const interactive = gsap.utils.toArray<HTMLElement>("a, .anchor-card");
-          const enter = () => cursor.classList.add("is-active");
-          const leave = () => cursor.classList.remove("is-active");
-          interactive.forEach((item) => { item.addEventListener("pointerenter", enter); item.addEventListener("pointerleave", leave); });
-          return () => {
-            window.removeEventListener("pointermove", move);
-            interactive.forEach((item) => { item.removeEventListener("pointerenter", enter); item.removeEventListener("pointerleave", leave); });
-          };
-        }
-      }
-    });
-
-    return () => mm.revert();
-  }, { scope: root });
-
   return (
-    <div ref={root} className="landing-page">
+    <div className="landing-page">
+      <LandingAnimationGate />
       <ProductHeader current="home" variant="overlay" />
       <main id="main-content">
         <Hero reviewedCorridors={reviewedCorridors} />
