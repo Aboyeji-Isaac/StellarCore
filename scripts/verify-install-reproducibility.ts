@@ -46,7 +46,16 @@ const LOG_TAIL_LINES = 40;
 // `npm ci` refusing to install.
 const LOCKFILE_SYNC_ERROR_MARKER =
   "npm ci can only install packages when your package.json and package-lock.json";
-const ARCHIVE_PATHS = ["package.json", "package-lock.json", "prisma.config.ts", "prisma"];
+// Everything `npm ci` needs, including its postinstall `prisma generate`:
+// prisma.config.ts imports lib/config/prismaDatasource.ts, so that file must be
+// staged too, or every isolated install fails before producing anything.
+const ARCHIVE_PATHS = [
+  "package.json",
+  "package-lock.json",
+  "prisma.config.ts",
+  "lib/config/prismaDatasource.ts",
+  "prisma",
+];
 
 interface Options {
   ref: string;
@@ -190,10 +199,9 @@ function stageReviewedInputs(options: Options): { stageDir: string; commit: stri
     for (const path of ARCHIVE_PATHS) {
       if (!existsSync(path)) fail(`--worktree requires ${path} in the working tree`);
     }
-    cpSync("package.json", join(stageDir, "package.json"));
-    cpSync("package-lock.json", join(stageDir, "package-lock.json"));
-    cpSync("prisma.config.ts", join(stageDir, "prisma.config.ts"));
-    cpSync("prisma", join(stageDir, "prisma"), { recursive: true });
+    for (const path of ARCHIVE_PATHS) {
+      cpSync(path, join(stageDir, path), { recursive: true });
+    }
     return { stageDir, commit: null };
   }
   const dirty = runGit(["status", "--porcelain", "--", "package.json", "package-lock.json"]);
