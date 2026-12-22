@@ -1,9 +1,9 @@
 {
   "version": "1.0.0",
   "contractVersion": "v1",
-  "updatedAt": "2026-12-18T20:28:36.037Z",
+  "updatedAt": "2026-12-22T11:28:14.957Z",
   "reviewedBy": "StellarCore Core Team",
-  "reviewReason": "Public API compatibility contract baseline",
+  "reviewReason": "Correct the USDC to BRL sample rates to the SEP-38 direction, source asset per one destination asset (#772)",
   "breakingChangesApproved": false,
   "totalFixtures": 31,
   "fixtures": [
@@ -110,12 +110,12 @@
     {
       "name": "rates.healthy.success",
       "path": "fixtures/rates/healthy-success.json",
-      "sha256": "7d7579ba6fdac3477befd4d8171eae496b1412b135cdb013367756a9468e1bd9"
+      "sha256": "a39364762fdf318b802ed090fc7318e6f9747fd5c0529fd851ad782c91b7c828"
     },
     {
       "name": "rates.insufficient.success",
       "path": "fixtures/rates/insufficient-success.json",
-      "sha256": "cd18b072d75dca67660f3537a80030781c343005b97135f43468d084f367c34b"
+      "sha256": "a7b9b58f57f8e660758e1b9fc5c4edb710b5671ef27397968182ad3656bfd196"
     },
     {
       "name": "reputation.detail.error_400",

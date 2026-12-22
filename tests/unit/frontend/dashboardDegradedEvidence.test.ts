@@ -134,7 +134,7 @@ for (const carrier of ["result", "body"] as const) {
 test("rate panel: a retained healthy median is not presented as newly verified", () => {
   const html = renderRates(degradedRates("healthy-success", "result"));
   // The previously validated median stays visible...
-  assert.match(html, /5\.250000000000000000/);
+  assert.match(html, /0\.180000000000000000/);
   // ...but labelled as retained, with the original evaluation time.
   assert.match(html, /Median rate \(retained snapshot\)/);
   assert.match(html, /Retained: healthy/);

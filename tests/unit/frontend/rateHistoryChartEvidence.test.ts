@@ -121,7 +121,7 @@ test("three points with null medians: shows stored count, requirement and observ
   // Recorded observations stay visible in an open, keyboard-operable disclosure.
   assert.match(html, /<details open="" data-testid="rate-history-unplotted-snapshots"/);
   assert.match(html, /<summary[^>]*focus-visible:outline-2/);
-  assert.equal(html.match(/Anchor Alpha \(5\.2400000\)/g)?.length, 3);
+  assert.equal(html.match(/Anchor Alpha \(5\.2400000 USDC per 1 BRL\)/g)?.length, 3);
   assert.equal(html.match(/<time dateTime="2026-11-1[789]T10:00:00.000Z"/g)?.length, 3);
   assert.match(html, /Not published/);
 });

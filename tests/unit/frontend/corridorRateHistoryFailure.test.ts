@@ -140,7 +140,7 @@ test("CorridorPage: history error 500 renders a visible failure state without di
 
   // Latest rate panel still renders successfully
   assert.match(html, /Latest rate evidence/);
-  assert.match(html, /5\.25/);
+  assert.match(html, /0\.18/);
   assert.match(html, /2 of 2 required/);
 
   // Associated anchors still render

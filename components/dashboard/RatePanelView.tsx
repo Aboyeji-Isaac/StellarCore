@@ -7,6 +7,7 @@ import {
   SectionError,
 } from "@/components/dashboard/SectionStates";
 import { EvidenceTimestamp, formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
+import { RateValue } from "@/components/ui/RateValue";
 import {
   StaleEvidenceNotice,
   readDegradedMetadata,
@@ -188,7 +189,7 @@ export function RatePanelView({
                 : "mt-1 text-2xl text-[var(--white)] break-words"
             } display-font`}
           >
-            {medianRate === null ? "Median unavailable" : medianRate}
+            {medianRate === null ? "Median unavailable" : <RateValue rate={medianRate} corridor={corridor} />}
           </dd>
 
           {medianRate === null ? (
@@ -281,7 +282,7 @@ export function RatePanelView({
                   </th>
 
                   <td className="px-3 py-2 text-[var(--white)] break-all">
-                    {observation.rate}
+                    <RateValue rate={observation.rate} corridor={corridor} />
                   </td>
 
                   <td className="px-3 py-2 text-[var(--muted)] break-all">
