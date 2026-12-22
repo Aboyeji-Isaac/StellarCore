@@ -194,6 +194,7 @@ model TransferOutcome {
   corridor Corridor @relation(fields: [corridorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([anchorId, recordedAt(sort: Desc)], map: "transfer_outcomes_anchor_id_recorded_at_idx")
+  @@index([corridorId, recordedAt(sort: Desc)], map: "transfer_outcomes_corridor_id_recorded_at_idx")
   @@map("transfer_outcomes")
 }
 

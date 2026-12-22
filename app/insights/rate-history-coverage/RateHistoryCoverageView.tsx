@@ -11,8 +11,25 @@ import {
 export type RateHistoryCoverageViewState =
   | Readonly<{ kind: "idle" }>
   | Readonly<{ kind: "loading" }>
+  | Readonly<{ kind: "invalid"; message: string }>
   | Readonly<{ kind: "error"; message: string }>
   | Readonly<{ kind: "ready"; history: ParsedRateHistory }>;
+
+function CoverageInvalid({ message }: Readonly<{ message: string }>) {
+  return (
+    <div
+      role="alert"
+      data-evidence-state="invalid"
+      className="rounded-lg border border-[rgba(243,184,100,0.4)] bg-[rgba(243,184,100,0.08)] p-5 text-sm text-[#f3b864]"
+    >
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">Invalid selection</p>
+      <p className="mt-2 text-[var(--white)]">{message}</p>
+      <p className="mt-1 text-xs text-[var(--muted)]">
+        No API request was sent. Update the selection controls above or fix the address parameters.
+      </p>
+    </div>
+  );
+}
 
 function CoverageError({ message }: Readonly<{ message: string }>) {
   return (
@@ -40,6 +57,9 @@ export function RateHistoryCoverageView({
   }
   if (state.kind === "loading") {
     return <SectionSkeleton label="rate-history coverage" />;
+  }
+  if (state.kind === "invalid") {
+    return <CoverageInvalid message={state.message} />;
   }
   if (state.kind === "error") {
     return <CoverageError message={state.message} />;
