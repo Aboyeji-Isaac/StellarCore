@@ -63,6 +63,38 @@
             "issuer": null
           }
         ]
+      },
+      "publishedTransferSettings": {
+        "latestRead": {
+          "status": "recorded",
+          "attemptedAt": "2026-09-30T12:00:00.000Z"
+        },
+        "recorded": {
+          "sourceUrl": "https://zeam.example/sep24/info",
+          "recordedAt": "2026-09-30T12:00:00.000Z",
+          "deposit": [
+            {
+              "asset": "NGNT",
+              "enabled": true,
+              "minAmount": "1000",
+              "maxAmount": "5000000",
+              "feeFixed": "100",
+              "feePercent": null,
+              "feeMinimum": null
+            }
+          ],
+          "withdraw": [
+            {
+              "asset": "NGNT",
+              "enabled": false,
+              "minAmount": null,
+              "maxAmount": null,
+              "feeFixed": null,
+              "feePercent": null,
+              "feeMinimum": null
+            }
+          ]
+        }
       }
     }
   }
