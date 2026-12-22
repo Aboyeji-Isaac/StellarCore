@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/dashboard/Badge";
 import { CorridorRateEvidence } from "@/components/corridors/CorridorRateEvidence";
@@ -8,6 +9,7 @@ import { getCorridorApiResult } from "@/lib/api/corridors";
 import { getRatesApiResult } from "@/lib/api/rates";
 import { getRateHistoryApiResult } from "@/lib/api/rateHistory";
 import { anchorStatusPresentation } from "@/lib/stellar/anchors";
+import { CorridorPageError } from "./CorridorErrorState";
 
 type Props = Readonly<{ params: Promise<Readonly<{ slug: string }>> }>;
 
