@@ -162,71 +162,17 @@ test("lib/config/runtimeConfig - validateRuntimeConfig", async () => {
     }
   });
 
-  await test("rejects invalid RATE_FRESHNESS_THRESHOLD_MS", () => {
-    const env = { ...baseEnv, RATE_FRESHNESS_THRESHOLD_MS: "not-a-number" };
-    const result = validateRuntimeConfig(env);
-    errorResult(result, "INVALID_NUMERIC");
-    if (result.code === "INVALID_NUMERIC") {
-      assert.equal(result.variable, "RATE_FRESHNESS_THRESHOLD_MS");
-      assert.match(result.reason, /positive integer/);
-    }
-  });
-
-  await test("rejects zero RATE_FRESHNESS_THRESHOLD_MS", () => {
-    const env = { ...baseEnv, RATE_FRESHNESS_THRESHOLD_MS: "0" };
-    const result = validateRuntimeConfig(env);
-    errorResult(result, "INVALID_NUMERIC");
-    if (result.code === "INVALID_NUMERIC") {
-      assert.match(result.reason, /positive/);
-    }
-  });
-
-  await test("rejects partially numeric and fractional numeric options", () => {
-    for (const value of ["120000ms", "1.5", "+2", " 2 "]) {
-      const result = validateRuntimeConfig({ ...baseEnv, RATE_FRESHNESS_THRESHOLD_MS: value });
-      errorResult(result, "INVALID_NUMERIC");
-    }
-  });
-
-  await test("rejects negative RATE_FRESHNESS_THRESHOLD_MS", () => {
-    const env = { ...baseEnv, RATE_FRESHNESS_THRESHOLD_MS: "-100" };
-    const result = validateRuntimeConfig(env);
-    errorResult(result, "INVALID_NUMERIC");
-    if (result.code === "INVALID_NUMERIC") {
-      assert.match(result.reason, /positive/);
-    }
-  });
-
-  await test("rejects invalid MIN_FRESH_SOURCES", () => {
-    const env = { ...baseEnv, MIN_FRESH_SOURCES: "not-a-number" };
-    const result = validateRuntimeConfig(env);
-    errorResult(result, "INVALID_NUMERIC");
-    if (result.code === "INVALID_NUMERIC") {
-      assert.equal(result.variable, "MIN_FRESH_SOURCES");
-    }
-  });
-
-  await test("rejects zero MIN_FRESH_SOURCES", () => {
-    const env = { ...baseEnv, MIN_FRESH_SOURCES: "0" };
-    const result = validateRuntimeConfig(env);
-    errorResult(result, "INVALID_NUMERIC");
-    if (result.code === "INVALID_NUMERIC") {
-      assert.match(result.reason, /positive|at least 1/);
-    }
-  });
-
-  await test("uses default RATE_FRESHNESS_THRESHOLD_MS when not provided", () => {
-    const env = { ...baseEnv, RATE_FRESHNESS_THRESHOLD_MS: undefined };
-    const result = validateRuntimeConfig(env);
+  await test("ignores the retired rate settings (#761)", () => {
+    // The rate engine uses the fixed constants in constants/rates.ts, so these
+    // variables are no longer read; setting them changes nothing.
+    const result = validateRuntimeConfig({
+      ...baseEnv,
+      RATE_FRESHNESS_THRESHOLD_MS: "not-a-number",
+      MIN_FRESH_SOURCES: "0",
+    });
     okResult(result);
-    assert.equal(result.config.rateFreshnessThresholdMs, 120_000);
-  });
-
-  await test("uses default MIN_FRESH_SOURCES when not provided", () => {
-    const env = { ...baseEnv, MIN_FRESH_SOURCES: undefined };
-    const result = validateRuntimeConfig(env);
-    okResult(result);
-    assert.equal(result.config.minFreshSources, 2);
+    assert.equal("rateFreshnessThresholdMs" in result.config, false);
+    assert.equal("minFreshSources" in result.config, false);
   });
 
   await test("uses VERCEL_ENV when STELLARCORE_ENVIRONMENT not set", () => {
@@ -320,8 +266,6 @@ test("lib/config/runtimeConfig - createTestRuntimeConfig", async () => {
     assert.equal(config.environment, "test");
     assert.equal(config.databaseUrl, "postgresql://test:test@localhost:5432/test");
     assert.equal(config.cronSecret, "test-secret");
-    assert.equal(config.rateFreshnessThresholdMs, 120_000);
-    assert.equal(config.minFreshSources, 2);
     assert.equal(config.environmentSource, "test-default");
   });
 
@@ -338,15 +282,6 @@ test("lib/config/runtimeConfig - createTestRuntimeConfig", async () => {
   await test("allows overriding cronSecret", () => {
     const config = createTestRuntimeConfig({ cronSecret: "custom-secret" });
     assert.equal(config.cronSecret, "custom-secret");
-  });
-
-  await test("allows overriding numeric options", () => {
-    const config = createTestRuntimeConfig({
-      rateFreshnessThresholdMs: 60_000,
-      minFreshSources: 3,
-    });
-    assert.equal(config.rateFreshnessThresholdMs, 60_000);
-    assert.equal(config.minFreshSources, 3);
   });
 
   await test("returns frozen config", () => {
@@ -421,14 +356,4 @@ test("lib/config/runtimeConfig - RuntimeConfigValidationError", async () => {
     );
   });
 
-  await test("exposes reason for numeric errors", () => {
-    assert.throws(
-      () => assertRuntimeConfig({ ...baseEnv, RATE_FRESHNESS_THRESHOLD_MS: "invalid" }),
-      (error: Error) => {
-        const e = error as RuntimeConfigValidationError;
-        assert.equal(e.reason, "must be a positive integer");
-        return true;
-      },
-    );
-  });
 });
