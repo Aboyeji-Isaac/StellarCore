@@ -188,7 +188,7 @@ export function ExplorerClient({ anchorSlugs, corridorSlugs }: Props) {
         )}
 
         {!build.ok && (
-          <p role="alert" className="mt-4 text-sm text-[#ee8f81]" data-testid="explorer-denied">
+          <p role="alert" className="mt-4 text-sm text-[var(--danger)]" data-testid="explorer-denied">
             {build.message}
           </p>
         )}

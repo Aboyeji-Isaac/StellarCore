@@ -4,7 +4,7 @@ import test from "node:test";
 
 const files = [
   "components/dashboard/CorridorsSection.tsx",
-  "components/dashboard/RatePanel.tsx",
+  "components/dashboard/RatePanelView.tsx",
   "components/corridors/CorridorRateEvidence.tsx",
   "app/insights/reviewed-geography/GeographyView.tsx",
   "app/watchlist/page.tsx",

@@ -86,7 +86,7 @@ export default async function MonitoringPage() {
               return (
                 <div
                   key={status}
-                  className={`rounded-lg border p-4 border-[var(--ghost)] sm:p-6 ${tone === "positive" ? "bg-[color-mix(in_srgb,var(--accent)_18%,transparent)]" : tone === "warning" ? "bg-[rgba(243,184,100,0.14)]" : tone === "negative" ? "bg-[rgba(238,143,129,0.14)]" : "bg-[var(--ghost)]"} ${tone === "positive" ? "text-[var(--accent)]" : tone === "warning" ? "text-[#f3b864]" : tone === "negative" ? "text-[#ee8f81]" : "text-[var(--muted)]"}`}
+                  className={`rounded-lg border p-4 border-[var(--ghost)] sm:p-6 ${tone === "positive" ? "bg-[color-mix(in_srgb,var(--accent)_18%,transparent)]" : tone === "warning" ? "bg-[color-mix(in_srgb,var(--warn)_14%,transparent)]" : tone === "negative" ? "bg-[color-mix(in_srgb,var(--danger)_14%,transparent)]" : "bg-[var(--ghost)]"} ${tone === "positive" ? "text-[var(--accent)]" : tone === "warning" ? "text-[var(--warn)]" : tone === "negative" ? "text-[var(--danger)]" : "text-[var(--muted)]"}`}
                 >
                   <p className="break-words text-xs font-medium uppercase tracking-wide">{STATUS_LABELS[status as keyof typeof STATUS_LABELS]}</p>
                   <p className="text-4xl font-bold">{count}</p>

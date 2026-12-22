@@ -109,6 +109,11 @@ control is missing while the API is publicly advertised.
 
 - **Severity: High** for availability/cost. **Likelihood: Medium–High**
   (no skill required; public endpoint).
+- **Existing in-memory controls (`lib/api/rateLimiter.ts`):**
+  - Public GET routes enforce a per-instance fixed window (100 requests per 60 seconds).
+  - **Trusted address header:** On Vercel and behind trusted reverse proxies that overwrite client headers, the first entry of `x-forwarded-for` is used, falling back to `x-real-ip`. Outside Vercel (or without a trusted proxy stripping/setting those headers), those headers are client-controlled and must not be relied on as unspoofable identity.
+  - **Key validation and IPv6 grouping:** Only valid IP addresses (at most 64 characters) are accepted as keys. Invalid or oversized values map to the shared `"anonymous"` bucket and are never stored verbatim. IPv4-mapped IPv6 addresses are normalized to IPv4. Native IPv6 addresses are grouped by `/64` network prefix (`<first 4 hextets>::/64`).
+  - **Bounded memory rule:** Each window tracks at most `MAX_RATE_LIMIT_ENTRIES` (`10,000`) keys (`9,999` dedicated client buckets plus one shared `"overflow"` bucket). When the cap is reached, unseen client keys are counted in the shared `"overflow"` bucket so memory remains strictly bounded and the limiter is never disabled. All entries are cleared when the window advances.
 - **Recommendations:**
   - Per-IP fixed-window limits enforced in a shared store (the in-progress
     rate-limiting work should *not* use per-instance memory: on serverless,

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import type { CorridorRegistryEntry } from "@/types/corridor";
@@ -76,19 +75,6 @@ const PRODUCT_CONTRACT = Object.freeze([
   Object.freeze({ title: "Null stays null", copy: "Missing evidence never becomes a fabricated zero." }),
 ]);
 
-function BrandLogo() {
-  return (
-    <Image
-      className="brand-logo"
-      src="/StellarCore-logo.png"
-      alt=""
-      width={135}
-      height={128}
-      priority
-      aria-hidden="true"
-    />
-  );
-}
 
 function Arrow() {
   return <span aria-hidden="true">↗</span>;
@@ -234,17 +220,6 @@ function ProductContractSection() {
         <p><span>See what is known.</span><br /><span>See what is not.</span></p>
         <Link href="/dashboard">Open dashboard <Arrow /></Link>
       </div>
-      <footer>
-        <Link className="brand" href="/"><BrandLogo /> StellarCore</Link>
-        <p>Read-only evidence for an open financial network.</p>
-        <div>
-          <Link href="/">Home</Link>
-          <Link href="/dashboard">Dashboard</Link>
-          <Link href="/about">About</Link>
-          <Link href="/api/anchors">Anchor API</Link>
-        </div>
-        <span>Stellar intelligence · 2026</span>
-      </footer>
     </section>
   );
 }
