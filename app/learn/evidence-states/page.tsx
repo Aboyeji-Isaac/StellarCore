@@ -242,7 +242,7 @@ export default function EvidenceStatesGuidePage() {
             <div
               className="mt-3 overflow-x-auto rounded-lg border border-[var(--ghost)]"
               role="region"
-              aria-labelledby="state-boundaries-heading"
+              aria-label="Evidence state comparison table"
               aria-describedby="evidence-table-hint"
               tabIndex={0}
             >

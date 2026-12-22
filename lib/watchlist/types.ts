@@ -7,12 +7,13 @@ export type WatchlistItem = Readonly<{
 
 export type WatchlistStore = Readonly<{
   items: readonly WatchlistItem[];
+  lastWrite: "saved" | "unavailable" | "limit" | null;
   add: (item: WatchlistItem) => WatchlistStore;
   /** Removes a single bookmarked identity, not all records sharing a slug. */
   remove: (id: string) => WatchlistStore;
 }>;
 
-const MAX_ITEMS = 200;
+export const MAX_ITEMS = 200;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function isWatchlistItem(value: unknown): value is WatchlistItem {
@@ -56,35 +57,40 @@ export function createWatchlistStore(
     return saved;
   };
 
-  const persist = (items: readonly WatchlistItem[]) => {
+  const persist = (items: readonly WatchlistItem[]): boolean => {
     try {
       if (typeof window !== "undefined") {
         window.localStorage.setItem(storageKey, JSON.stringify(items));
+        return true;
       }
     } catch {
       // Private browsing and denied storage must not break read-only navigation.
     }
+    return false;
   };
 
-  const snapshot = (items: readonly WatchlistItem[]): WatchlistStore => {
+  const snapshot = (
+    items: readonly WatchlistItem[],
+    lastWrite: WatchlistStore["lastWrite"] = null,
+  ): WatchlistStore => {
     const current: WatchlistStore = Object.freeze({
       items: Object.freeze([...items]),
+      lastWrite,
       add(item: WatchlistItem): WatchlistStore {
         if (!isWatchlistItem(item)) return current;
-        const latest = readSaved(current.items);
-        if (latest.length >= MAX_ITEMS || latest.some((existing) => existing.id === item.id)) {
+        const latest = current.lastWrite === "unavailable" ? current.items : readSaved(current.items);
+        if (latest.some((existing) => existing.id === item.id)) {
           return sameItems(latest, current.items) ? current : snapshot(latest);
         }
+        if (latest.length >= MAX_ITEMS) return snapshot(latest, "limit");
         const next = [...latest, item];
-        persist(next);
-        return snapshot(next);
+        return snapshot(next, persist(next) ? "saved" : "unavailable");
       },
       remove(id: string): WatchlistStore {
-        const latest = readSaved(current.items);
+        const latest = current.lastWrite === "unavailable" ? current.items : readSaved(current.items);
         const next = latest.filter((item) => item.id !== id);
         if (next.length === latest.length) return sameItems(latest, current.items) ? current : snapshot(latest);
-        persist(next);
-        return snapshot(next);
+        return snapshot(next, persist(next) ? "saved" : "unavailable");
       },
     });
     return current;

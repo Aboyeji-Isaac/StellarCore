@@ -16,4 +16,4 @@
  * - Works without any server coordination
  */
 
-export { type WatchlistItem, type WatchlistStore, createWatchlistStore } from "./types";
+export { type WatchlistItem, type WatchlistStore, createWatchlistStore, MAX_ITEMS } from "./types";
