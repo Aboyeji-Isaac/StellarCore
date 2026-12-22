@@ -1,3 +1,7 @@
+import {
+  DEFAULT_REVIEWED_REGISTRY_SLUGS,
+  type ReviewedRegistrySlugs,
+} from "@/lib/api/anchorRepository";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 
 export type CorridorDirectoryRecord = Readonly<{
@@ -32,11 +36,21 @@ export type CorridorDetailRepository = Readonly<{
   findBySlug: (slug: string) => Promise<CorridorDetailRecord | null>;
 }>;
 
-export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
+/**
+ * Builds the database repository for a given reviewed list. Production uses
+ * the source-controlled registries; tests can name their own fixture slugs.
+ */
+export function createPrismaCorridorDirectoryRepository(
+  reviewed: ReviewedRegistrySlugs = DEFAULT_REVIEWED_REGISTRY_SLUGS,
+): CorridorDirectoryRepository & CorridorDetailRepository {
+  const REVIEWED_ANCHOR_SLUGS = [...reviewed.anchors];
+  const REVIEWED_CORRIDOR_SLUGS = [...reviewed.corridors];
+  return Object.freeze({
   async findAll(): Promise<readonly CorridorDirectoryRecord[]> {
     const { getPublicReadDatabase } = await import("@/lib/dbClient");
     const db = getPublicReadDatabase();
     const corridors = await db.corridor.findMany({
+      where: { slug: { in: REVIEWED_CORRIDOR_SLUGS } },
       orderBy: { slug: "asc" },
       select: {
         slug: true,
@@ -44,7 +58,11 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
         countryFrom: true,
         assetCodeTo: true,
         countryTo: true,
-        _count: { select: { anchors: true } },
+        _count: {
+          select: {
+            anchors: { where: { anchor: { slug: { in: REVIEWED_ANCHOR_SLUGS } } } },
+          },
+        },
       },
     });
 
@@ -59,6 +77,7 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
   },
 
   async findBySlug(slug: string): Promise<CorridorDetailRecord | null> {
+    if (!REVIEWED_CORRIDOR_SLUGS.includes(slug)) return null;
     const { getPublicReadDatabase } = await import("@/lib/dbClient");
     const db = getPublicReadDatabase();
     const corridor = await db.corridor.findUnique({
@@ -70,6 +89,7 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
         assetCodeTo: true,
         countryTo: true,
         anchors: {
+          where: { anchor: { slug: { in: REVIEWED_ANCHOR_SLUGS } } },
           orderBy: { anchor: { slug: "asc" } },
           select: {
             anchor: {
@@ -100,4 +120,7 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
       }))),
     });
   },
-}) satisfies CorridorDirectoryRepository & CorridorDetailRepository;
+});
+}
+
+export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = createPrismaCorridorDirectoryRepository();
