@@ -41,6 +41,9 @@ function formatTimestamp(value: string): string {
 }
 
 function describeSource(snapshot: PublishedMedianSnapshot, returned: number): string {
+  if (snapshot.freshSourceCount === null || snapshot.sourceCount === null) {
+    return `Snapshot #${snapshot.index + 1} of ${returned} returned · Source count unavailable`;
+  }
   return `Snapshot #${snapshot.index + 1} of ${returned} returned · ${snapshot.freshSourceCount} of ${snapshot.sourceCount} sources fresh`;
 }
 
