@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
+import { RateValue } from "@/components/ui/RateValue";
 import { formatDecimal, parseDatabaseDecimal } from "@/lib/rates/decimal";
 import type { PublicRatesResponse } from "@/types/api/rates";
 
@@ -50,7 +51,11 @@ export function CorridorRateEvidence({ rates }: Props) {
           <div>
             <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">Median rate</dt>
             <dd className="mt-1 text-2xl text-[var(--white)] display-font break-words">
-              {rates.medianRate ?? "Median unavailable"}
+              {rates.medianRate === null ? (
+                "Median unavailable"
+              ) : (
+                <RateValue rate={rates.medianRate} corridor={rates.corridor} />
+              )}
             </dd>
           </div>
           <div>
@@ -144,7 +149,9 @@ export function CorridorRateEvidence({ rates }: Props) {
                           </Link>
                         ) : label}
                       </th>
-                      <td className="px-3 py-3 text-[var(--white)] break-all">{observation.rate}</td>
+                      <td className="px-3 py-3 text-[var(--white)] break-all">
+                        <RateValue rate={observation.rate} corridor={rates.corridor} />
+                      </td>
                       <td className="px-3 py-3 text-[var(--white)] break-all">
                         {`${observation.sourceAmount} ${rates.corridor.sourceAsset}`}
                       </td>

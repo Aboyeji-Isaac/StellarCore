@@ -1,8 +1,12 @@
 export type CheckStatus = 'CONSISTENT' | 'MISMATCH' | 'UNKNOWN';
 
+/**
+ * Field names follow the public API exactly (#767): `state` and `medianRate`
+ * (a decimal string), as returned by GET /api/rates and each history point.
+ */
 export interface LatestRateResponseShape {
-  medianState?: string | null; // e.g., 'healthy' | 'insufficient_fresh_sources'
-  median?: number | null;
+  state?: string | null; // 'healthy' | 'insufficient_fresh_sources'
+  medianRate?: string | null;
   sourceCount?: number | null;
   freshSourceCount?: number | null;
   evaluatedAt?: string | null;
@@ -11,14 +15,15 @@ export interface LatestRateResponseShape {
 
 export interface RateHistoryPointShape {
   timestamp?: string;
-  medianState?: string | null;
-  median?: number | null;
+  state?: string | null;
+  medianRate?: string | null;
   sourceCount?: number | null;
   freshSourceCount?: number | null;
 }
 
 export interface RateHistoryResponseShape {
-  points?: RateHistoryPointShape[] | null;
+  // Read-only API arrays; each point is checked field by field at run time.
+  points?: readonly (RateHistoryPointShape | Readonly<Record<string, unknown>>)[] | null;
   evaluatedAt?: string | null;
   stale?: boolean;
 }
@@ -42,8 +47,8 @@ export interface ResponseConsistencyReport {
 function evaluateRecordChecks(
   prefix: string,
   record: {
-    medianState?: string | null;
-    median?: number | null;
+    state?: string | null;
+    medianRate?: string | null;
     sourceCount?: number | null;
     freshSourceCount?: number | null;
   } | null,
@@ -62,8 +67,8 @@ function evaluateRecordChecks(
   }
 
   const checks: ConsistencyCheckItem[] = [];
-  const { medianState, median, sourceCount, freshSourceCount } = record;
-  const normalizedState = typeof medianState === 'string' ? medianState.trim().toLowerCase() : null;
+  const { state, medianRate, sourceCount, freshSourceCount } = record;
+  const normalizedState = typeof state === 'string' ? state.trim().toLowerCase() : null;
 
   // 1. healthy paired with null median
   if (normalizedState === null) {
@@ -71,16 +76,16 @@ function evaluateRecordChecks(
       id: `${prefix}:healthy-null-median`,
       label: 'Healthy state vs. median presence',
       status: 'UNKNOWN',
-      detail: 'medianState is missing; cannot evaluate.',
-      rawFields: { medianState, median },
+      detail: 'state is missing; cannot evaluate.',
+      rawFields: { state, medianRate },
     });
-  } else if (normalizedState === 'healthy' && (median === null || median === undefined)) {
+  } else if (normalizedState === 'healthy' && (medianRate === null || medianRate === undefined)) {
     checks.push({
       id: `${prefix}:healthy-null-median`,
       label: 'Healthy state vs. median presence',
       status: 'MISMATCH',
-      detail: 'Response field mismatch: medianState is "healthy" while median is null.',
-      rawFields: { medianState, median },
+      detail: 'Response field mismatch: state is "healthy" while medianRate is null.',
+      rawFields: { state, medianRate },
     });
   } else {
     checks.push({
@@ -88,7 +93,7 @@ function evaluateRecordChecks(
       label: 'Healthy state vs. median presence',
       status: 'CONSISTENT',
       detail: 'No mismatch between healthy state and median presence.',
-      rawFields: { medianState, median },
+      rawFields: { state, medianRate },
     });
   }
 
@@ -98,20 +103,20 @@ function evaluateRecordChecks(
       id: `${prefix}:insufficient-nonnull-median`,
       label: 'Insufficient fresh sources vs. median presence',
       status: 'UNKNOWN',
-      detail: 'medianState is missing; cannot evaluate.',
-      rawFields: { medianState, median },
+      detail: 'state is missing; cannot evaluate.',
+      rawFields: { state, medianRate },
     });
   } else if (
     normalizedState === 'insufficient_fresh_sources' &&
-    median !== null &&
-    median !== undefined
+    medianRate !== null &&
+    medianRate !== undefined
   ) {
     checks.push({
       id: `${prefix}:insufficient-nonnull-median`,
       label: 'Insufficient fresh sources vs. median presence',
       status: 'MISMATCH',
-      detail: 'Response field mismatch: medianState is "insufficient_fresh_sources" while median is non-null.',
-      rawFields: { medianState, median },
+      detail: 'Response field mismatch: state is "insufficient_fresh_sources" while medianRate is non-null.',
+      rawFields: { state, medianRate },
     });
   } else {
     checks.push({
@@ -119,7 +124,7 @@ function evaluateRecordChecks(
       label: 'Insufficient fresh sources vs. median presence',
       status: 'CONSISTENT',
       detail: 'No mismatch between insufficient_fresh_sources state and median.',
-      rawFields: { medianState, median },
+      rawFields: { state, medianRate },
     });
   }
 
@@ -215,7 +220,7 @@ export function inspectResponseConsistency(params: {
     } else {
       historyPointCount = params.history.data.points.length;
       historyChecks = params.history.data.points.flatMap((pt, idx) =>
-        evaluateRecordChecks(`history[${idx}]`, pt),
+        evaluateRecordChecks(`history[${idx}]`, pt as RateHistoryPointShape),
       );
     }
   }

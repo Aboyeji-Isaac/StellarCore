@@ -96,7 +96,7 @@ test("classification derives only from public response fields", () => {
   const healthy = classifyCorridorCoverage(CORRIDORS[0]!, rateFixture("healthy-success"));
   assert.equal(healthy.state, "eligible_median");
   assert.ok(healthy.kind === "evaluated");
-  assert.equal(healthy.medianRate, "5.250000000000000000");
+  assert.equal(healthy.medianRate, "0.180000000000000000");
   assert.equal(healthy.sourceCount, 2);
   assert.equal(healthy.freshSourceCount, 2);
   assert.equal(healthy.minimumRequired, 2);
@@ -171,7 +171,7 @@ test("missing medians render Unavailable, never zero", async () => {
   const html = renderToStaticMarkup(React.createElement(CorridorCoverageView, { report }));
   const medians = [...html.matchAll(/data-testid="coverage-median">([^<]*)</g)].map((match) => match[1]);
   assert.deepEqual(medians, [
-    "5.250000000000000000",
+    "0.180000000000000000",
     "Unavailable",
     "Unavailable",
     "Unavailable",

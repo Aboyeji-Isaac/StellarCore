@@ -49,6 +49,7 @@ export const STATIC_PUBLIC_PAGES = Object.freeze([
   "/insights/reputation-metric-availability",
   "/insights/reputation-readiness",
   "/insights/reputation-state-distribution",
+  "/insights/response-consistency",
   "/insights/reverse-corridor-lookup",
   "/insights/reviewed-corridor-membership-counts",
   "/insights/reviewed-geography",
