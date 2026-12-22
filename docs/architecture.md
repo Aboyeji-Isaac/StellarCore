@@ -243,7 +243,7 @@ For each reviewed candidate, StellarCore first validates the pair through the
 anchor's SEP-38 `/prices` endpoint, then reads an indicative price from
 `/price`. It does not call the firm `/quote` lifecycle.
 
-Rates are stored as timestamped snapshots. A rate is considered **stale** when it is older than `RATE_FRESHNESS_THRESHOLD_MS` (default: 120 seconds).
+Rates are stored as timestamped snapshots. A rate is considered **stale** when it is older than `RATE_FRESHNESS_THRESHOLD_MS` (120 seconds, fixed in `constants/rates.ts`).
 
 ##### Staleness-Aware Median
 
