@@ -2,13 +2,20 @@ import type { Metadata } from "next";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import { RateHistoryCoverageClient } from "./RateHistoryCoverageClient";
 
+type Props = Readonly<{
+  searchParams?: Promise<Readonly<{ corridor?: string | string[]; days?: string | string[] }>>;
+}>;
+
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Rate-history coverage — StellarCore",
   description:
     "Honest overview of persisted observation points and chronological evidence gaps across supported historical rate windows without inventing uptime.",
 };
 
-export default function RateHistoryCoveragePage() {
+export default async function RateHistoryCoveragePage({ searchParams }: Props) {
+  const params = searchParams ? await searchParams : {};
   return (
     <>
       <ProductHeader current="dashboard" />
@@ -33,7 +40,10 @@ export default function RateHistoryCoveragePage() {
             </p>
           </header>
 
-          <RateHistoryCoverageClient />
+          <RateHistoryCoverageClient
+            initialCorridorParam={params.corridor}
+            initialDaysParam={params.days}
+          />
         </div>
       </main>
     </>

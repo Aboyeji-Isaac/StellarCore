@@ -53,7 +53,7 @@ function RecordedValue({ value }: Readonly<{ value: RecordedDecimal }>) {
   return value.status === "recorded" ? (
     <span className="break-all font-mono">{value.value}</span>
   ) : (
-    <span className="italic text-[#f59e0b]">{describeRecordedDecimal(value)}</span>
+    <span className="italic text-[var(--caution)]">{describeRecordedDecimal(value)}</span>
   );
 }
 
@@ -266,7 +266,7 @@ export function HistoricalFeeRecordsView({
         <div
           role="alert"
           data-testid="fee-records-refresh-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p className="font-semibold">
             Request failed: could not load the {failure.requestedDays}-day history ({failure.message}).
@@ -279,7 +279,7 @@ export function HistoricalFeeRecordsView({
           <button
             type="button"
             onClick={() => handleWindowChange(failure.requestedDays, true)}
-            className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Retry
           </button>
@@ -290,7 +290,7 @@ export function HistoricalFeeRecordsView({
         <div
           role="alert"
           data-testid="fee-records-initial-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p>
             Request failed: unable to load rate history{initialError ? ` (${initialError})` : ""}.
@@ -300,7 +300,7 @@ export function HistoricalFeeRecordsView({
             <button
               type="button"
               onClick={() => handleWindowChange(initialDays, true)}
-              className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               Retry request
             </button>
@@ -312,7 +312,7 @@ export function HistoricalFeeRecordsView({
             <div
               role="status"
               data-testid="fee-records-stale"
-              className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
+              className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-xs text-[var(--caution)]"
             >
               <p className="font-medium">
                 Stale fallback: these records come from a previously saved copy of the{" "}

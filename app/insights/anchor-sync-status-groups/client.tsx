@@ -1,128 +1,151 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Badge } from "@/components/dashboard/Badge";
+import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";
+import type { AnchorsApiResult } from "@/types/api/anchors";
 import {
-  AnchorSummaryInput,
-  groupAnchorsByPersistedSyncStatus,
-  SyncStatusBucketKey,
-} from './logic';
+  groupAnchorsBySyncStatus,
+  rawStatusLabel,
+  visibleStatusBuckets,
+  type SyncStatusBucketKey,
+  type SyncStatusFilter,
+} from "./logic";
 
-const FILTER_OPTIONS: Array<{ key: 'ALL' | SyncStatusBucketKey; label: string }> = [
-  { key: 'ALL', label: 'All statuses' },
-  { key: 'LIVE', label: 'LIVE' },
-  { key: 'DEGRADED', label: 'DEGRADED' },
-  { key: 'DOWN', label: 'DOWN' },
-  { key: 'UNKNOWN', label: 'UNKNOWN' },
-  { key: 'UNEXPECTED', label: 'UNEXPECTED' },
+const BUCKETS: Record<
+  SyncStatusBucketKey,
+  { tone: "positive" | "warning" | "negative" | "neutral"; description: string }
+> = {
+  LIVE: { tone: "positive", description: "Last sync succeeded." },
+  DEGRADED: { tone: "warning", description: "Last sync completed with problems." },
+  DOWN: { tone: "negative", description: "Last sync failed." },
+  UNKNOWN: { tone: "neutral", description: "No sync result recorded." },
+  UNEXPECTED: {
+    tone: "neutral",
+    description: "Status value outside LIVE, DEGRADED, DOWN and UNKNOWN, shown as received.",
+  },
+};
+
+const FILTERS: readonly SyncStatusFilter[] = [
+  "ALL",
+  "LIVE",
+  "DEGRADED",
+  "DOWN",
+  "UNKNOWN",
+  "UNEXPECTED",
 ];
 
-interface Props {
-  anchors: AnchorSummaryInput[];
-  hasMorePages: boolean;
-  failedPageFetch: boolean;
-  isStale: boolean;
-  errorMessage: string | null;
-  sourceEndpoint: string;
-  evaluatedAt: string;
-}
+const FOCUS_RING =
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]";
 
-export function AnchorSyncStatusGroupsClient({
-  anchors,
-  hasMorePages,
-  failedPageFetch,
-  isStale,
-  errorMessage,
-  sourceEndpoint,
-  evaluatedAt,
-}: Props) {
-  const [activeFilter, setActiveFilter] = useState<'ALL' | SyncStatusBucketKey>('ALL');
+type Props = Readonly<{
+  result: AnchorsApiResult;
+  initialFilter?: SyncStatusFilter;
+}>;
 
-  const grouped = useMemo(
-    () => groupAnchorsByPersistedSyncStatus({ anchors, hasMorePages, failedPageFetch }),
-    [anchors, hasMorePages, failedPageFetch],
-  );
-
-  const visibleBuckets: SyncStatusBucketKey[] =
-    activeFilter === 'ALL'
-      ? (['LIVE', 'DEGRADED', 'DOWN', 'UNKNOWN', ...(grouped.groups.UNEXPECTED.length > 0 ? ['UNEXPECTED' as const] : [])])
-      : [activeFilter];
+export function AnchorSyncStatusGroupsClient({ result, initialFilter = "ALL" }: Props) {
+  const [activeFilter, setActiveFilter] = useState<SyncStatusFilter>(initialFilter);
+  const anchors = result.status === 200 ? result.body.anchors : null;
+  const grouped = useMemo(() => groupAnchorsBySyncStatus(anchors ?? []), [anchors]);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">Anchor Persisted Sync Status Groups</h1>
-        <p role="note" className="rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
-          Notice: Statuses below reflect the <strong>last synchronized state</strong> persisted in the
-          public directory—not monitored live uptime or real-time endpoint health.
-        </p>
-        <dl className="flex flex-wrap gap-4 text-xs text-neutral-500">
-          <div><dt className="inline font-medium">Source: </dt><dd className="inline">{sourceEndpoint}</dd></div>
-          <div><dt className="inline font-medium">Evaluated at: </dt><dd className="inline">{evaluatedAt}</dd></div>
-          <div><dt className="inline font-medium">Directory: </dt><dd className="inline">{grouped.directoryIncomplete ? 'Incomplete (partial pages)' : 'Complete'}</dd></div>
-          {isStale && <div><dt className="inline font-medium">Freshness: </dt><dd className="inline">Stale fallback</dd></div>}
-        </dl>
-      </header>
+    <div className="mt-8 space-y-6">
+      <p
+        role="note"
+        className="max-w-3xl rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-4 text-sm leading-relaxed text-[var(--muted)]"
+      >
+        Each status is the <strong className="text-[var(--white)]">last synchronized state</strong>{" "}
+        stored for the anchor, as returned by the public anchors API. It is not live uptime or
+        current endpoint health.
+      </p>
 
-      {errorMessage && (
-        <div role="alert" className="rounded border border-red-300 bg-red-50 p-4 text-sm text-red-900">
-          API Error: {errorMessage}
-        </div>
-      )}
-
-      {!errorMessage && grouped.totalUniqueAnchors === 0 && (
-        <p role="status" className="rounded border p-4 text-sm">Empty anchor directory returned.</p>
-      )}
-
-      {!errorMessage && grouped.totalUniqueAnchors > 0 && (
+      {result.status !== 200 ? (
+        <SectionError message={result.body.error.message} />
+      ) : grouped.totalUniqueAnchors === 0 ? (
+        <SectionEmpty message="No anchors are recorded in the public anchor directory." />
+      ) : (
         <>
-          <div role="group" aria-label="Filter anchors by persisted sync status" className="flex flex-wrap gap-2">
-            {FILTER_OPTIONS.map((opt) => {
-              if (opt.key === 'UNEXPECTED' && grouped.groups.UNEXPECTED.length === 0) return null;
+          <div
+            role="group"
+            aria-label="Filter anchors by last synchronized status"
+            className="flex flex-wrap gap-2"
+          >
+            {FILTERS.map((filter) => {
+              if (filter === "UNEXPECTED" && grouped.groups.UNEXPECTED.length === 0) return null;
               const count =
-                opt.key === 'ALL' ? grouped.totalUniqueAnchors : grouped.groups[opt.key].length;
-              const pressed = activeFilter === opt.key;
+                filter === "ALL" ? grouped.totalUniqueAnchors : grouped.groups[filter].length;
+              const pressed = activeFilter === filter;
               return (
                 <button
-                  key={opt.key}
+                  key={filter}
                   type="button"
                   aria-pressed={pressed}
-                  onClick={() => setActiveFilter(opt.key)}
-                  className={`rounded border px-3 py-1.5 text-sm ${pressed ? 'bg-neutral-900 text-white' : 'bg-white'}`}
+                  onClick={() => setActiveFilter(filter)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-medium uppercase tracking-wide ${FOCUS_RING} ${
+                    pressed
+                      ? "border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] text-[var(--accent)]"
+                      : "border-[var(--ghost)] text-[var(--muted)] hover:text-[var(--white)]"
+                  }`}
                 >
-                  {opt.label} ({count})
+                  {filter === "ALL" ? "All" : filter} ({count})
                 </button>
               );
             })}
           </div>
 
-          <div className="space-y-4">
-            {visibleBuckets.map((bucket) => (
-              <section key={bucket} aria-labelledby={`bucket-${bucket}`} className="rounded border p-4">
-                <h2 id={`bucket-${bucket}`} className="text-base font-medium">
-                  {bucket} ({grouped.groups[bucket].length})
-                </h2>
-                {grouped.groups[bucket].length === 0 ? (
-                  <p className="mt-2 text-sm text-neutral-500">No anchors in this status group.</p>
-                ) : (
-                  <ul className="mt-2 space-y-1 text-sm">
-                    {grouped.groups[bucket].map((anchor) => (
-                      <li key={anchor.slug} className="flex items-center justify-between border-t py-1.5">
-                        <Link href={`/anchors/${encodeURIComponent(anchor.slug)}`} className="underline">
-                          {anchor.name}
-                        </Link>
-                        <span className="font-mono text-xs text-neutral-500">
-                          {bucket === 'UNEXPECTED' ? `raw: ${anchor.syncStatus}` : anchor.slug}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            ))}
+          {grouped.duplicateSlugs.length > 0 && (
+            <p className="text-xs text-[var(--muted)]">
+              Repeated anchor entries counted once: {grouped.duplicateSlugs.join(", ")}
+            </p>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {visibleStatusBuckets(grouped, activeFilter).map((bucket) => {
+              const members = grouped.groups[bucket];
+              return (
+                <section
+                  key={bucket}
+                  aria-labelledby={`status-${bucket}`}
+                  data-status-group={bucket}
+                  className="rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 id={`status-${bucket}`} className="text-lg">
+                      <Badge tone={BUCKETS[bucket].tone} label={bucket} />
+                    </h2>
+                    <span className="text-sm text-[var(--muted)]">
+                      {members.length} {members.length === 1 ? "anchor" : "anchors"}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-[var(--muted)]">{BUCKETS[bucket].description}</p>
+                  {members.length === 0 ? (
+                    <p className="mt-4 text-sm text-[var(--muted)]">No anchors with this status.</p>
+                  ) : (
+                    <ul className="mt-4 divide-y divide-[var(--ghost)] text-sm">
+                      {members.map((anchor) => (
+                        <li key={anchor.slug} className="flex items-center justify-between gap-3 py-2">
+                          <Link
+                            href={`/anchors/${encodeURIComponent(anchor.slug)}`}
+                            className={`underline underline-offset-4 ${FOCUS_RING}`}
+                          >
+                            {anchor.name}
+                          </Link>
+                          <span className="font-mono text-xs text-[var(--muted)]">
+                            {bucket === "UNEXPECTED"
+                              ? `status: ${rawStatusLabel(anchor.status)}`
+                              : anchor.homeDomain}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
           </div>
         </>
       )}
-    </main>
+    </div>
   );
 }

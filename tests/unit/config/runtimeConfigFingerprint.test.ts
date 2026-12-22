@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createTestRuntimeConfig } from "@/lib/config/runtimeConfig";
+import {
+  createTestRuntimeConfig,
+  validateRuntimeConfig,
+} from "@/lib/config/runtimeConfig";
 import {
   buildRuntimeConfigFingerprintMaterial,
   computeRuntimeConfigFingerprint,
@@ -125,4 +128,30 @@ test("degrade policy reports drift without throwing", () => {
 
   assert.equal(result.driftDetected, true);
   assert.equal(result.degraded, true);
+});
+
+test("NEXT_PUBLIC_SITE_URL does not affect the production fingerprint", () => {
+  const baseEnv = {
+    STELLARCORE_ENVIRONMENT: "production",
+    DATABASE_URL: "postgresql://user:secret@db.example/core",
+    CRON_SECRET: "cron-secret",
+  };
+  const withoutSiteUrl = validateRuntimeConfig(baseEnv);
+  const withSiteUrl = validateRuntimeConfig({
+    ...baseEnv,
+    NEXT_PUBLIC_SITE_URL: "https://stellarcore-chi.vercel.app",
+  });
+  assert.ok(withoutSiteUrl.ok);
+  assert.ok(withSiteUrl.ok);
+
+  const revision = "2".repeat(40);
+  assert.equal(
+    computeRuntimeConfigFingerprint(withSiteUrl.config, revision),
+    computeRuntimeConfigFingerprint(withoutSiteUrl.config, revision),
+  );
+  const material = JSON.stringify(
+    buildRuntimeConfigFingerprintMaterial(withSiteUrl.config, revision),
+  );
+  assert.equal(material.includes("NEXT_PUBLIC_SITE_URL"), false);
+  assert.equal(material.includes("stellarcore-chi.vercel.app"), false);
 });

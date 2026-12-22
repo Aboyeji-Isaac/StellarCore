@@ -19,7 +19,7 @@ export const HISTORICAL_FEE_WINDOWS = [
   { label: "90 days", days: 90 },
 ] as const;
 
-const DECIMAL_PATTERN = /^-?\d+(?:\.\d+)?$/;
+const DECIMAL_PATTERN = /^\d+(?:\.\d+)?$/;
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/i;
 
 export type RecordedDecimal =
@@ -38,6 +38,38 @@ export function readRecordedDecimal(value: unknown): RecordedDecimal {
     return { status: "unavailable", reason: "malformed" };
   }
   return { status: "recorded", value };
+}
+
+export function formatHistoricalFee(value: unknown): string {
+  const recorded = readRecordedDecimal(value);
+  if (recorded.status !== "recorded") return "Unavailable";
+  const [integer = "0", fraction = ""] = recorded.value.split(".");
+  if (recorded.value.startsWith("-")) return "Unavailable";
+  return fraction === "" ? integer : `${integer}.${fraction}`;
+}
+
+export function formatHistoricalAmount(value: unknown): string {
+  const recorded = readRecordedDecimal(value);
+  if (recorded.status !== "recorded") return "Unavailable";
+  if (recorded.value.startsWith("-")) return "Unavailable";
+  const decimal = recorded.value.split(".");
+  const integer = decimal[0].replace(/^0+(?=\d)/, "");
+  if (integer === "0" && (decimal[1] === undefined || /^0*$/.test(decimal[1]))) return "Unavailable";
+  return recorded.value;
+}
+
+export function readRecordedFee(value: unknown): RecordedDecimal {
+  return readRecordedDecimal(value);
+}
+
+export function readRecordedSourceAmount(value: unknown): RecordedDecimal {
+  const recorded = readRecordedDecimal(value);
+  if (recorded.status !== "recorded") return recorded;
+  const [integer = "0", fraction = ""] = recorded.value.split(".");
+  if (/^0+$/.test(integer) && /^0*$/.test(fraction)) {
+    return { status: "unavailable", reason: "malformed" };
+  }
+  return recorded;
 }
 
 export function readRecordedTimestamp(value: unknown): RecordedTimestamp {
@@ -103,8 +135,8 @@ export function buildFeeSnapshotRows(
         observationIndex,
         anchorSlug: anchor.slug,
         anchorName: anchor.name,
-        fee: readRecordedDecimal(record.fee),
-        sourceAmount: readRecordedDecimal(record.sourceAmount),
+        fee: readRecordedFee(record.fee),
+        sourceAmount: readRecordedSourceAmount(record.sourceAmount),
         capturedAt: readRecordedTimestamp(record.capturedAt),
       });
     });

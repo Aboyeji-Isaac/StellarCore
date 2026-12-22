@@ -81,7 +81,7 @@ for (const { panel, view, loadingLabel } of EVIDENCE_VIEWS) {
 
   test(`${panel}: loading state is a labelled, busy status region`, () => {
     const fallback = new RegExp(
-      `<Suspense fallback=\\{<SectionSkeleton label="${loadingLabel}" />\\}>\\s*<${panel} />`,
+      `<Suspense fallback=\\{<SectionSkeleton label="${loadingLabel}" />\\}>\\s*<${panel}(?:\\s[^>]*)?\\s*/>`,
     );
     assert.match(dashboardPageSource, fallback, `dashboard suspends ${panel} on the shared loading state`);
     assertLoading(renderToStaticMarkup(createElement(SectionSkeleton, { label: loadingLabel })), loadingLabel);
@@ -127,8 +127,8 @@ test("the three states are semantically and visually distinct", () => {
 
   assert.match(empty, /border-dashed/);
   assert.doesNotMatch(loading, /border-dashed/);
-  assert.match(unavailable, /bg-\[rgba\(238,143,129,0\.08\)\]/);
-  assert.doesNotMatch(empty, /rgba\(238,143,129/);
+  assert.match(unavailable, /bg-\[color-mix\(in_srgb,var\(--danger\)_8%,transparent\)\]/);
+  assert.doesNotMatch(empty, /var\(--danger\)/);
 });
 
 test("route-level dashboard loading names each evidence view once", () => {
@@ -138,7 +138,7 @@ test("route-level dashboard loading names each evidence view once", () => {
 });
 
 test("evidence views use only the shared state components", () => {
-  for (const file of ["AnchorsSection", "CorridorsSection", "RatePanel", "ReputationSection"]) {
+  for (const file of ["AnchorsSection", "CorridorsSection", "RatePanelView", "ReputationSection"]) {
     const source = readFileSync(new URL(`../../../components/dashboard/${file}.tsx`, import.meta.url), "utf8");
     assert.match(source, /from "@\/components\/dashboard\/SectionStates"/, file);
     assert.doesNotMatch(source, /role="(alert|status)"/, `${file} must not hand-roll state semantics`);
