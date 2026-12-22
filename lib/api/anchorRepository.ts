@@ -16,6 +16,13 @@ export type AnchorPublishedDetailsRecord = Readonly<{
   details: unknown;
 }>;
 
+export type AnchorTransferSettingsRecord = Readonly<{
+  lastStatus: string;
+  attemptedAt: Date;
+  recordedAt: Date | null;
+  settings: unknown;
+}>;
+
 export type AnchorDetailRecord = Readonly<{
   slug: string;
   name: string;
@@ -23,6 +30,7 @@ export type AnchorDetailRecord = Readonly<{
   status: PublicAnchorStatus;
   seps: readonly number[];
   publishedDetails?: AnchorPublishedDetailsRecord | null;
+  publishedTransferSettings?: AnchorTransferSettingsRecord | null;
   corridors: readonly Readonly<{
     slug: string;
     assetCodeFrom: string;
@@ -75,6 +83,10 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
         tomlUrl: true,
         publishedDetails: true,
         publishedDetailsRecordedAt: true,
+        publishedTransferSettings: true,
+        publishedTransferSettingsRecordedAt: true,
+        publishedTransferSettingsLastStatus: true,
+        publishedTransferSettingsAttemptAt: true,
         corridors: {
           orderBy: { corridor: { slug: "asc" } },
           select: {
@@ -107,6 +119,15 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
             details: anchor.publishedDetails,
           })
         : null,
+      publishedTransferSettings:
+        anchor.publishedTransferSettingsLastStatus && anchor.publishedTransferSettingsAttemptAt
+          ? Object.freeze({
+              lastStatus: anchor.publishedTransferSettingsLastStatus,
+              attemptedAt: anchor.publishedTransferSettingsAttemptAt,
+              recordedAt: anchor.publishedTransferSettingsRecordedAt,
+              settings: anchor.publishedTransferSettings,
+            })
+          : null,
       corridors: Object.freeze(anchor.corridors.map(({ corridor }) =>
         Object.freeze({ ...corridor }))),
     });

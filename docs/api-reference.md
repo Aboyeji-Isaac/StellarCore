@@ -184,6 +184,21 @@ Derived from `serializeAnchorDetail` in `lib/api/anchors.ts`.
         { "code": "USDC", "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
         { "code": "BRL", "issuer": null }
       ]
+    },
+    "publishedTransferSettings": {
+      "latestRead": { "status": "recorded", "attemptedAt": "2026-12-22T10:00:00.000Z" },
+      "recorded": {
+        "sourceUrl": "https://zeam.money/sep24/info",
+        "recordedAt": "2026-12-22T10:00:00.000Z",
+        "deposit": [
+          { "asset": "USDC", "enabled": true, "minAmount": "0.10", "maxAmount": "10000",
+            "feeFixed": "1.50", "feePercent": "0.5", "feeMinimum": null }
+        ],
+        "withdraw": [
+          { "asset": "USDC", "enabled": false, "minAmount": null, "maxAmount": null,
+            "feeFixed": null, "feePercent": null, "feeMinimum": null }
+        ]
+      }
     }
   }
 }
@@ -198,6 +213,19 @@ fixed order), and `assets` lists each listed asset with its full issuer, or
 `null` when the anchor lists none. A failed sync does not change it. The field
 is omitted for an anchor that has not been synced since it was introduced. These
 are values the anchor publishes, not a statement that any service works.
+
+`publishedTransferSettings` is optional and additive (#905). It holds the
+deposit and withdrawal settings the anchor publishes in its public SEP-24
+`/info` file. `recorded` is the last valid read, with its time and source
+address; amounts and fees are strings exactly as published (`"0.10"` stays
+`"0.10"`), and `null` means the anchor did not publish that value. `enabled` is
+`true`, `false` or `null` (not stated). `latestRead` is the most recent attempt;
+its `status` is one of `recorded`, `invalid`, `unreachable`, `timeout`,
+`too_large`, `authentication_required` or `blocked`. A failed read leaves
+`recorded` unchanged, so saved settings are never turned into "switched off".
+`recorded` is `null` when no valid read has been saved yet. The field is omitted
+until a sync has tried to read the file. These are the anchor's own published
+settings, not quotes and not results of a test transfer.
 
 ### 400 Bad Request
 

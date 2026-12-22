@@ -94,6 +94,20 @@ export function getCanonicalAnchorDetailRecord(): AnchorDetailRecord {
         ]),
       }),
     }),
+    publishedTransferSettings: Object.freeze({
+      lastStatus: "recorded",
+      attemptedAt: new Date("2026-09-30T12:00:00.000Z"),
+      recordedAt: new Date("2026-09-30T12:00:00.000Z"),
+      settings: Object.freeze({
+        infoUrl: "https://zeam.example/sep24/info",
+        deposit: Object.freeze([
+          Object.freeze({ asset: "NGNT", enabled: true, minAmount: "1000", maxAmount: "5000000", feeFixed: "100", feePercent: null, feeMinimum: null }),
+        ]),
+        withdraw: Object.freeze([
+          Object.freeze({ asset: "NGNT", enabled: false, minAmount: null, maxAmount: null, feeFixed: null, feePercent: null, feeMinimum: null }),
+        ]),
+      }),
+    }),
     corridors: Object.freeze([
       Object.freeze({
         slug: "ngnt-ng-ngn-ng",
