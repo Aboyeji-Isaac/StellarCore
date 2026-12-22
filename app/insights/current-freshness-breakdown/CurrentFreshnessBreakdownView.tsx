@@ -213,7 +213,7 @@ export function CurrentFreshnessBreakdownView({
             </div>
           ) : (
             <>
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {[breakdown.groups[0], breakdown.groups[1], breakdown.groups[2], breakdown.groups[3]].map(
                   (group) => (
                     <div
@@ -242,7 +242,7 @@ export function CurrentFreshnessBreakdownView({
                     </div>
                   ),
                 )}
-              </div>
+              </dl>
 
               <div className="mt-6 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-4">
                 <h3 className="text-sm font-medium text-[var(--white)]">

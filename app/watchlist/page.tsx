@@ -77,6 +77,16 @@ export default function WatchlistPage() {
           <h2 id="saved-bookmarks-heading" className="mb-4 text-lg">
             Saved bookmarks{watchlist ? ` (${watchlist.items.length})` : ""}
           </h2>
+          {watchlist?.lastWrite === "unavailable" ? (
+            <p role="alert" className="mb-4 text-sm text-amber-300">
+              This change could not be stored. It will be lost when this page closes. Check browser storage permissions or free space, then try again.
+            </p>
+          ) : null}
+          {watchlist?.lastWrite === "limit" ? (
+            <p role="status" className="mb-4 text-sm text-amber-300">
+              The 200 bookmark limit has been reached. Remove a bookmark before adding another.
+            </p>
+          ) : null}
           {!watchlist
             ? <p role="status" className="text-sm text-[var(--muted)]">Loading saved bookmarks…</p>
             : <SavedBookmarks items={watchlist.items} onRemove={remove} />}

@@ -21,7 +21,7 @@ test("empty persisted directory is a successful immutable response", async () =>
     repository: { findAll: async () => [] },
   });
 
-  assert.deepEqual(result, { status: 200, body: { corridors: [], count: 0 } });
+  assert.deepEqual(result, { status: 200, body: { corridors: [], count: 0, total: 0 } });
   assert.equal(Object.isFrozen(result.body), true);
   if (result.status === 200) assert.equal(Object.isFrozen(result.body.corridors), true);
 });
@@ -39,6 +39,7 @@ test("one corridor serializes its association count without internal ids", () =>
       anchorCount: 2,
     }],
     count: 1,
+    total: 1,
   });
   assert.equal("id" in body.corridors[0]!, false);
   assert.doesNotThrow(() => JSON.stringify(body));
@@ -237,9 +238,15 @@ test("list pagination returns the full corridor directory by default and slices 
   const beyond = await getCorridorsApiResult({ repository: repoForList }, { limit: "1", offset: "9" });
   if (unpaginated.status !== 200 || limitOnly.status !== 200 || offsetOnly.status !== 200 || beyond.status !== 200) assert.fail("expected pagination requests to succeed");
   assert.deepEqual(unpaginated.body.corridors.map(({ slug }) => slug), ["ngnt-ng-ngn-ng", "usdc-us-brl-br", "usdc-us-usd-us"]);
+  assert.equal(unpaginated.body.count, 3);
+  assert.equal(unpaginated.body.total, 3);
   assert.deepEqual(limitOnly.body.corridors.map(({ slug }) => slug), ["ngnt-ng-ngn-ng"]);
+  assert.equal(limitOnly.body.count, 1);
+  assert.equal(limitOnly.body.total, 3);
   assert.deepEqual(offsetOnly.body.corridors.map(({ slug }) => slug), ["usdc-us-brl-br", "usdc-us-usd-us"]);
-  assert.deepEqual(beyond.body, { corridors: [], count: 0 });
+  assert.equal(offsetOnly.body.count, 2);
+  assert.equal(offsetOnly.body.total, 3);
+  assert.deepEqual(beyond.body, { corridors: [], count: 0, total: 3 });
 });
 
 test("invalid corridor pagination returns 400 before repository access", async () => {
