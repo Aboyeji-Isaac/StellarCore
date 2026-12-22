@@ -43,14 +43,14 @@ export function CorridorAnchorComparison({ corridor, ratesResult }: Props) {
       {ratesFailed ? (
         <p
           data-testid="anchor-comparison-rates-unavailable"
-          className="mt-3 text-sm text-[#ee8f81]"
+          className="mt-3 text-sm text-[var(--danger)]"
         >
           Rate evidence could not be loaded, so rates show as Unavailable. This does not mean an anchor has no
           evidence.
         </p>
       ) : null}
       {ratesFromSavedCopy ? (
-        <p data-testid="anchor-comparison-rates-saved-copy" className="mt-3 text-sm text-[#f59e0b]">
+        <p data-testid="anchor-comparison-rates-saved-copy" className="mt-3 text-sm text-[var(--caution)]">
           Rates come from a previously saved copy while the database was unavailable.
         </p>
       ) : null}
@@ -125,8 +125,8 @@ function RateCells({ rate, unit }: Readonly<{ rate: AnchorComparisonRate; unit: 
   if (rate.kind === "unavailable") {
     return (
       <>
-        <td className="px-4 py-3 text-[#ee8f81]">Unavailable</td>
-        <td className="px-4 py-3 text-[#ee8f81]">Unavailable</td>
+        <td className="px-4 py-3 text-[var(--danger)]">Unavailable</td>
+        <td className="px-4 py-3 text-[var(--danger)]">Unavailable</td>
       </>
     );
   }
@@ -145,7 +145,7 @@ function RateCells({ rate, unit }: Readonly<{ rate: AnchorComparisonRate; unit: 
         <span className="text-xs text-[var(--muted)]">{unit}</span>
       </td>
       <td className="px-4 py-3 text-[var(--muted)]" data-freshness={rate.freshness}>
-        <span className={rate.freshness === "fresh" ? "text-[var(--white)]" : "text-[#f59e0b]"}>
+        <span className={rate.freshness === "fresh" ? "text-[var(--white)]" : "text-[var(--caution)]"}>
           {freshnessLabel(rate.freshness)}
         </span>
         <span className="block text-xs">
