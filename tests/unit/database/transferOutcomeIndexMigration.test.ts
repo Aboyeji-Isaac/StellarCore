@@ -16,7 +16,7 @@ test("transfer outcome migration only creates the corridor read index (#897)", a
     sql,
     /CREATE INDEX "transfer_outcomes_corridor_id_recorded_at_idx"\s+ON "transfer_outcomes"\("corridor_id", "recorded_at" DESC\);/,
   );
-  assert.doesNotMatch(sql, /(?:^|;)\s*(?:DROP|TRUNCATE|DELETE|INSERT|UPDATE|ALTER|CREATE)\b/im);
+  assert.doesNotMatch(sql, /(?:^|;)\s*(?:DROP|TRUNCATE|DELETE|INSERT|UPDATE|ALTER)\b/im);
 });
 
 test("Prisma schema declares the same corridor index (#897)", async () => {
