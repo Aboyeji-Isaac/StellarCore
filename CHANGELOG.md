@@ -11,6 +11,7 @@ with your pull request.
 
 ### Added
 
+- Corridor pages compare every reviewed anchor side by side, listed alphabetically with no ranking: indicative rate with its unit, freshness and capture time, last recorded sync status and advertised SEPs. Anchors without a rate show "No evidence", and rates show "Unavailable" when they fail to load (#774).
 - URL `corridor` and `days` query-state persistence, browser history (`pushState`/`popstate`), parameter validation, and sequenced request cancellation on `/insights/rate-history-coverage` and `/insights/rate-source-coverage` (#868).
 - Shared `ProductFooter` across all public pages with dynamic server-rendered UTC year, read-only disclaimer, dashboard and API reference links, and accessible external GitHub link (#865).
 - Reviewed corridor selector on the dashboard rate panel synced with `?corridor=` URL state, browser history (`pushState`/`popstate`), corridor detail links, and safe unknown/empty corridor handling without reloading sibling panels (#867).
