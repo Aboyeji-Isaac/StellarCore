@@ -10,6 +10,7 @@ import {
 } from "@/constants/anchorHealth";
 import {
   applyAnchorHealthObservation,
+  classifyAnchorFailure,
   initialAnchorHealthState,
 } from "@/lib/stellar/anchorHealth";
 import type {
@@ -243,4 +244,8 @@ test("every step reports statusChanged exactly when the published status moves",
     { status: "DEGRADED", changed: true },
     { status: "LIVE", changed: true },
   ]);
+});
+
+test("a domain lookup failure is transient evidence", () => {
+  assert.equal(classifyAnchorFailure({ code: "DOMAIN_LOOKUP_FAILURE" }), "TRANSIENT");
 });

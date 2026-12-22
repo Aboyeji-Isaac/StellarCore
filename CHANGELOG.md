@@ -45,6 +45,7 @@ with your pull request.
 
 ### Fixed
 
+- Anchor sync marks an anchor as failed when its domain cannot be found, instead of reporting a policy block and keeping the old status (#824).
 - A `stellar.toml` with an empty or invalid optional field, an `http://` organization website, or a currency given by `code_template` or a linked file is no longer rejected; the valid parts are kept and a bounded list of what was ignored is returned (#825).
 - A rate source is suppressed only after three failures in a row: a successful capture now resets its failure count (#822).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
