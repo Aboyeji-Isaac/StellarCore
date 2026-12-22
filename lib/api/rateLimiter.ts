@@ -1,13 +1,19 @@
+import ipaddr from "ipaddr.js";
+
 /**
  * Minimal in-memory fixed-window rate limiter for public GET API routes.
  *
  * Design constraints:
  * - No Redis, database, or external service. Each serverless instance keeps its
  *   own in-memory window, so the limit is per-instance, not globally shared.
- * - Clients are identified by IP. On Vercel and behind typical proxies the
- *   client IP is the first entry of the `x-forwarded-for` header; when absent
- *   we fall back to `x-real-ip`, then to the constant "anonymous" so the
- *   limiter never rejects a well-behaved request due to a missing header.
+ * - Clients are identified by validated IP. On Vercel and behind trusted
+ *   proxies the client IP is the first entry of `x-forwarded-for`, falling back
+ *   to `x-real-ip`. Missing, oversized, or non-IP values map to "anonymous".
+ *   IPv6 addresses are grouped by `/64` network prefix so one allocation cannot
+ *   rotate host suffixes to evade limits or exhaust memory.
+ * - Bounded memory: at most `maxEntries` keys are stored per window. When the
+ *   cap is reached, unseen keys share the single "overflow" bucket so the
+ *   limiter stays active and memory stays strictly bounded.
  * - Fixed-window semantics: requests within a window of `windowMs` are counted;
  *   once the window elapses the count resets. Windows are keyed by
  *   `floor(now / windowMs)` so they do not require per-key timers and cannot
@@ -18,6 +24,11 @@ import { PUBLIC_API_CORS_HEADERS } from "@/lib/api/http";
 
 export const PUBLIC_RATE_LIMIT = 100;
 export const PUBLIC_RATE_LIMIT_WINDOW_MS = 60_000;
+export const MAX_RATE_LIMIT_ENTRIES = 10_000;
+
+const MAX_IP_HEADER_LENGTH = 64;
+const ANONYMOUS_CLIENT_KEY = "anonymous";
+const OVERFLOW_CLIENT_KEY = "overflow";
 
 export const RATE_LIMIT_ERROR_BODY = Object.freeze({
   error: Object.freeze({
@@ -40,9 +51,11 @@ export type RateLimiter = Readonly<{
 export function createRateLimiter(
   limit: number = PUBLIC_RATE_LIMIT,
   windowMs: number = PUBLIC_RATE_LIMIT_WINDOW_MS,
+  maxEntries: number = MAX_RATE_LIMIT_ENTRIES,
 ): RateLimiter {
   const requestCounts = new Map<string, number>();
   let activeWindow: number | undefined;
+  const maxDedicatedKeys = Math.max(0, maxEntries - 1);
 
   /**
    * A single fixed-window remembered at a time is enough: when `now` crosses
@@ -58,7 +71,12 @@ export function createRateLimiter(
         activeWindow = window;
       }
 
-      const clientKey = clientIp(request);
+      const candidateKey = clientIp(request);
+      const clientKey = requestCounts.has(candidateKey)
+        ? candidateKey
+        : requestCounts.size < maxDedicatedKeys
+          ? candidateKey
+          : OVERFLOW_CLIENT_KEY;
       const count = requestCounts.get(clientKey) ?? 0;
       if (count >= limit) {
         const windowEndMs = (window + 1) * windowMs;
@@ -97,9 +115,30 @@ export function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
     const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    if (first) return normalizeClientKey(first);
   }
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) return realIp;
-  return "anonymous";
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return normalizeClientKey(realIp);
+  return ANONYMOUS_CLIENT_KEY;
+}
+
+function normalizeClientKey(raw: string): string {
+  if (raw.length === 0 || raw.length > MAX_IP_HEADER_LENGTH || !ipaddr.isValid(raw)) {
+    return ANONYMOUS_CLIENT_KEY;
+  }
+
+  try {
+    const parsed = ipaddr.parse(raw);
+    if (parsed.kind() === "ipv6") {
+      const ipv6 = parsed as ipaddr.IPv6;
+      if (ipv6.isIPv4MappedAddress()) {
+        return ipv6.toIPv4Address().toString();
+      }
+      // Group IPv6 addresses by /64 network prefix.
+      return `${ipv6.parts.slice(0, 4).map((part) => part.toString(16)).join(":")}::/64`;
+    }
+    return parsed.toString();
+  } catch {
+    return ANONYMOUS_CLIENT_KEY;
+  }
 }

@@ -52,6 +52,17 @@ export class EgressConnectionError extends Error {
   }
 }
 
+/**
+ * Whether the request stopped because the domain could not be found, as
+ * opposed to an address or runtime this policy refuses. Either way no request
+ * was sent.
+ */
+export function isDomainLookupFailure(error: EgressPolicyError): boolean {
+  return error.code === "DNS_FAILURE"
+    || error.code === "DNS_TIMEOUT"
+    || error.code === "NO_ADDRESSES";
+}
+
 export type ResolvedAddress = Readonly<{ address: string; family: 4 | 6 }>;
 export type EgressResolver = (
   hostname: string,

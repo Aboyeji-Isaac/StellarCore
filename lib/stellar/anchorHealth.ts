@@ -40,6 +40,7 @@ export function classifyAnchorFailure(error: unknown): AnchorFailureClass {
 
   if (
     code === "TIMEOUT"
+    || code === "DOMAIN_LOOKUP_FAILURE"
     || code === "NETWORK_FAILURE"
     || code === "RESPONSE_TOO_LARGE"
   ) {
