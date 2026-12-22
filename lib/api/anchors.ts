@@ -57,7 +57,11 @@ export async function getAnchorsApiResult(
     const anchors = paginate(body.anchors, parsed.pagination);
     return Object.freeze({
       status: 200,
-      body: Object.freeze({ anchors, count: anchors.length }),
+      body: Object.freeze({
+        anchors,
+        count: anchors.length,
+        total: body.total,
+      }),
     });
   } catch (error) {
     reportError(dependencies, error, "anchors.list");
@@ -112,7 +116,11 @@ export function serializeAnchors(
       }) satisfies PublicAnchorSummary;
     }));
 
-  return Object.freeze({ anchors, count: anchors.length });
+  return Object.freeze({
+    anchors,
+    count: anchors.length,
+    total: anchors.length,
+  });
 }
 
 export function serializeAnchorDetail(
