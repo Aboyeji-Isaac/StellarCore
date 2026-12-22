@@ -187,14 +187,14 @@ export function RateHistoryTableView({
         <div
           role="alert"
           data-testid="rate-history-table-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold">Unable to refresh rate history: {failure.message}</p>
             <button
               type="button"
               onClick={() => handleTimeframeChange(failure.requestedDays)}
-              className="rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] hover:bg-[rgba(238,143,129,0.2)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] hover:bg-[color-mix(in_srgb,var(--danger)_20%,transparent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               Retry
             </button>
@@ -207,13 +207,13 @@ export function RateHistoryTableView({
         <div
           role="alert"
           data-testid="rate-history-table-initial-error"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <span>{initialError}</span>
           <button
             type="button"
             onClick={() => handleTimeframeChange(history.windowDays)}
-            className="rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] hover:bg-[rgba(238,143,129,0.2)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] hover:bg-[color-mix(in_srgb,var(--danger)_20%,transparent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Retry request
           </button>
@@ -224,7 +224,7 @@ export function RateHistoryTableView({
         <div
           role="status"
           data-testid="rate-history-table-degraded"
-          className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-xs text-[var(--caution)]"
         >
           <p className="font-medium">
             Displaying verified stale history snapshot from {formatEvidenceTimestamp(history.evaluatedAt)} due to temporary database unavailability.
@@ -298,7 +298,7 @@ export function RateHistoryTableView({
                         return [
                           <tr
                             key={`point-${pointIndex}-empty`}
-                            className="border-b border-[var(--ghost)] align-top last:border-0 hover:bg-[rgba(255,255,255,0.02)]"
+                            className="border-b border-[var(--ghost)] align-top last:border-0 hover:bg-[color-mix(in_srgb,var(--line-base)_2%,transparent)]"
                           >
                             <td className="px-3 py-3 font-mono text-xs text-[var(--muted)]">{formattedTime}</td>
                             <td className="px-3 py-3 font-mono text-xs text-[var(--white)] break-all">{medianDisplay}</td>
@@ -313,7 +313,7 @@ export function RateHistoryTableView({
                       return point.observations.map((obs, obsIndex) => (
                         <tr
                           key={`point-${pointIndex}-obs-${obs.anchor.slug}-${obsIndex}`}
-                          className="border-b border-[var(--ghost)] align-top last:border-0 hover:bg-[rgba(255,255,255,0.02)]"
+                          className="border-b border-[var(--ghost)] align-top last:border-0 hover:bg-[color-mix(in_srgb,var(--line-base)_2%,transparent)]"
                         >
                           {obsIndex === 0 ? (
                             <>

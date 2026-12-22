@@ -127,8 +127,8 @@ test("the three states are semantically and visually distinct", () => {
 
   assert.match(empty, /border-dashed/);
   assert.doesNotMatch(loading, /border-dashed/);
-  assert.match(unavailable, /bg-\[rgba\(238,143,129,0\.08\)\]/);
-  assert.doesNotMatch(empty, /rgba\(238,143,129/);
+  assert.match(unavailable, /bg-\[color-mix\(in_srgb,var\(--danger\)_8%,transparent\)\]/);
+  assert.doesNotMatch(empty, /var\(--danger\)/);
 });
 
 test("route-level dashboard loading names each evidence view once", () => {
