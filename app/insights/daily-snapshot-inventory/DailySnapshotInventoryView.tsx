@@ -349,12 +349,12 @@ export function DailySnapshotInventoryView({
             className="rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--ghost)] pb-4">
-              <h3
+              <h2
                 id="daily-snapshot-inventory-result-heading"
                 className="text-xl text-[var(--white)] display-font"
               >
                 {corridorLabel}
-              </h3>
+              </h2>
               <p className="text-xs text-[var(--muted)]">
                 <span className="font-medium text-[var(--white)]">{history.windowDays}-day</span>{" "}
                 window · evaluated <EvidenceTimestamp value={history.evaluatedAt} /> · all days in

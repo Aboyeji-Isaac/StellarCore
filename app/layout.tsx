@@ -6,7 +6,10 @@ import { EARLY_THEME_SCRIPT } from "@/lib/theme/themeChoice";
 
 import { siteSharingMetadata } from "@/lib/seo/sharing";
 
-export const metadata: Metadata = siteSharingMetadata();
+export const metadata: Metadata = {
+  ...siteSharingMetadata(),
+  icons: { icon: [{ url: "/favicon.ico", type: "image/svg+xml" }] },
+};
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Nonce-based CSP requires request-time rendering so Next.js can read the

@@ -40,7 +40,7 @@ test("the rendered guide has semantic headings, responsive structure, and access
     assert.match(html, new RegExp(`aria-labelledby="${id}"`));
     assert.match(html, new RegExp(`id="${id}"`));
   }
-  assert.match(html, /role="region"[^>]*aria-labelledby="state-boundaries-heading"[^>]*aria-describedby="evidence-table-hint"[^>]*tabindex="0"/);
+  assert.match(html, /role="region"[^>]*aria-label="Evidence state comparison table"[^>]*aria-describedby="evidence-table-hint"[^>]*tabindex="0"/);
   assert.match(html, /<caption class="sr-only">/);
   assert.match(html, /<th scope="col"/);
   assert.match(html, /<th scope="row"/);

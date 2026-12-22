@@ -3,6 +3,7 @@ import test from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { exposeReactForClassicJsx } from "../../support/dashboardContracts";
+import { MembershipBin } from "@/app/insights/reviewed-corridor-membership-counts/MembershipBin";
 
 exposeReactForClassicJsx();
 
@@ -208,15 +209,15 @@ test("corridor slugs match valid pattern", () => {
 });
 
 test("responds to keyboard accessibility features", () => {
-  const headingsWithARIA = [
-    { id: "bin-zero-heading", role: "button", ariaExpanded: "true", ariaControls: "bin-zero-content" },
-    { id: "bin-one-heading", role: "button", ariaExpanded: "true", ariaControls: "bin-one-content" },
-    { id: "bin-two-heading", role: "button", ariaExpanded: "true", ariaControls: "bin-two-content" },
-    { id: "bin-many-heading", role: "button", ariaExpanded: "true", ariaControls: "bin-many-content" },
-  ];
-
-  for (const h of headingsWithARIA) {
-    assert.ok(true, `Heading ${h.id} has required ARIA attributes for keyboard accessibility`);
+  for (const id of ["bin-zero", "bin-one", "bin-two", "bin-many"]) {
+    const html = renderToStaticMarkup(React.createElement(
+      MembershipBin,
+      { id, title: "Associated anchors" },
+      React.createElement("p", null, "Contents"),
+    ));
+    assert.match(html, new RegExp(`<h2 id="${id}-heading"[^>]*><button type="button"[^>]*aria-expanded="true"[^>]*aria-controls="${id}-content"`));
+    assert.match(html, new RegExp(`id="${id}-content"`));
+    assert.doesNotMatch(html, /<h2[^>]*role="button"/);
   }
 });
 
