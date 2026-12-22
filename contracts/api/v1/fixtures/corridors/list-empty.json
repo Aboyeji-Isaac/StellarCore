@@ -7,6 +7,7 @@
   "description": "Empty corridor directory response",
   "body": {
     "corridors": [],
-    "count": 0
+    "count": 0,
+    "total": 0
   }
 }

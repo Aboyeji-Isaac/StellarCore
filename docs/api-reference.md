@@ -131,6 +131,9 @@ Notes on the fields:
 - `seps` is sorted ascending and deduplicated.
 - `isTransferCapable` is derived from the persisted SEP numbers
   (`SEP-6`, `SEP-24`, or `SEP-31`), never stored.
+- `count` is the number of anchors in this response. `total` (additive) is the
+  number of anchors in the whole directory, before `limit` and `offset`, so a
+  client can tell how many pages there are. Without pagination they are equal.
 - The empty directory is still a `200`:
 
 ```json
@@ -277,6 +280,9 @@ Derived from `serializeCorridors` in `lib/api/corridors.ts`.
   "total": 1
 }
 ```
+
+`count` is the number of corridors in this response; `total` (additive) is the
+number in the whole directory before `limit` and `offset`.
 
 Empty directory:
 
@@ -617,8 +623,7 @@ without a persisted reputation score are `"not_evaluated"`.
       "computedAt": null
     }
   ],
-  "count": 1,
-  "total": 1
+  "count": 1
 }
 ```
 
