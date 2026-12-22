@@ -1,9 +1,9 @@
 {
   "version": "1.0.0",
   "contractVersion": "v1",
-  "updatedAt": "2026-12-22T16:47:46.307Z",
+  "updatedAt": "2026-12-22T18:16:57.684Z",
   "reviewedBy": "StellarCore Core Team",
-  "reviewReason": "Add additive suppressedSourceCount to rates responses (#842)",
+  "reviewReason": "Add additive lastSyncedAt to anchor list and detail responses (#775)",
   "breakingChangesApproved": false,
   "totalFixtures": 39,
   "fixtures": [
@@ -30,7 +30,7 @@
     {
       "name": "anchors.detail.success",
       "path": "fixtures/anchors/detail-success.json",
-      "sha256": "86bf174c1c48997bc9203ba84c7ba71b7e92e2eebf5e2a4b7e0c71d34a2b86ff"
+      "sha256": "5dc049292035857c5e853320d4ab32c8f087a6cf58e0496808863ff079ee1de2"
     },
     {
       "name": "anchors.list.empty",
@@ -50,7 +50,7 @@
     {
       "name": "anchors.list.success",
       "path": "fixtures/anchors/list-success.json",
-      "sha256": "fabbb8c344b958da31ad8009580c46e53d4068696a622e058aba6ad9119d042b"
+      "sha256": "27167c6ccdff9333743a22f5cf79d8b1942febe8df971b8c3a4245c496753492"
     },
     {
       "name": "corridors.detail.empty_anchors",

@@ -57,6 +57,7 @@ export function getCanonicalAnchorRecords(): readonly AnchorDirectoryRecord[] {
       status: "LIVE" as const,
       seps: Object.freeze([1, 24, 31]),
       corridorCount: 2,
+      lastSyncedAt: new Date("2026-09-30T12:00:00.000Z"),
     }),
     Object.freeze({
       slug: "moneygram",
@@ -65,6 +66,7 @@ export function getCanonicalAnchorRecords(): readonly AnchorDirectoryRecord[] {
       status: "LIVE" as const,
       seps: Object.freeze([1, 24]),
       corridorCount: 1,
+      lastSyncedAt: new Date("2026-09-30T12:00:00.000Z"),
     }),
     Object.freeze({
       slug: "zeam",
@@ -73,6 +75,7 @@ export function getCanonicalAnchorRecords(): readonly AnchorDirectoryRecord[] {
       status: "LIVE" as const,
       seps: Object.freeze([1, 10, 24, 31, 38]),
       corridorCount: 2,
+      lastSyncedAt: new Date("2026-09-30T12:00:00.000Z"),
     }),
   ]);
 }
@@ -85,6 +88,7 @@ export function getCanonicalAnchorDetailRecord(): AnchorDetailRecord {
     status: "LIVE" as const,
     seps: Object.freeze([1, 10, 24, 31, 38]),
     corridorCount: 2,
+    lastSyncedAt: new Date("2026-09-30T12:00:00.000Z"),
     publishedDetails: Object.freeze({
       sourceUrl: "https://zeam.example/.well-known/stellar.toml",
       recordedAt: new Date("2026-09-30T12:00:00.000Z"),
