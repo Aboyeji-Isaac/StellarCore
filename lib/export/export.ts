@@ -3,6 +3,7 @@ import { mkdir, open, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { Prisma } from "@/app/generated/prisma/client";
+import { formatStoredDecimal } from "@/lib/rates/decimal";
 import { canonicalStringify, computeRootHash, sha256 } from "@/lib/export/canonical";
 import { assertExportSafe } from "@/lib/export/safety";
 import {
@@ -273,10 +274,10 @@ export function createPrismaExportDependencies(): ExportDependencies {
             id: row.id,
             anchorSlug: row.anchor.slug,
             corridorSlug: row.corridor.slug,
-            rate: row.rate.toString(),
-            sourceAmount: row.sourceAmount.toString(),
-            destinationAmount: row.destinationAmount.toString(),
-            fee: row.fee.toString(),
+            rate: formatStoredDecimal(row.rate.toString()),
+            sourceAmount: formatStoredDecimal(row.sourceAmount.toString()),
+            destinationAmount: formatStoredDecimal(row.destinationAmount.toString()),
+            fee: formatStoredDecimal(row.fee.toString()),
             capturedAt: row.capturedAt.toISOString(),
           });
         }
@@ -491,7 +492,6 @@ async function writeNdjsonMember(
     recordCount,
   });
 }
-
 
 function exportFailure(
   code: Extract<ExportResult, { ok: false }>["code"],

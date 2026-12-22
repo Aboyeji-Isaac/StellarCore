@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ProductHeader } from "@/components/ui/ProductHeader";
+import { CAPTURE_LATENCY_ALLOWANCE_MS, GAP_THRESHOLD_MS } from "@/constants/rates";
 import { RateHistoryCoverageClient } from "./RateHistoryCoverageClient";
 
 type Props = Readonly<{
@@ -37,6 +38,11 @@ export default async function RateHistoryCoveragePage({ searchParams }: Props) {
               observed UTC calendar dates and chronological intervals between returned points.
               Missing observations are reported transparently as absence of stored records rather
               than assumed endpoint failures or artificial uptime percentages.
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+              Effective gap limit: {GAP_THRESHOLD_MS / 3_600_000} hours. Rates are captured once a day, and a
+              capture up to {CAPTURE_LATENCY_ALLOWANCE_MS / 3_600_000} hour late is not counted as a gap. The limit
+              reflects the synchronization cadence, not anchor uptime.
             </p>
           </header>
 

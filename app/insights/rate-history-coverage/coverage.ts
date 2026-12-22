@@ -12,6 +12,7 @@
  */
 
 import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
+import { GAP_THRESHOLD_MS } from "@/constants/rates";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_SLUG_LENGTH = 100;
@@ -21,7 +22,12 @@ export type SupportedWindow = (typeof SUPPORTED_WINDOWS)[number];
 export const DEFAULT_WINDOW: SupportedWindow = 30;
 
 /** Default gap threshold between observations (24 hours in milliseconds). */
-export const DEFAULT_GAP_THRESHOLD_MS = 24 * 60 * 60 * 1000;
+/**
+ * A gap is reported only when two points are further apart than the daily
+ * capture interval plus its one-hour latency allowance (#846), so a capture
+ * that runs a little late is not shown as a missing day.
+ */
+export const DEFAULT_GAP_THRESHOLD_MS = GAP_THRESHOLD_MS;
 
 export type CoverageCorridorOption = Readonly<{
   slug: string;

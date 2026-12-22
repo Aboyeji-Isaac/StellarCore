@@ -63,6 +63,42 @@ export function isZeroDecimal(value: ExactDecimal): boolean {
   return value.coefficient === ZERO;
 }
 
+export function formatStoredDecimal(value: string): string {
+  return formatDecimal(parseStoredDecimal(value));
+}
+
+function parseStoredDecimal(value: string): ExactDecimal {
+  const trimmed = value.trim();
+  const scientific = /^(?:0|[1-9]\d*)(?:\.(\d+))?[eE]([+-]?\d+)$/.exec(trimmed);
+  if (scientific) {
+    const [, , expStr] = scientific;
+    const exp = Number.parseInt(expStr, 10);
+    const mantissa = trimmed.split(/[eE]/)[0];
+    const [intPart] = mantissa.split(".");
+    const digits = mantissa.replace(".", "");
+    const intLen = intPart.length;
+    const newPos = intLen + exp;
+
+    let coeff: bigint;
+    let scale: number;
+
+    if (newPos >= digits.length) {
+      coeff = BigInt(digits.padEnd(newPos, "0"));
+      scale = 0;
+    } else if (newPos > 0) {
+      coeff = BigInt(digits);
+      scale = digits.length - newPos;
+    } else {
+      coeff = BigInt(digits.padStart(-newPos, "0"));
+      scale = digits.length - newPos;
+    }
+
+    return normalizeDecimal({ coefficient: coeff, scale });
+  }
+
+  return parseDatabaseDecimal(trimmed);
+}
+
 export function addDecimals(left: ExactDecimal, right: ExactDecimal): ExactDecimal {
   const scale = Math.max(left.scale, right.scale);
   const sum =
