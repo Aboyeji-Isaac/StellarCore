@@ -42,8 +42,16 @@ function fakeDatabase(seed: Partial<Record<"rateSnapshot" | "transferOutcome" | 
         }
         return { count: data.length };
       },
-      upsert: async ({ where, update, create }: { where: { anchorId: string }; update: object; create: Row }) => {
+      upsert: async ({ where, update, create }: { where: { anchorId: string }; update: Row; create: Row }) => {
         writes += 1;
+        // Mirror the reputation_scores_score_band_threshold_chk database rule.
+        for (const row of [create, update]) {
+          const score = row.compositeScore as number | null | undefined;
+          const band = row.scoreBand as string | null | undefined;
+          if (score == null || band == null) continue;
+          const expected = score >= 95 ? "GREEN" : score >= 80 ? "AMBER" : "RED";
+          if (band !== expected) throw new Error(`score ${score} must use band ${expected}, not ${band}`);
+        }
         const existing = [...rows.values()].find((row) => row.anchorId === where.anchorId);
         const next = existing ? { ...existing, ...update } : { ...create, anchorId: where.anchorId };
         rows.set(next.id, next);

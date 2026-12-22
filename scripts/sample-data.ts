@@ -174,7 +174,7 @@ export async function fillSampleData(dependencies: SampleDataDependencies = {}):
         where: { anchorId: zeam.id },
         update: {
           compositeScore: 92,
-          scoreBand: "GREEN",
+          scoreBand: "AMBER",
           fillRate7d: 0.86,
           fillRate30d: 0.9,
           fillRate90d: 0.86,
@@ -190,7 +190,7 @@ export async function fillSampleData(dependencies: SampleDataDependencies = {}):
           id: "22000000-0000-4000-8000-000000000001",
           anchorId: zeam.id,
           compositeScore: 92,
-          scoreBand: "GREEN",
+          scoreBand: "AMBER",
           fillRate7d: 0.86,
           fillRate30d: 0.9,
           fillRate90d: 0.86,
