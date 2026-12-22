@@ -31,14 +31,19 @@ def make_mock_response(status: int, body_dict: dict, headers: dict | None = None
     return mock
 
 
-def make_mock_http_error(status: int, body_dict: dict, url: str = "http://localhost:3000/api") -> urllib.error.HTTPError:
+def make_mock_http_error(
+    status: int,
+    body_dict: dict,
+    url: str = "http://localhost:3000/api",
+    headers: dict | None = None,
+) -> urllib.error.HTTPError:
     body_bytes = json.dumps(body_dict).encode("utf-8")
     fp = io.BytesIO(body_bytes)
     return urllib.error.HTTPError(
         url=url,
         code=status,
         msg=f"HTTP {status}",
-        hdrs=MagicMock(),
+        hdrs=headers or MagicMock(),
         fp=fp,
     )
 
@@ -509,6 +514,27 @@ class TestStellarCoreClient(unittest.TestCase):
 
         self.assertEqual(ctx.exception.status_code, 500)
         self.assertEqual(ctx.exception.code, "internal_error")
+
+    @patch("urllib.request.urlopen")
+    def test_http_503_service_unavailable_preserves_retry_after(self, mock_urlopen):
+        body = {
+            "error": {
+                "code": "service_unavailable",
+                "message": "The service is temporarily unavailable. Please try again shortly.",
+            }
+        }
+        mock_urlopen.side_effect = make_mock_http_error(
+            503,
+            body,
+            headers={"Retry-After": "5"},
+        )
+
+        with self.assertRaises(StellarCoreApiError) as ctx:
+            self.client.list_anchors()
+
+        self.assertEqual(ctx.exception.status_code, 503)
+        self.assertEqual(ctx.exception.code, "service_unavailable")
+        self.assertEqual(ctx.exception.retry_after, "5")
 
     @patch("urllib.request.urlopen")
     def test_network_timeout(self, mock_urlopen):

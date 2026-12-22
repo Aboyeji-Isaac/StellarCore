@@ -39,12 +39,12 @@ Open the dashboard in a browser with DevTools (Network tab). Look at the failing
 | 404 | `anchor_not_found` | No persisted anchor matches slug |
 | 404 | `corridor_not_found` | No persisted corridor matches slug |
 | 429 | `rate_limited` | >100 requests/minute from same IP |
-| 500 | `internal_error` | Database/query failure (secrets masked) |
-| 503 | `upstream_unavailable` | Transient dependency failure |
+| 500 | `internal_error` | Unexpected application or database/query failure (secrets masked) |
+| 503 | `service_unavailable` | Temporary database failure with no usable saved copy; wait for `Retry-After` |
 
 ### Persistence Layer Symptoms
-- **All panels fail with 500 `internal_error`** → Database connectivity issue
-- **Rate/Reputation show stale data** → `X-Evidence-State: stale` header present (fallback active)
+- **A route returns 503 `service_unavailable`** → Temporary database failure with no valid saved copy; `Retry-After: 5` is provided
+- **Any directory/rate/reputation route shows stale data** → `X-Evidence-State: stale` header and `degraded` metadata are present (fallback active)
 - **Anchors/Corridors return empty arrays** → Database has no persisted records (run `npm run bootstrap:registry`)
 
 ---
@@ -149,19 +149,19 @@ Because each server instance counts separately in memory, `Retry-After` is not a
 
 ---
 
-### 503 Upstream Unavailable → Transient Dependency
-- **Cause**: Temporary database connection pool exhaustion or failover
-- **Behavior**: Retries with backoff handled at pool level; fallback may activate
+### 503 Service Unavailable → Temporary Database Failure
+- **Cause**: Temporary database connection failure, failover, or PostgreSQL query timeout, with no valid saved copy
+- **Behavior**: Response includes `Retry-After: 5`; a verified copy is returned as a labelled stale `200` when available
 
-**Action**: Wait and retry. If persistent, check database status.
+**Action**: Wait at least five seconds before retrying. If persistent, check database status.
 
 ---
 
 ### Stale Fallback Active (`X-Evidence-State: stale`)
-- **Meaning**: Primary database read failed; serving verified last-known-good snapshot
+- **Meaning**: Primary database read failed; serving a verified last-known-good snapshot for up to five minutes
 - **Age**: Check `X-Evidence-Generated-At` and `snapshotAgeMs` in `degraded` object
 - **Expiry**: Snapshots expire after 5 minutes (`STALE_EVIDENCE_MAX_AGE_MS`)
-- **Data integrity**: Fallback payload verified via SHA-256 digest; source times validated
+- **Data integrity**: Fallback payload verified via SHA-256 digest and source times checked against its contents; directory and empty-rate copies correctly have no source times
 
 **Action**:
 1. Verify primary database is healthy

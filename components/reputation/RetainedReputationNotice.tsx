@@ -1,7 +1,7 @@
 import {
   StaleEvidenceNotice,
   readDegradedMetadata,
-} from "@/components/dashboard/StaleEvidenceNotice";
+} from "@/components/ui/StaleEvidenceNotice";
 import type { ReputationApiDetailResult } from "@/types/api/reputation";
 
 /**

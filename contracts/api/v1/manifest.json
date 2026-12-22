@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
   "contractVersion": "v1",
-  "updatedAt": "2026-12-22T14:20:21.017Z",
+  "updatedAt": "2026-12-22T16:08:17.136Z",
   "reviewedBy": "StellarCore Core Team",
-  "reviewReason": "Public API compatibility contract baseline",
+  "reviewReason": "Add temporary database-unavailable responses for public read routes",
   "breakingChangesApproved": false,
-  "totalFixtures": 31,
+  "totalFixtures": 39,
   "fixtures": [
     {
       "name": "anchors.detail.error_400",
@@ -23,6 +23,11 @@
       "sha256": "fd8a2a6eea08d03aa8bb538d50c489252b39f5b05c4ff7ce08c43a8d628e4f04"
     },
     {
+      "name": "anchors.detail.error_503",
+      "path": "fixtures/anchors/detail-error-503.json",
+      "sha256": "8a39897761dc621f98769ea1a0d97d7d41f30198ab1cb8fc6c17cbe550e66436"
+    },
+    {
       "name": "anchors.detail.success",
       "path": "fixtures/anchors/detail-success.json",
       "sha256": "86bf174c1c48997bc9203ba84c7ba71b7e92e2eebf5e2a4b7e0c71d34a2b86ff"
@@ -36,6 +41,11 @@
       "name": "anchors.list.error_500",
       "path": "fixtures/anchors/list-error-500.json",
       "sha256": "512c629984c79833249a1d6f4ce19c11c95f21742f3dd9af2cfa52d6d013609a"
+    },
+    {
+      "name": "anchors.list.error_503",
+      "path": "fixtures/anchors/list-error-503.json",
+      "sha256": "8c7174d3c473902c83a2e6041042573c2bea601852490b5bc0d26c7154437673"
     },
     {
       "name": "anchors.list.success",
@@ -63,6 +73,11 @@
       "sha256": "b683af5ce0059ea07a28aab4a2d36f4aeeb06cc91ebdb91c94a97bcecae28fbf"
     },
     {
+      "name": "corridors.detail.error_503",
+      "path": "fixtures/corridors/detail-error-503.json",
+      "sha256": "cd208cec077afba0b6886479a2bcf2a41c9015d4d52d8302e496726b6eb47780"
+    },
+    {
       "name": "corridors.detail.success",
       "path": "fixtures/corridors/detail-success.json",
       "sha256": "a8da6bb7437e03b781d0c397a81939da2863a21e95dfd611ea35ae687ec358b1"
@@ -76,6 +91,11 @@
       "name": "corridors.list.error_500",
       "path": "fixtures/corridors/list-error-500.json",
       "sha256": "a366f69bf50305f647490b516a97cd7793a45fe83e6f6ba5a7cb43271cab1473"
+    },
+    {
+      "name": "corridors.list.error_503",
+      "path": "fixtures/corridors/list-error-503.json",
+      "sha256": "36d5c492071f1bba662cc49ecafcb9426b92fd170cf00494565d17f1c3f4f4ac"
     },
     {
       "name": "corridors.list.success",
@@ -108,9 +128,19 @@
       "sha256": "2050429a3df1ad3011f33387fbad0c26469b008278c4c1d2ae88f77cdb4e74c8"
     },
     {
+      "name": "rates.error_503",
+      "path": "fixtures/rates/error-service-unavailable-503.json",
+      "sha256": "2652f22c0009dcf3df33acbc120b65c38e6a54b7de9aced9b4d974384cea40bd"
+    },
+    {
       "name": "rates.healthy.success",
       "path": "fixtures/rates/healthy-success.json",
       "sha256": "7d7579ba6fdac3477befd4d8171eae496b1412b135cdb013367756a9468e1bd9"
+    },
+    {
+      "name": "rates.history.error_503",
+      "path": "fixtures/rates/history-error-service-unavailable-503.json",
+      "sha256": "0f7471431d32c919a31dd467b5d1699953b02e06bb5ab5e0150a790d2dafa72b"
     },
     {
       "name": "rates.insufficient.success",
@@ -131,6 +161,11 @@
       "name": "reputation.detail.error_500",
       "path": "fixtures/reputation/detail-error-500.json",
       "sha256": "2023b675ffc69b8a6f038e7c6c0f72ba186c202f73d37efef33b4a47a7395fc8"
+    },
+    {
+      "name": "reputation.detail.error_503",
+      "path": "fixtures/reputation/detail-error-503.json",
+      "sha256": "84beee7baac9c9a9ff58913bd0fe2db53f931e9d7756d322f1e3f850e33b4435"
     },
     {
       "name": "reputation.detail.established_200",
@@ -156,6 +191,11 @@
       "name": "reputation.list.error_500",
       "path": "fixtures/reputation/list-error-500.json",
       "sha256": "028e4004bf8a6d9975fdecd74fecb2c8ed45e6dba8d2b444ebb57fea94276f0c"
+    },
+    {
+      "name": "reputation.list.error_503",
+      "path": "fixtures/reputation/list-error-503.json",
+      "sha256": "8b05ebbc716cdd972daa0a02c5f849deac8c09d1338ea3ed97a2230679f6d7dc"
     },
     {
       "name": "reputation.list.success",

@@ -25,12 +25,20 @@ from typing import Any, Dict, Optional, Tuple
 class StellarCoreApiError(Exception):
     """Raised when the StellarCore API returns an HTTP error status."""
 
-    def __init__(self, status_code: int, code: str, message: str, raw_body: str = ""):
+    def __init__(
+        self,
+        status_code: int,
+        code: str,
+        message: str,
+        raw_body: str = "",
+        retry_after: Optional[str] = None,
+    ):
         super().__init__(f"StellarCore API error ({status_code} - {code}): {message}")
         self.status_code = status_code
         self.code = code
         self.api_message = message
         self.raw_body = raw_body
+        self.retry_after = retry_after
 
 
 class StellarCoreNetworkError(Exception):
@@ -108,6 +116,11 @@ class StellarCoreClient:
                 code=err_code,
                 message=err_message,
                 raw_body=raw_err_text,
+                retry_after=(
+                    err.headers.get("Retry-After")
+                    if err.headers is not None
+                    else None
+                ),
             ) from err
 
         except urllib.error.URLError as err:

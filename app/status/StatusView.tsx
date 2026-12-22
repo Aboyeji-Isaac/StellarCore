@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { StaleEvidenceNotice } from "@/components/dashboard/StaleEvidenceNotice";
+import { StaleEvidenceNotice } from "@/components/ui/StaleEvidenceNotice";
 import { EvidenceTimestamp, formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import {

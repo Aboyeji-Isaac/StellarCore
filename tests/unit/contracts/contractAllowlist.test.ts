@@ -9,9 +9,9 @@ import {
 } from "@/app/developers/contracts/fixtures";
 import manifest from "@/contracts/api/v1/manifest.json";
 
-test("allowlist contains all 31 committed public API v1 fixtures exactly matching manifest.json", () => {
-  assert.equal(ALLOWLISTED_FIXTURES.length, 31);
-  assert.equal(manifest.totalFixtures, 31);
+test("allowlist contains all 39 committed public API v1 fixtures exactly matching manifest.json", () => {
+  assert.equal(ALLOWLISTED_FIXTURES.length, 39);
+  assert.equal(manifest.totalFixtures, 39);
 
   // Every fixture in the allowlist must have a corresponding entry in manifest.json
   const manifestNames = new Set(manifest.fixtures.map((f: { name: string }) => f.name));
@@ -31,10 +31,10 @@ test("all four contract domains are populated with fixtures", () => {
   const rates = getFixturesByDomain("rates");
   const reputation = getFixturesByDomain("reputation");
 
-  assert.equal(anchors.length, 7);
-  assert.equal(corridors.length, 8);
-  assert.equal(rates.length, 7);
-  assert.equal(reputation.length, 9);
+  assert.equal(anchors.length, 9);
+  assert.equal(corridors.length, 10);
+  assert.equal(rates.length, 9);
+  assert.equal(reputation.length, 11);
 });
 
 test("fixture response states distinguish success, empty, insufficient-evidence, and errors", () => {
@@ -64,6 +64,10 @@ test("fixture response states distinguish success, empty, insufficient-evidence,
   assert.equal(classifyResponseState(400, "anchors.detail.error_400", {}), "invalid_input");
   assert.equal(classifyResponseState(404, "rates.error_404", {}), "not_found");
   assert.equal(classifyResponseState(500, "reputation.list.error_500", {}), "server_error");
+  assert.equal(
+    classifyResponseState(503, "rates.error.service_unavailable", {}),
+    "service_unavailable",
+  );
 });
 
 test("getAllowlistedFixture strictly protects against arbitrary or unallowlisted lookups", () => {

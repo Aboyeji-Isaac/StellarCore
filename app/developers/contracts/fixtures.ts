@@ -5,43 +5,51 @@
  * glob imports, user-supplied URLs, or runtime credentials are used.
  */
 
-// Anchors fixtures (7)
+// Anchors fixtures (9)
 import anchorsDetailError400 from "@/contracts/api/v1/fixtures/anchors/detail-error-400.json";
 import anchorsDetailError404 from "@/contracts/api/v1/fixtures/anchors/detail-error-404.json";
 import anchorsDetailError500 from "@/contracts/api/v1/fixtures/anchors/detail-error-500.json";
+import anchorsDetailError503 from "@/contracts/api/v1/fixtures/anchors/detail-error-503.json";
 import anchorsDetailSuccess from "@/contracts/api/v1/fixtures/anchors/detail-success.json";
 import anchorsListEmpty from "@/contracts/api/v1/fixtures/anchors/list-empty.json";
 import anchorsListError500 from "@/contracts/api/v1/fixtures/anchors/list-error-500.json";
+import anchorsListError503 from "@/contracts/api/v1/fixtures/anchors/list-error-503.json";
 import anchorsListSuccess from "@/contracts/api/v1/fixtures/anchors/list-success.json";
 
-// Corridors fixtures (8)
+// Corridors fixtures (10)
 import corridorsDetailEmptyAnchors from "@/contracts/api/v1/fixtures/corridors/detail-empty-anchors.json";
 import corridorsDetailError400 from "@/contracts/api/v1/fixtures/corridors/detail-error-400.json";
 import corridorsDetailError404 from "@/contracts/api/v1/fixtures/corridors/detail-error-404.json";
 import corridorsDetailError500 from "@/contracts/api/v1/fixtures/corridors/detail-error-500.json";
+import corridorsDetailError503 from "@/contracts/api/v1/fixtures/corridors/detail-error-503.json";
 import corridorsDetailSuccess from "@/contracts/api/v1/fixtures/corridors/detail-success.json";
 import corridorsListEmpty from "@/contracts/api/v1/fixtures/corridors/list-empty.json";
 import corridorsListError500 from "@/contracts/api/v1/fixtures/corridors/list-error-500.json";
+import corridorsListError503 from "@/contracts/api/v1/fixtures/corridors/list-error-503.json";
 import corridorsListSuccess from "@/contracts/api/v1/fixtures/corridors/list-success.json";
 
-// Rates fixtures (7)
+// Rates fixtures (9)
 import ratesEmptySuccess from "@/contracts/api/v1/fixtures/rates/empty-success.json";
 import ratesErrorCorridorNotFound404 from "@/contracts/api/v1/fixtures/rates/error-corridor-not-found-404.json";
 import ratesErrorInternal500 from "@/contracts/api/v1/fixtures/rates/error-internal-500.json";
+import ratesErrorServiceUnavailable503 from "@/contracts/api/v1/fixtures/rates/error-service-unavailable-503.json";
 import ratesErrorInvalidCorridor400 from "@/contracts/api/v1/fixtures/rates/error-invalid-corridor-400.json";
 import ratesErrorMissingCorridor400 from "@/contracts/api/v1/fixtures/rates/error-missing-corridor-400.json";
 import ratesHealthySuccess from "@/contracts/api/v1/fixtures/rates/healthy-success.json";
+import ratesHistoryErrorServiceUnavailable503 from "@/contracts/api/v1/fixtures/rates/history-error-service-unavailable-503.json";
 import ratesInsufficientSuccess from "@/contracts/api/v1/fixtures/rates/insufficient-success.json";
 
-// Reputation fixtures (9)
+// Reputation fixtures (11)
 import reputationDetailError400 from "@/contracts/api/v1/fixtures/reputation/detail-error-400.json";
 import reputationDetailError404 from "@/contracts/api/v1/fixtures/reputation/detail-error-404.json";
 import reputationDetailError500 from "@/contracts/api/v1/fixtures/reputation/detail-error-500.json";
+import reputationDetailError503 from "@/contracts/api/v1/fixtures/reputation/detail-error-503.json";
 import reputationDetailEstablished200 from "@/contracts/api/v1/fixtures/reputation/detail-established-200.json";
 import reputationDetailInsufficient200 from "@/contracts/api/v1/fixtures/reputation/detail-insufficient-200.json";
 import reputationDetailNotEvaluated200 from "@/contracts/api/v1/fixtures/reputation/detail-not-evaluated-200.json";
 import reputationListEmpty from "@/contracts/api/v1/fixtures/reputation/list-empty.json";
 import reputationListError500 from "@/contracts/api/v1/fixtures/reputation/list-error-500.json";
+import reputationListError503 from "@/contracts/api/v1/fixtures/reputation/list-error-503.json";
 import reputationListSuccess from "@/contracts/api/v1/fixtures/reputation/list-success.json";
 
 export type ContractDomain = "anchors" | "corridors" | "rates" | "reputation";
@@ -52,6 +60,7 @@ export type FixtureResponseState =
   | "insufficient_evidence"
   | "invalid_input"
   | "not_found"
+  | "service_unavailable"
   | "server_error";
 
 export type ContractFixture = Readonly<{
@@ -70,6 +79,7 @@ export function classifyResponseState(
   name: string,
   body: unknown,
 ): FixtureResponseState {
+  if (expectedStatus === 503) return "service_unavailable";
   if (expectedStatus >= 500) return "server_error";
   if (expectedStatus === 404) return "not_found";
   if (expectedStatus === 400) return "invalid_input";
@@ -127,19 +137,21 @@ function createFixtureEntry(raw: {
 }
 
 /**
- * The exhaustive, immutable build-time allowlist of all 31 public API v1 contract fixtures.
+ * The exhaustive, immutable build-time allowlist of all 39 public API v1 contract fixtures.
  */
 export const ALLOWLISTED_FIXTURES: readonly ContractFixture[] = Object.freeze([
-  // Anchors (7)
+  // Anchors (9)
   createFixtureEntry(anchorsDetailSuccess),
   createFixtureEntry(anchorsListSuccess),
   createFixtureEntry(anchorsListEmpty),
   createFixtureEntry(anchorsDetailError400),
   createFixtureEntry(anchorsDetailError404),
   createFixtureEntry(anchorsDetailError500),
+  createFixtureEntry(anchorsDetailError503),
   createFixtureEntry(anchorsListError500),
+  createFixtureEntry(anchorsListError503),
 
-  // Corridors (8)
+  // Corridors (10)
   createFixtureEntry(corridorsDetailSuccess),
   createFixtureEntry(corridorsListSuccess),
   createFixtureEntry(corridorsListEmpty),
@@ -147,9 +159,11 @@ export const ALLOWLISTED_FIXTURES: readonly ContractFixture[] = Object.freeze([
   createFixtureEntry(corridorsDetailError400),
   createFixtureEntry(corridorsDetailError404),
   createFixtureEntry(corridorsDetailError500),
+  createFixtureEntry(corridorsDetailError503),
   createFixtureEntry(corridorsListError500),
+  createFixtureEntry(corridorsListError503),
 
-  // Rates (7)
+  // Rates (9)
   createFixtureEntry(ratesHealthySuccess),
   createFixtureEntry(ratesInsufficientSuccess),
   createFixtureEntry(ratesEmptySuccess),
@@ -157,8 +171,10 @@ export const ALLOWLISTED_FIXTURES: readonly ContractFixture[] = Object.freeze([
   createFixtureEntry(ratesErrorMissingCorridor400),
   createFixtureEntry(ratesErrorCorridorNotFound404),
   createFixtureEntry(ratesErrorInternal500),
+  createFixtureEntry(ratesErrorServiceUnavailable503),
+  createFixtureEntry(ratesHistoryErrorServiceUnavailable503),
 
-  // Reputation (9)
+  // Reputation (11)
   createFixtureEntry(reputationListSuccess),
   createFixtureEntry(reputationDetailEstablished200),
   createFixtureEntry(reputationDetailInsufficient200),
@@ -167,7 +183,9 @@ export const ALLOWLISTED_FIXTURES: readonly ContractFixture[] = Object.freeze([
   createFixtureEntry(reputationDetailError400),
   createFixtureEntry(reputationDetailError404),
   createFixtureEntry(reputationDetailError500),
+  createFixtureEntry(reputationDetailError503),
   createFixtureEntry(reputationListError500),
+  createFixtureEntry(reputationListError503),
 ]);
 
 export const DOMAINS: readonly ContractDomain[] = Object.freeze([
@@ -183,6 +201,7 @@ export const RESPONSE_STATES: readonly FixtureResponseState[] = Object.freeze([
   "insufficient_evidence",
   "invalid_input",
   "not_found",
+  "service_unavailable",
   "server_error",
 ]);
 

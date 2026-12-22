@@ -40,7 +40,13 @@ function repository(error?: Error): AnchorDirectoryRepository {
 
 // The same wrapper the route files use around their GET handler.
 function anchorsRoute(repo: AnchorDirectoryRepository, reportError: ReturnType<typeof captureLogs>["reportError"]) {
-  return withRequestId((req: Request) => handleAnchorsRequest(req, { repository: repo, reportError }));
+  // An empty saved-copy store keeps each request independent of earlier ones
+  // (#945 serves a saved copy during a transient database failure).
+  return withRequestId((req: Request) => handleAnchorsRequest(req, {
+    repository: repo,
+    reportError,
+    staleEvidenceStore: { read: async () => null, write: async () => {} },
+  }));
 }
 
 test("a successful request carries a generated reference", async () => {
@@ -58,7 +64,9 @@ test("a failed request logs the same reference it returns, without connection de
     { code: "ECONNREFUSED" },
   );
   const response = await anchorsRoute(repository(dbError), reportError)(request());
-  assert.equal(response.status, 500);
+  // ECONNREFUSED is a transient database failure: with no saved copy it is a
+  // 503 service_unavailable (#945), still logged with the same reference.
+  assert.equal(response.status, 503);
   const header = response.headers.get(REQUEST_ID_HEADER);
   assert.match(header ?? "", UUID);
 
@@ -66,13 +74,13 @@ test("a failed request logs the same reference it returns, without connection de
   const entry = JSON.parse(lines[0]!) as Record<string, unknown>;
   assert.equal(entry.requestId, header);
   assert.equal(entry.operation, "anchors.list");
-  assert.equal(entry.code, "internal_error");
+  assert.equal(entry.code, "service_unavailable");
   assert.equal(entry.description, "Error (ECONNREFUSED)");
   assert.doesNotMatch(lines[0]!, /db\.internal|secret|postgresql|5432/);
 
   const body = await response.json() as { error: { code: string; message: string } };
   assert.deepEqual(Object.keys(body), ["error"]);
-  assert.equal(body.error.code, "internal_error");
+  assert.equal(body.error.code, "service_unavailable");
 });
 
 test("two requests at once each log their own reference", async () => {

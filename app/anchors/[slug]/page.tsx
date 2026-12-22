@@ -18,6 +18,10 @@ import { PublishedTransferSettings } from "@/components/anchors/PublishedTransfe
 import { ReputationMetricsList } from "@/components/reputation/ReputationMetricsList";
 import { RetainedReputationNotice } from "@/components/reputation/RetainedReputationNotice";
 import { AnchorErrorState } from "./AnchorErrorState";
+import {
+  readDegradedMetadata,
+  StaleEvidenceNotice,
+} from "@/components/ui/StaleEvidenceNotice";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 import type {
   PublicReputation,
@@ -59,6 +63,7 @@ export default async function AnchorPage({ params }: Props) {
   if (!anchorResult) notFound();
 
   const { anchor } = anchorResult.body;
+  const anchorDegraded = readDegradedMetadata(anchorResult);
   const sync = syncPresentation(anchor.status);
   const capabilities = advertisedCapabilities(anchor.seps);
   const hasSep38 = anchor.seps.includes(SEPS.SEP_38);
@@ -71,6 +76,11 @@ export default async function AnchorPage({ params }: Props) {
       <ProductHeader current="detail" />
       <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 sm:py-10 lg:px-12">
         <div className="mx-auto max-w-6xl">
+          {anchorDegraded ? (
+            <div className="mb-6">
+              <StaleEvidenceNotice metadata={anchorDegraded} subject="this anchor's directory details" />
+            </div>
+          ) : null}
           <nav aria-label="Breadcrumb" className="text-xs text-[var(--muted)]">
             <Link href="/dashboard" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">Dashboard</Link>
             <span aria-hidden="true" className="px-2">/</span>
@@ -193,6 +203,7 @@ function AnchorReputationSection({ result }: { result: ReputationApiDetailResult
       </h2>
       <RetainedReputationNotice result={result} />
       {result.status === 200 ? (
+        // RetainedReputationNotice above already announces a saved copy.
         <ReputationEvidence reputation={result.body.reputation} />
       ) : (
         <ReputationReadFailure />

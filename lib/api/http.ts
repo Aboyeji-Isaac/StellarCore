@@ -95,6 +95,13 @@ export function publicApiJsonResponse(
     (key) => key.toLowerCase() === "cache-control",
   );
 
+  const hasRetryAfter = Object.keys(mergedHeaders).some(
+    (key) => key.toLowerCase() === "retry-after",
+  );
+  if (result.status === 503 && !hasRetryAfter) {
+    mergedHeaders["Retry-After"] = "5";
+  }
+
   if (isError || !hasCacheControl) {
     mergedHeaders["Cache-Control"] = "no-store";
   }

@@ -7,7 +7,16 @@ import test from "node:test";
 import { getRateHistoryApiResult } from "@/lib/api/rateHistory";
 import { getRatesApiResult } from "@/lib/api/rates";
 import { getReputationApiResult } from "@/lib/api/reputation";
-import { createFileStaleEvidenceStore, STALE_EVIDENCE_MAX_AGE_MS } from "@/lib/api/staleEvidence";
+import { getAnchorApiResult, getAnchorsApiResult } from "@/lib/api/anchors";
+import { getCorridorApiResult, getCorridorsApiResult } from "@/lib/api/corridors";
+import { publicApiJsonResponse } from "@/lib/api/http";
+import {
+  createFileStaleEvidenceStore,
+  staleEvidenceHeaders,
+  STALE_EVIDENCE_MAX_AGE_MS,
+} from "@/lib/api/staleEvidence";
+import type { AnchorDetailRecord, AnchorDirectoryRecord } from "@/lib/api/anchorRepository";
+import type { CorridorDetailRecord, CorridorDirectoryRecord } from "@/lib/api/corridorRepository";
 import type { ReputationApiAnchorRecord } from "@/lib/api/reputationRepository";
 import type { CorridorRateHistory } from "@/types/rateHistory";
 import type { LatestCorridorRate } from "@/types/latestRates";
@@ -85,9 +94,13 @@ test("read-only evidence APIs serve verified stale snapshots during outage, fail
     assert.deepEqual(staleRates.degraded?.sourceTimes, [SOURCE.toISOString()]);
 
     const expiredAt = new Date(INITIAL.getTime() + STALE_EVIDENCE_MAX_AGE_MS);
-    assert.equal((await rates(expiredAt)).status, 500);
-    assert.equal((await history(expiredAt)).status, 500);
-    assert.equal((await reputation(expiredAt)).status, 500);
+    const expiredRates = await rates(expiredAt);
+    const expiredHistory = await history(expiredAt);
+    const expiredReputation = await reputation(expiredAt);
+    assert.equal(expiredRates.status, 503);
+    assert.equal(expiredHistory.status, 503);
+    assert.equal(expiredReputation.status, 503);
+    assert.equal(publicApiJsonResponse(expiredRates).headers.get("retry-after"), "5");
 
     ratesMode = "recovered";
     historyMode = "recovered";
@@ -119,6 +132,278 @@ test("read-only evidence APIs serve verified stale snapshots during outage, fail
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("anchor and corridor directories restore recent checked copies only for temporary failures", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "stellar-directory-evidence-"));
+  const staleEvidenceStore = createFileStaleEvidenceStore(directory);
+  const initialAt = new Date("2026-09-22T12:00:00.000Z");
+  const anchorRecords = [anchorDirectoryRecord()];
+  const corridorRecords = [corridorDirectoryRecord()];
+  const anchorDetailRecord = anchorDetail();
+  const corridorDetailRecord = corridorDetail();
+  let outage = false;
+
+  const anchorRepository = {
+    findAll: async () => {
+      if (outage) throw OUTAGE;
+      return anchorRecords;
+    },
+    findBySlug: async (slug: string) => {
+      if (outage) throw OUTAGE;
+      return slug === anchorDetailRecord.slug ? anchorDetailRecord : null;
+    },
+  };
+  const corridorRepository = {
+    findAll: async () => {
+      if (outage) throw OUTAGE;
+      return corridorRecords;
+    },
+    findBySlug: async (slug: string) => {
+      if (outage) throw OUTAGE;
+      return slug === corridorDetailRecord.slug ? corridorDetailRecord : null;
+    },
+  };
+
+  try {
+    const initial = [
+      await getAnchorsApiResult({
+        repository: anchorRepository,
+        staleEvidenceStore,
+        now: () => initialAt,
+      }),
+      await getAnchorApiResult("anchor-a", {
+        repository: anchorRepository,
+        staleEvidenceStore,
+        now: () => initialAt,
+      }),
+      await getCorridorsApiResult({
+        repository: corridorRepository,
+        staleEvidenceStore,
+        now: () => initialAt,
+      }),
+      await getCorridorApiResult("usdc-us-brl-br", {
+        repository: corridorRepository,
+        staleEvidenceStore,
+        now: () => initialAt,
+      }),
+    ];
+    assert.ok(initial.every((result) => result.status === 200));
+
+    outage = true;
+    const outageAt = new Date(initialAt.getTime() + 2_000);
+    const restored = [
+      await getAnchorsApiResult({
+        repository: anchorRepository,
+        staleEvidenceStore,
+        now: () => outageAt,
+      }),
+      await getAnchorApiResult("anchor-a", {
+        repository: anchorRepository,
+        staleEvidenceStore,
+        now: () => outageAt,
+      }),
+      await getCorridorsApiResult({
+        repository: corridorRepository,
+        staleEvidenceStore,
+        now: () => outageAt,
+      }),
+      await getCorridorApiResult("usdc-us-brl-br", {
+        repository: corridorRepository,
+        staleEvidenceStore,
+        now: () => outageAt,
+      }),
+    ];
+    assert.ok(restored.every((result) => result.status === 200 && result.degraded?.state === "stale"));
+    for (const result of restored) {
+      if (result.status !== 200) continue;
+      assert.equal(result.degraded?.generatedAt, initialAt.toISOString());
+      assert.deepEqual(result.degraded?.sourceTimes, []);
+      assert.equal("degraded" in result.body, true);
+      const response = publicApiJsonResponse(
+        result,
+        staleEvidenceHeaders(result.degraded),
+      );
+      assert.equal(response.headers.get("x-evidence-state"), "stale");
+      assert.equal(response.headers.get("x-evidence-source-time"), null);
+    }
+
+    const expiredAt = new Date(initialAt.getTime() + STALE_EVIDENCE_MAX_AGE_MS);
+    const expired = await getAnchorsApiResult({
+      repository: anchorRepository,
+      staleEvidenceStore,
+      now: () => expiredAt,
+    });
+    assert.equal(expired.status, 503);
+    assert.equal(publicApiJsonResponse(expired).headers.get("retry-after"), "5");
+
+    outage = false;
+    const unknownAnchor = await getAnchorApiResult("unknown-anchor", {
+      repository: anchorRepository,
+      staleEvidenceStore,
+      now: () => outageAt,
+    });
+    const unknownCorridor = await getCorridorApiResult("unknown-corridor", {
+      repository: corridorRepository,
+      staleEvidenceStore,
+      now: () => outageAt,
+    });
+    assert.equal(unknownAnchor.status, 404);
+    assert.equal(unknownCorridor.status, 404);
+
+    outage = true;
+    const withoutCopy = await getCorridorsApiResult({
+      repository: corridorRepository,
+      staleEvidenceStore: {
+        read: async () => null,
+        write: async () => {},
+      },
+      now: () => outageAt,
+    });
+    assert.equal(withoutCopy.status, 503);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("empty latest rates and history can be retained without inventing capture times", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "stellar-empty-evidence-"));
+  const staleEvidenceStore = createFileStaleEvidenceStore(directory);
+  const initialAt = new Date("2026-09-23T12:00:00.000Z");
+  const emptyLatest = emptyLatestRate(initialAt);
+  const emptyHistory = emptyRateHistory(initialAt);
+  let outage = false;
+  const latest = (now: Date) => getRatesApiResult(CORRIDOR, {
+    now: () => now,
+    staleEvidenceStore,
+    readLatestRate: async () => {
+      if (outage) throw OUTAGE;
+      return emptyLatest;
+    },
+  });
+  const history = (now: Date) => getRateHistoryApiResult(CORRIDOR, "30", {
+    now: () => now,
+    staleEvidenceStore,
+    readHistory: async () => {
+      if (outage) throw OUTAGE;
+      return emptyHistory;
+    },
+  });
+
+  try {
+    assert.equal((await latest(initialAt)).status, 200);
+    assert.equal((await history(initialAt)).status, 200);
+    outage = true;
+
+    const staleAt = new Date(initialAt.getTime() + 1_000);
+    const staleLatest = await latest(staleAt);
+    const staleHistory = await history(staleAt);
+    assert.equal(staleLatest.status, 200);
+    assert.equal(staleHistory.status, 200);
+    if (staleLatest.status !== 200 || staleHistory.status !== 200) return;
+    assert.equal(staleLatest.degraded?.state, "stale");
+    assert.equal(staleHistory.degraded?.state, "stale");
+    assert.deepEqual(staleLatest.degraded?.sourceTimes, []);
+    assert.deepEqual(staleHistory.degraded?.sourceTimes, []);
+    assert.equal(staleLatest.body.observations.length, 0);
+    assert.equal(staleHistory.body.points.length, 0);
+    assert.equal(staleLatest.body.observations.some(({ capturedAt }) => !!capturedAt), false);
+    assert.equal("degraded" in staleHistory.body, true);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+function anchorDirectoryRecord(): AnchorDirectoryRecord {
+  return Object.freeze({
+    slug: "anchor-a",
+    name: "Anchor A",
+    homeDomain: "anchor-a.example",
+    status: "LIVE",
+    seps: Object.freeze([1]),
+    corridorCount: 1,
+  });
+}
+
+function anchorDetail(): AnchorDetailRecord {
+  return Object.freeze({
+    slug: "anchor-a",
+    name: "Anchor A",
+    homeDomain: "anchor-a.example",
+    status: "LIVE",
+    seps: Object.freeze([1]),
+    corridors: Object.freeze([Object.freeze({
+      slug: CORRIDOR,
+      assetCodeFrom: "USDC",
+      countryFrom: "US",
+      assetCodeTo: "BRL",
+      countryTo: "BR",
+    })]),
+  });
+}
+
+function corridorDirectoryRecord(): CorridorDirectoryRecord {
+  return Object.freeze({
+    slug: CORRIDOR,
+    assetCodeFrom: "USDC",
+    countryFrom: "US",
+    assetCodeTo: "BRL",
+    countryTo: "BR",
+    anchorCount: 1,
+  });
+}
+
+function corridorDetail(): CorridorDetailRecord {
+  return Object.freeze({
+    slug: CORRIDOR,
+    assetCodeFrom: "USDC",
+    countryFrom: "US",
+    assetCodeTo: "BRL",
+    countryTo: "BR",
+    anchors: Object.freeze([Object.freeze({
+      slug: "anchor-a",
+      name: "Anchor A",
+      homeDomain: "anchor-a.example",
+      status: "LIVE",
+      seps: Object.freeze([1]),
+    })]),
+  });
+}
+
+function emptyLatestRate(evaluatedAt: Date): LatestCorridorRate {
+  return Object.freeze({
+    ok: true,
+    corridor: Object.freeze({
+      slug: CORRIDOR,
+      assetCodeFrom: "USDC",
+      countryFrom: "US",
+      assetCodeTo: "BRL",
+      countryTo: "BR",
+    }),
+    evaluatedAt: evaluatedAt.toISOString(),
+    state: "insufficient_fresh_sources",
+    median: null,
+    totalIndependentSources: 0,
+    freshSourceCount: 0,
+    observations: Object.freeze([]),
+    exclusions: Object.freeze([]),
+  });
+}
+
+function emptyRateHistory(evaluatedAt: Date): CorridorRateHistory {
+  return Object.freeze({
+    ok: true,
+    corridor: Object.freeze({
+      slug: CORRIDOR,
+      sourceAsset: "USDC",
+      sourceCountry: "US",
+      destinationAsset: "BRL",
+      destinationCountry: "BR",
+    }),
+    evaluatedAt: evaluatedAt.toISOString(),
+    windowDays: 30,
+    points: Object.freeze([]),
+  });
+}
 
 function latestRate(rate: string, evaluatedAt: Date): LatestCorridorRate {
   return Object.freeze({

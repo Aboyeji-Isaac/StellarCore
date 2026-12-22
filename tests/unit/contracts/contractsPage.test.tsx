@@ -20,12 +20,13 @@ test("contracts fixture browser renders offline interface and explicit synthetic
   assert.match(markup, /not live production evidence/);
 
   // Offline indicator
-  assert.match(markup, /Offline Fixture Reference • 31 Bundled Samples/);
+  assert.match(markup, /Offline Fixture Reference • 39 Bundled Samples/);
 
   // Filters and domain options
   assert.match(markup, /Domain:/);
   assert.match(markup, /All Domains/);
   assert.match(markup, /Response State:/);
+  assert.match(markup, /Temporarily Unavailable \(503\)/);
 
   // Controls
   assert.match(markup, /Copy JSON/);

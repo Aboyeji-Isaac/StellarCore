@@ -66,7 +66,6 @@ export function createFileStaleEvidenceStore(directory: string): StaleEvidenceSt
       if (
         !Number.isFinite(generatedAt.getTime())
         || !isJsonRecord(payload)
-        || sourceTimes.length === 0
         || sourceTimes.length > 2_048
         || sourceTimes.some((time) => !isCanonicalTimestamp(time))
       ) return;
@@ -151,7 +150,6 @@ export async function readStaleEvidence(
       || expiresAt !== generatedAt + STALE_EVIDENCE_MAX_AGE_MS
       || nowMs < generatedAt
       || nowMs >= expiresAt
-      || !snapshot.sourceTimes.length
       || !snapshot.sourceTimes.every(isCanonicalTimestamp)
       || !sameStrings(collectSourceTimes(snapshot.payload) ?? [], [...new Set(snapshot.sourceTimes)].sort())
     ) return null;
@@ -214,7 +212,6 @@ function verifySnapshot(
     || typeof envelope.generatedAt !== "string"
     || typeof envelope.expiresAt !== "string"
     || !Array.isArray(envelope.sourceTimes)
-    || !envelope.sourceTimes.length
     || envelope.sourceTimes.length > 2_048
     || !envelope.sourceTimes.every(isCanonicalTimestamp)
     || !isJsonRecord(envelope.payload)

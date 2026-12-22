@@ -81,6 +81,8 @@ export default function ContractsBrowserPage() {
       case "invalid_input":
       case "not_found":
         return "bg-amber-950/40 text-amber-300 border-amber-800";
+      case "service_unavailable":
+        return "bg-amber-950/40 text-amber-300 border-amber-800";
       case "server_error":
         return "bg-red-950/40 text-red-300 border-red-800";
       default:
@@ -129,7 +131,7 @@ export default function ContractsBrowserPage() {
               aria-label="Offline Mode Indicator"
               className="rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1 text-xs text-zinc-300"
             >
-              Offline Fixture Reference • 31 Bundled Samples
+              Offline Fixture Reference • 39 Bundled Samples
             </div>
           </div>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--muted)]">
@@ -190,6 +192,7 @@ export default function ContractsBrowserPage() {
               <option value="insufficient_evidence">Insufficient Evidence</option>
               <option value="invalid_input">Invalid Input (400)</option>
               <option value="not_found">Not Found (404)</option>
+              <option value="service_unavailable">Temporarily Unavailable (503)</option>
               <option value="server_error">Server Error (500)</option>
             </select>
           </div>

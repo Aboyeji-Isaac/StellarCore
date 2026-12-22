@@ -1,3 +1,4 @@
+import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 
 export type PublicCorridor = Readonly<{
@@ -23,23 +24,26 @@ export type PublicCorridorDetail = PublicCorridor & Readonly<{
 }>;
 
 export type PublicCorridorsResponse = Readonly<{
+  degraded?: StaleEvidenceMetadata;
   corridors: readonly PublicCorridor[];
   count: number;
   total?: number;
 }>;
 
 export type PublicCorridorResponse = Readonly<{
+  degraded?: StaleEvidenceMetadata;
   corridor: PublicCorridorDetail;
 }>;
 
 export type CorridorApiErrorCode =
   | "invalid_corridor_slug"
   | "corridor_not_found"
-  | "internal_error";
+  | "internal_error"
+  | "service_unavailable";
 
 export type CorridorsApiErrorResponse = Readonly<{
   error: Readonly<{
-    code: "invalid_pagination" | "internal_error";
+    code: "invalid_pagination" | "internal_error" | "service_unavailable";
     message: string;
   }>;
 }>;
@@ -52,9 +56,9 @@ export type CorridorApiErrorResponse = Readonly<{
 }>;
 
 export type CorridorsApiResult =
-  | Readonly<{ status: 200; body: PublicCorridorsResponse }>
-  | Readonly<{ status: 400 | 500; body: CorridorsApiErrorResponse }>;
+  | Readonly<{ status: 200; body: PublicCorridorsResponse; degraded?: StaleEvidenceMetadata }>
+  | Readonly<{ status: 400 | 500 | 503; body: CorridorsApiErrorResponse }>;
 
 export type CorridorApiResult =
-  | Readonly<{ status: 200; body: PublicCorridorResponse }>
-  | Readonly<{ status: 400 | 404 | 500; body: CorridorApiErrorResponse }>;
+  | Readonly<{ status: 200; body: PublicCorridorResponse; degraded?: StaleEvidenceMetadata }>
+  | Readonly<{ status: 400 | 404 | 500 | 503; body: CorridorApiErrorResponse }>;

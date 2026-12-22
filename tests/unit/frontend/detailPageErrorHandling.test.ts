@@ -246,6 +246,8 @@ test("recovery: transient outage throws on first attempt and resolves once stora
           },
         },
         reportError: () => {},
+        // No saved copy, so the outage is visible (#945 serves one if present).
+        staleEvidenceStore: { read: async () => null, write: async () => {} },
       }),
     );
 
@@ -265,6 +267,8 @@ test("recovery: transient outage throws on first attempt and resolves once stora
           },
         },
         reportError: () => {},
+        // No saved copy, so the outage is visible (#945 serves one if present).
+        staleEvidenceStore: { read: async () => null, write: async () => {} },
       }),
     );
 
