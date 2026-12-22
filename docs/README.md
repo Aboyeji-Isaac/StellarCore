@@ -175,7 +175,7 @@ For the design handoff process, see [Design Contributions](design-contributions.
 
 When updating documentation:
 
-- Verify technical statements against the current `development` implementation.
+- Verify technical statements against the current `contributions` implementation.
 - Prefer linking to authoritative documentation rather than duplicating entire sections.
 - Use relative links for repository documentation.
 - Clearly identify proposed functionality as proposed.

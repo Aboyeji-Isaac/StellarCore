@@ -189,7 +189,7 @@ test("the dashboard renders the control in its heading and keeps the four sectio
   );
   assert.match(header, /<RefreshEvidenceButton \/>/);
   for (const section of ["AnchorsSection", "CorridorsSection", "RatePanel", "ReputationSection"]) {
-    assert.match(dashboardSource, new RegExp(`<Suspense fallback=\\{<SectionSkeleton[^>]*/>\\}>\\s*<${section} />`));
+    assert.match(dashboardSource, new RegExp(`<Suspense fallback=\\{<SectionSkeleton[^>]*/>\\}>\\s*<${section}(?:\\s[^>]*)?\\s*/>`));
   }
   assert.doesNotMatch(dashboardSource, /setInterval|revalidate\s*=/);
 });

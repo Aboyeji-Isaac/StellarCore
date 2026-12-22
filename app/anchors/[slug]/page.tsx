@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { SEPS } from "@/constants/seps";
 import { sharingMetadata } from "@/lib/seo/sharing";
 import { getAnchorApiResult } from "@/lib/api/anchors";
+import { resolveDetailRecord } from "@/lib/api/detailPageHelpers";
 import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
 import { getRecentAnchorChecks } from "@/lib/stellar/anchorCheckRepository";
@@ -29,28 +30,29 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const result = await getAnchorApiResult(slug);
-  if (result.status === 200) {
-    const { anchor } = result.body;
-    return sharingMetadata({
-      title: `${anchor.name} — StellarCore`,
-      description: `Read-only anchor detail for ${anchor.name} (${anchor.homeDomain}).`,
-      path: `/anchors/${slug}`,
-    });
+  try {
+    const result = await getAnchorApiResult(slug);
+    if (result.status === 200) {
+      const { anchor } = result.body;
+      return sharingMetadata({
+        title: `${anchor.name} — StellarCore`,
+        description: `Read-only anchor detail for ${anchor.name} (${anchor.homeDomain}).`,
+        path: `/anchors/${slug}`,
+      });
+    }
+    if (result.status === 400 || result.status === 404) {
+      return { title: "Anchor not found — StellarCore" };
+    }
+    return { title: "Anchor unavailable — StellarCore" };
+  } catch {
+    return { title: "Anchor unavailable — StellarCore" };
   }
-  if (result.status === 400 || result.status === 404) {
-    return { title: "Anchor not found — StellarCore" };
-  }
-  return { title: "Anchor unavailable — StellarCore" };
 }
 
 export default async function AnchorPage({ params }: Props) {
   const { slug } = await params;
-  const anchorResult = await getAnchorApiResult(slug);
-  if (anchorResult.status === 404 || anchorResult.status === 400) notFound();
-  if (anchorResult.status !== 200) {
-    return <AnchorErrorState message={anchorResult.body.error.message} />;
-  }
+  const anchorResult = await resolveDetailRecord("anchor", () => getAnchorApiResult(slug));
+  if (!anchorResult) notFound();
 
   const { anchor } = anchorResult.body;
   const sync = syncPresentation(anchor.status);
@@ -312,5 +314,3 @@ function Badge({ tone, label }: { tone: BadgeTone; label: string }) {
     </span>
   );
 }
-
-

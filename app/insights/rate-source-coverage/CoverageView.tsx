@@ -6,8 +6,25 @@ import { summarizeCoverage, type CoverageExplanation, type CoverageRates } from 
 export type CoverageViewState =
   | Readonly<{ kind: "idle" }>
   | Readonly<{ kind: "loading" }>
+  | Readonly<{ kind: "invalid"; message: string }>
   | Readonly<{ kind: "error"; message: string }>
   | Readonly<{ kind: "ready"; rates: CoverageRates }>;
+
+function CoverageInvalid({ message }: Readonly<{ message: string }>) {
+  return (
+    <div
+      role="alert"
+      data-evidence-state="invalid"
+      className="rounded-lg border border-[rgba(243,184,100,0.4)] bg-[rgba(243,184,100,0.08)] p-5 text-sm text-[#f3b864]"
+    >
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">Invalid selection</p>
+      <p className="mt-2 text-[var(--white)]">{message}</p>
+      <p className="mt-1 text-xs text-[var(--muted)]">
+        No API request was sent. Select a reviewed corridor above or fix the address parameter.
+      </p>
+    </div>
+  );
+}
 
 const EXPLANATION_TONE: Record<CoverageExplanation["kind"], "positive" | "warning" | "negative" | "neutral"> = {
   published: "positive",
@@ -51,6 +68,7 @@ export function CoverageView({ state }: Readonly<{ state: CoverageViewState }>) 
     return <SectionEmpty message="Select a corridor to see its rate-source coverage." />;
   }
   if (state.kind === "loading") return <SectionSkeleton label="rate-source coverage" />;
+  if (state.kind === "invalid") return <CoverageInvalid message={state.message} />;
   if (state.kind === "error") return <CoverageError message={state.message} />;
 
   const { rates } = state;

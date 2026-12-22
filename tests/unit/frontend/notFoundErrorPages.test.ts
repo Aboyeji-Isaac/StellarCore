@@ -5,6 +5,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import AnchorNotFound from "../../../app/anchors/[slug]/not-found";
+import { DetailErrorView } from "../../../components/ui/DetailErrorView";
 import { AnchorErrorState } from "../../../app/anchors/[slug]/AnchorErrorState";
 import { CorridorPageError } from "../../../app/corridors/[slug]/CorridorDetailView";
 import CorridorNotFound from "../../../app/corridors/[slug]/not-found";
@@ -72,8 +73,17 @@ test("a data read failure is never presented as a missing anchor or corridor", (
   assert.match(corridorHtml, /data read failure, not a missing corridor/);
   assert.match(anchorHtml, /role="alert"/);
   assert.match(corridorHtml, /role="alert"/);
-  assert.match(read("app/anchors/[slug]/page.tsx"), /AnchorErrorState/);
-  assert.match(read("app/corridors/[slug]/page.tsx"), /CorridorPageError/);
+  // A primary record failure throws so the route returns a 5xx status (#866) and
+  // renders the route error boundary, which uses the same data-failure wording.
+  assert.match(read("app/anchors/[slug]/page.tsx"), /resolveDetailRecord\("anchor"/);
+  assert.match(read("app/corridors/[slug]/page.tsx"), /resolveDetailRecord\("corridor"/);
+  assert.match(read("app/anchors/[slug]/error.tsx"), /DetailErrorBoundary resource="anchor"/);
+  assert.match(read("app/corridors/[slug]/error.tsx"), /DetailErrorBoundary resource="corridor"/);
+  for (const resource of ["anchor", "corridor"] as const) {
+    const html = render(createElement(DetailErrorView, { resource }));
+    assert.match(html, new RegExp(`data read failure, not a missing ${resource}`));
+    assert.match(html, /role="alert"/);
+  }
 });
 
 test("unexpected error page gives one heading and a keyboard-accessible Try again button", () => {

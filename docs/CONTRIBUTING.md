@@ -16,15 +16,15 @@ your own copy.
 ## Branch Workflow
 
 New community contributions must be submitted through pull requests targeting
-the **`development`** branch.
+the **`contributions`** branch.
 
 The long-lived branches have the following purposes:
 
 | Branch | Purpose | Contribution policy |
 | --- | --- | --- |
-| `development` | Integration, testing, and release preparation | Target for new community pull requests |
+| `contributions` | Reviewed community contributions | Target for new community pull requests |
+| `development` | Integration testing and release preparation | Maintainer-managed; contributors do not target it |
 | `main` | Production | Maintainer-managed; contributors must not target or modify it |
-| `contributions` | Retained branch from an earlier contribution workflow | Not the target for new community pull requests |
 
 The active contributor workflow is:
 
@@ -32,26 +32,21 @@ The active contributor workflow is:
 Contributor fork
       |
       v
-Focused branch created from upstream/development
+Focused branch created from upstream/contributions
       |
       v
-Pull request into Aboyeji-Isaac/StellarCore:development
+Pull request into Aboyeji-Isaac/StellarCore:contributions
       |
       v
 Review and required checks
       |
       v
-Maintainer-managed merge and release process
+Maintainer promotes reviewed work to development, then main
 ```
 
-Earlier documentation described a `contributions` → `development` → `main`
-workflow and instructed community contributors to target `contributions`.
-That is historical guidance and is superseded by the current requirement:
-new community pull requests must target `development`.
-
-The repository may continue to run CI on the `contributions` branch for
-existing branch activity. This does not change the required base branch for
-new community contributions.
+Maintainers promote reviewed and approved work from `contributions` into
+`development` for integration testing, then promote release-ready work from
+`development` into `main`. Contributors do not perform those promotions.
 
 ### Fork and clone the repository
 
@@ -65,7 +60,7 @@ git remote add upstream https://github.com/Aboyeji-Isaac/StellarCore.git
 git fetch upstream
 ```
 
-### Create a focused branch from development
+### Create a focused branch from contributions
 
 Use a descriptive branch name with the appropriate prefix:
 
@@ -79,7 +74,7 @@ Use a descriptive branch name with the appropriate prefix:
 For example, to create a documentation branch:
 
 ```bash
-git switch -c docs/your-documentation-change --track upstream/development
+git switch -c docs/your-documentation-change --track upstream/contributions
 ```
 
 Keep each branch focused on one related change. Avoid combining unrelated
@@ -91,7 +86,7 @@ Before submitting your pull request, fetch the latest upstream changes:
 
 ```bash
 git fetch upstream
-git rebase upstream/development
+git rebase upstream/contributions
 ```
 
 Resolve any conflicts locally and rerun the relevant checks before pushing.
@@ -109,12 +104,12 @@ Replace the example branch name with the branch you created.
 Create a pull request with:
 
 - **Base repository:** `Aboyeji-Isaac/StellarCore`
-- **Base branch:** `development`
+- **Base branch:** `contributions`
 - **Head repository:** your fork
 - **Compare branch:** your focused contribution branch
 
-Do not select `main` as the pull request base. Do not push directly to
-`development` or `main`.
+Do not select `development` or `main` as the pull request base. Do not push
+directly to `contributions`, `development`, or `main`.
 
 ## Before Opening a Pull Request
 
@@ -144,13 +139,27 @@ Do not claim that a check passed unless it was actually executed successfully.
 
 Documentation-only contributions should still be checked for:
 
-- Correct technical statements against the current `development` implementation.
+- Correct technical statements against the current `contributions` implementation.
 - Valid relative links and repository paths.
 - Accurate commands, endpoint names, and terminology.
 - Clearly labelled illustrative examples.
 - Consistent Markdown headings, tables, and code fences.
 - No unsupported claims about live availability, firm quotes, verified
   transfers, or reputation scores.
+
+### Test coverage
+
+`npm run test:coverage` runs the same tests as `npm test` with Node.js's
+built-in coverage. It prints a table at the end with line, branch and function
+coverage for each file in `app`, `components`, `lib` and `scripts` (tests and
+generated code are left out), and writes an lcov report to
+`coverage/lcov.info`.
+
+CI runs this command and uploads the report as the `coverage-report` artifact
+on each pull request. Open the run's summary page, download the artifact, and
+load `lcov.info` into any lcov viewer, or read the table in the job log. The
+numbers are for information only: CI does not fail because of a coverage
+percentage.
 
 ## Pull Request Requirements
 
@@ -166,7 +175,7 @@ A useful pull request should include:
 Use a focused description. Explain what changed, why it changed, and how
 reviewers can verify it.
 
-All new community pull requests must target `development`.
+All new community pull requests must target `contributions`.
 
 ## Changelog
 

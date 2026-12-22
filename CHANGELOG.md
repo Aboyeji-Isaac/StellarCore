@@ -12,6 +12,9 @@ with your pull request.
 ### Added
 
 - Rate history responses return at most 1,000 real stored snapshots, chosen at even time intervals and always including the first and last, so frequent capture keeps them under the 512 KB fallback limit. New additive `snapshotCount`, `thinned` and `maxPoints` fields report the full count, and the corridor chart says when it shows a selection (#889).
+- URL `corridor` and `days` query-state persistence, browser history (`pushState`/`popstate`), parameter validation, and sequenced request cancellation on `/insights/rate-history-coverage` and `/insights/rate-source-coverage` (#868).
+- Shared `ProductFooter` across all public pages with dynamic server-rendered UTC year, read-only disclaimer, dashboard and API reference links, and accessible external GitHub link (#865).
+- Reviewed corridor selector on the dashboard rate panel synced with `?corridor=` URL state, browser history (`pushState`/`popstate`), corridor detail links, and safe unknown/empty corridor handling without reloading sibling panels (#867).
 - Store anchor and corridor comparison choices in the page address, with validation, history support, and a copy-link control (#802).
 - Read-only Atom feed of a corridor's recorded rate observations at `/corridors/<slug>/feed.xml`, linked from the corridor page, rate limited, and marked when served from a saved older copy (#792).
 - Anchor pages show the service addresses, listed assets with issuers, and network each anchor publishes in its `stellar.toml`, saved from the last successful sync with an additive migration and one optional `publishedDetails` field on the anchor detail response (#791).
@@ -46,6 +49,7 @@ with your pull request.
 - Database deadline and transaction-safety helpers for failover windows, including explicit ambiguous-commit reporting (#209).
 - Isolated PostgreSQL wire-level failover tests covering outage, recovery, interrupted transactions, deadlines, and pool storm bounds (#209).
 - Operational failover behavior and tuning guidance in `docs/database-failover.md` (#209).
+- Two-day evidence on whether Zeam's USDC→BRL SEP-38 responses are usable: `/price` returns one fixed placeholder body that fails the arithmetic check, so with #825 letting discovery pass, the source is suppressed after three runs (#773).
 
 ### Changed
 
@@ -53,9 +57,11 @@ with your pull request.
 
 ### Fixed
 
+- Returned HTTP 5xx server error status via route error boundaries when primary anchor or corridor detail records fail to load, while keeping 404 responses for unknown slugs, 200 responses for secondary panel failures, and accessible retry/dashboard navigation (#866).
 - Anchor sync marks an anchor as failed when its domain cannot be found, instead of reporting a policy block and keeping the old status (#824).
 - A `stellar.toml` with an empty or invalid optional field, an `http://` organization website, or a currency given by `code_template` or a linked file is no longer rejected; the valid parts are kept and a bounded list of what was ignored is returned (#825).
 - A rate source is suppressed only after three failures in a row: a successful capture now resets its failure count (#822).
+- Added the missing `/insights/anchor-sync-status-groups` page, which groups anchors by the `status` field the public anchors API returns instead of a non-existent `syncStatus`, and shows any other value as unexpected (#765).
 - Showed the recorded source amount, destination amount, and destination-currency fee alongside each rate on corridor pages, with a note when rates were recorded for different source amounts (#848).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
 - Anchor detail pages now say when their reputation evidence is a saved older copy, with its times, instead of showing it like a new read (#793).
