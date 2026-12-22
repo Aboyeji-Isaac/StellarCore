@@ -30,6 +30,7 @@
     "verify:reputation": "tsx scripts/verify-reputation.ts",
     "benchmark:latest-observations": "tsx scripts/benchmark-latest-observations.ts",
     "bootstrap:registry": "tsx scripts/bootstrap-registry.ts",
+    "sample:data": "tsx scripts/sample-data.ts",
     "stamp:environment": "tsx scripts/stamp-database-environment.ts",
     "suppression:reactivate": "tsx scripts/reactivate-scheduled-source.ts",
     "release:manifest": "tsx scripts/release-cli.ts generate",

@@ -13,7 +13,11 @@ import {
   initialRateHistoryPanelState,
   rateHistoryPanelReducer,
 } from "@/lib/rates/rateHistoryPanelState";
-import { historyToCsv } from "@/lib/rates/historyCsv";
+import {
+  downloadCsvFile,
+  historyCsvFilename,
+  historyToCsv,
+} from "@/lib/rates/historyCsv";
 import {
   classifyHistoryPoints,
   describeDuration,
@@ -58,7 +62,7 @@ export function CorridorRateHistoryChart({
   const { displayed: history, selectedDays, loading, failure } = panel;
   const displayedDays = history.windowDays;
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
-  const [exportCsv, setExportCsv] = useState<string | null>(null);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
   const loaderRef = useRef<RateHistoryLoader | null>(null);
 
   useEffect(() => {
@@ -102,8 +106,18 @@ export function CorridorRateHistoryChart({
 
   function handleExportCsv() {
     if (loading || !history.points.length) return;
-    const csv = historyToCsv(corridorSlug, history);
-    setExportCsv(csv);
+    try {
+      const csv = historyToCsv(corridorSlug, history);
+      const filename = historyCsvFilename(
+        corridorSlug,
+        displayedDays,
+        Boolean(history.degraded),
+      );
+      downloadCsvFile(filename, csv);
+      setExportStatus(`Downloaded ${filename}`);
+    } catch {
+      setExportStatus("The CSV export failed. Please try again.");
+    }
   }
 
   const classification = classifyHistoryPoints(history.points);
@@ -280,12 +294,14 @@ export function CorridorRateHistoryChart({
           <button
             onClick={handleExportCsv}
             disabled={loading || !history.points.length}
-            className="rounded bg-[var(--accent)] px-4 py-2 font-medium text-sm text-[var(--white)] hover:bg-[color:mix(in_srgb,var(--accent)_10%,var(--black))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            aria-label="Export rate history CSV"
+            className="rounded bg-[var(--accent)] px-4 py-2 font-medium text-sm text-[var(--black)] hover:bg-[color:mix(in_srgb,var(--accent)_10%,var(--black))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             title="Export rate history CSV"
           >
             Export CSV
           </button>
+        </div>
+        <div aria-live="polite" role="status" className="sr-only">
+          {exportStatus}
         </div>
 
       <div
@@ -339,7 +355,7 @@ export function CorridorRateHistoryChart({
           <div
             role="alert"
             data-testid="rate-history-refresh-failure"
-            className="mt-4 rounded border border-[rgba(238,143,129,0.35)] p-4 text-sm text-[#ee8f81]"
+            className="mt-4 rounded border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] p-4 text-sm text-[var(--danger)]"
           >
             <p>
               Could not refresh the {failure.requestedDays}-day history:{" "}
@@ -588,7 +604,7 @@ export function CorridorRateHistoryChart({
               className={`mt-4 rounded-md border p-4 transition-colors ${
                 activePoint
                   ? "border-[var(--accent)] bg-[var(--surface)]"
-                  : "border-[var(--ghost)] bg-[rgba(255,255,255,0.02)]"
+                  : "border-[var(--ghost)] bg-[color-mix(in_srgb,var(--line-base)_2%,transparent)]"
               }`}
             >
               {activePoint ? (
@@ -703,7 +719,7 @@ function StaleFallbackNotice({
       aria-labelledby="rate-history-stale-heading"
       data-testid="rate-history-stale-fallback"
       data-stale-kind={disclosure.kind}
-      className="mt-4 rounded border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-sm text-[#f59e0b]"
+      className="mt-4 rounded border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-sm text-[var(--caution)]"
     >
       <p id="rate-history-stale-heading" className="font-medium">
         Stale fallback: showing a previously saved {windowDays}-day history

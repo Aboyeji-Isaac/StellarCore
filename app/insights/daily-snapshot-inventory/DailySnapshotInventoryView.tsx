@@ -229,7 +229,7 @@ export function DailySnapshotInventoryView({
         <div
           role="alert"
           data-testid="daily-snapshot-inventory-refresh-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p className="font-semibold">
             Could not load the {failure.requestedDays}-day history: {failure.message}
@@ -242,7 +242,7 @@ export function DailySnapshotInventoryView({
           <button
             type="button"
             onClick={() => handleWindowChange(failure.requestedDays, true)}
-            className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Retry
           </button>
@@ -253,7 +253,7 @@ export function DailySnapshotInventoryView({
         <div
           role="alert"
           data-testid="daily-snapshot-inventory-initial-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p>
             Unable to load rate history{initialError ? `: ${initialError}` : "."} No daily
@@ -263,7 +263,7 @@ export function DailySnapshotInventoryView({
             <button
               type="button"
               onClick={() => handleWindowChange(initialDays, true)}
-              className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               Retry request
             </button>
@@ -276,7 +276,7 @@ export function DailySnapshotInventoryView({
               role="status"
               data-evidence-state="stale"
               data-testid="daily-snapshot-inventory-stale"
-              className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
+              className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-xs text-[var(--caution)]"
             >
               <p className="font-medium">
                 Degraded response: the API returned a persisted last-known-good copy of the{" "}
@@ -294,7 +294,7 @@ export function DailySnapshotInventoryView({
             <div
               role="status"
               data-testid="daily-snapshot-inventory-partial"
-              className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
+              className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-xs text-[var(--caution)]"
             >
               <p className="font-semibold">Partial evidence in this response</p>
               <ul className="mt-1 list-inside list-disc space-y-0.5">
@@ -379,7 +379,7 @@ export function DailySnapshotInventoryView({
               <p
                 role="status"
                 data-testid="daily-snapshot-inventory-window-unavailable"
-                className="mt-4 text-xs text-[#f59e0b]"
+                className="mt-4 text-xs text-[var(--caution)]"
               >
                 The response did not carry an interpretable evaluation instant, so no UTC
                 calendar days can be derived and no daily counts are claimed.

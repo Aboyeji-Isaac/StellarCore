@@ -105,7 +105,7 @@ export function CoverageClient() {
           Corridor
         </label>
         {corridors.kind === "error" ? (
-          <p role="alert" className="mt-2 text-sm text-[#ee8f81]">{corridors.message}</p>
+          <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{corridors.message}</p>
         ) : (
           <select
             id="coverage-corridor"

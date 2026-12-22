@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
+import { ThemeChoice } from "@/components/ui/ThemeChoice";
 
 type ProductHeaderProps = Readonly<{
   current: "home" | "dashboard" | "detail" | "insights";
@@ -43,6 +44,7 @@ export function ProductHeader({
         >
           Dashboard <span aria-hidden="true">↗</span>
         </Link>
+        <ThemeChoice />
       </nav>
     </header>
   );

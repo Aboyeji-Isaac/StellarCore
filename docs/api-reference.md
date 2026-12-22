@@ -60,6 +60,25 @@ const data = await response.json();
 console.log({ evidenceState, medianRate: data.medianRate });
 ```
 
+- **Query parameters:** each public route accepts only the parameters
+  listed below. Any other parameter — including a misspelling such as
+  `limt=1` — is refused on every route with `400` and error code
+  `invalid_query`; the message does not repeat the name or value sent.
+  Repeating a documented parameter keeps that parameter's existing
+  specific error (`invalid_pagination`, `invalid_corridor`,
+  `invalid_days`, or `invalid_query` on `/api/rates`).
+
+| Route | Accepted query parameters |
+| ----- | ------------------------- |
+| `GET /api/anchors` | `limit`, `offset` (both optional) |
+| `GET /api/anchors/{slug}` | none |
+| `GET /api/corridors` | `limit`, `offset` (both optional) |
+| `GET /api/corridors/{slug}` | none |
+| `GET /api/rates` | `corridor` (required) |
+| `GET /api/rates/history` | `corridor` (required), `days` (optional) |
+| `GET /api/reputation` | none |
+| `GET /api/reputation/{slug}` | none |
+
 ---
 
 ## Routes at a glance

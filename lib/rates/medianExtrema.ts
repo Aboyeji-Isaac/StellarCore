@@ -29,8 +29,8 @@ export type PublishedMedianSnapshot = Readonly<{
   timeMs: number;
   /** The median exactly as the API returned it. */
   medianRate: string;
-  sourceCount: number;
-  freshSourceCount: number;
+  sourceCount: number | null;
+  freshSourceCount: number | null;
 }>;
 
 export type MedianExtremumKind = "earliest" | "latest" | "lowest" | "highest";
@@ -104,8 +104,24 @@ function parseTimestamp(value: unknown): number | null {
   return Number.isFinite(time) ? time : null;
 }
 
-function readCount(value: unknown): number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : 0;
+export function formatSourceCount(value: unknown): string | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0
+    ? String(value)
+    : null;
+}
+
+export function formatSourceCountLabel(sourceCount: unknown, requiredCount: unknown): string {
+  const count = formatSourceCount(sourceCount);
+  const required = formatSourceCount(requiredCount);
+  return count === null || required === null
+    ? "Source count unavailable"
+    : `${count} of ${required} sources fresh`;
+}
+
+function readCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0
+    ? value
+    : null;
 }
 
 type Candidate = Readonly<{ snapshot: PublishedMedianSnapshot; parsed: ParsedDecimal }>;

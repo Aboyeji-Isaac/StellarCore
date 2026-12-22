@@ -83,7 +83,7 @@ function StatusSection({ section }: Readonly<{ section: DataStatusSection }>) {
         <div
           role="alert"
           data-testid={`status-${section.key}-load-failed`}
-          className="mt-4 rounded border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="mt-4 rounded border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           Unable to load {section.title.toLowerCase()} status right now. The other
           data types remain shown; this is a read failure, not missing data.
@@ -125,7 +125,7 @@ function StatusEntry({
           {item.label}
         </p>
         {item.loadFailed ? (
-          <span className="rounded-full border border-[rgba(238,143,129,0.4)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#ee8f81]">
+          <span className="rounded-full border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--danger)]">
             Read failed
           </span>
         ) : item.recordedAt === null ? (
@@ -133,7 +133,7 @@ function StatusEntry({
             Never recorded
           </span>
         ) : item.overdue ? (
-          <span className="rounded-full border border-[rgba(243,184,100,0.5)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#f3b864]">
+          <span className="rounded-full border border-[color-mix(in_srgb,var(--warn)_50%,transparent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--warn)]">
             Overdue
           </span>
         ) : (
@@ -166,7 +166,7 @@ function StatusEntry({
           {item.overdue ? (
             <>
               <dt>Schedule status</dt>
-              <dd className="text-[#f3b864]">
+              <dd className="text-[var(--warn)]">
                 Overdue: older than the expected update interval.
               </dd>
             </>

@@ -20,7 +20,7 @@ export function AnchorErrorState({ message }: { message: string }) {
             failure, not a missing anchor.
           </p>
           <div
-            className="mt-5 rounded-lg border border-[rgba(238,143,129,0.35)] p-6 text-[#ee8f81]"
+            className="mt-5 rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] p-6 text-[var(--danger)]"
             role="alert"
           >
             {message}

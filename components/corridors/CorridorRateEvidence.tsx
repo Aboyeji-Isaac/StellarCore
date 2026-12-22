@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
+import { formatDecimal, parseDatabaseDecimal } from "@/lib/rates/decimal";
 import type { PublicRatesResponse } from "@/types/api/rates";
 
 type Props = Readonly<{ rates: PublicRatesResponse }>;
@@ -8,7 +9,25 @@ function stateLabel(state: PublicRatesResponse["state"]): string {
   return state === "healthy" ? "Healthy" : "Insufficient fresh sources";
 }
 
+/**
+ * Canonical key for comparing recorded source amounts exactly, without
+ * floating-point rounding: "100" and "100.00" are the same amount, while
+ * amounts that differ only beyond float precision stay distinct. Values the
+ * exact-decimal parser cannot read fall back to their recorded string, so
+ * they are treated as different unless identical. Display always uses the
+ * recorded string itself, never this key.
+ */
+function sourceAmountKey(sourceAmount: string): string {
+  try {
+    return formatDecimal(parseDatabaseDecimal(sourceAmount));
+  } catch {
+    return sourceAmount;
+  }
+}
+
 export function CorridorRateEvidence({ rates }: Props) {
+  const hasDifferentSourceAmounts =
+    new Set(rates.observations.map((observation) => sourceAmountKey(observation.sourceAmount))).size > 1;
   return (
     <section aria-labelledby="rate-evidence-heading" className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -61,25 +80,41 @@ export function CorridorRateEvidence({ rates }: Props) {
           </p>
         ) : (
           <>
+            {hasDifferentSourceAmounts ? (
+              <p className="mt-5 border-t border-[var(--ghost)] pt-4 text-sm leading-relaxed text-[var(--muted)]">
+                Rates were recorded for different source amounts, so they are not directly comparable.
+              </p>
+            ) : null}
             <p id="rate-observations-scroll-hint" className="sr-only">
               The observations table scrolls horizontally. Focus it and use the left and right arrow keys to reveal every column.
             </p>
             <div
-              className="mt-5 overflow-x-auto border-t border-[var(--ghost)] pt-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+              className={`max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] ${
+                hasDifferentSourceAmounts ? "mt-4" : "mt-5 border-t border-[var(--ghost)] pt-4"
+              }`}
               role="region"
               aria-label="Persisted rate observations"
               aria-describedby="rate-observations-scroll-hint"
               tabIndex={0}
             >
-            <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[960px] border-collapse text-left text-sm">
               <caption className="sr-only">Persisted rate observations</caption>
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-[var(--muted)]">
-                  <th className="px-3 py-2 font-medium">Anchor</th>
-                  <th className="px-3 py-2 font-medium">Rate</th>
-                  <th className="px-3 py-2 font-medium">Captured</th>
-                  <th className="px-3 py-2 font-medium">Freshness</th>
-                  <th className="px-3 py-2 font-medium">Eligibility</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Anchor</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Rate</th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    {`Source amount (${rates.corridor.sourceAsset})`}
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    {`Destination amount (${rates.corridor.destinationAsset})`}
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    {`Fee (${rates.corridor.destinationAsset}, destination currency)`}
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">Captured</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Freshness</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Eligibility</th>
                 </tr>
               </thead>
               <tbody>
@@ -88,7 +123,7 @@ export function CorridorRateEvidence({ rates }: Props) {
                   const label = observation.anchor.name?.trim() || slug || "Unavailable";
                   return (
                     <tr key={observation.anchor.slug} className="border-t border-[var(--ghost)] align-top">
-                      <td className="px-3 py-3 text-[var(--white)]">
+                      <th scope="row" className="px-3 py-3 text-[var(--white)] font-normal">
                         {slug ? (
                           <Link
                             href={`/anchors/${encodeURIComponent(slug)}`}
@@ -98,8 +133,17 @@ export function CorridorRateEvidence({ rates }: Props) {
                             <span className="sr-only"> — view anchor evidence details</span>
                           </Link>
                         ) : label}
-                      </td>
+                      </th>
                       <td className="px-3 py-3 text-[var(--white)] break-all">{observation.rate}</td>
+                      <td className="px-3 py-3 text-[var(--white)] break-all">
+                        {`${observation.sourceAmount} ${rates.corridor.sourceAsset}`}
+                      </td>
+                      <td className="px-3 py-3 text-[var(--white)] break-all">
+                        {`${observation.destinationAmount} ${rates.corridor.destinationAsset}`}
+                      </td>
+                      <td className="px-3 py-3 text-[var(--muted)] break-all">
+                        {`${observation.fee} ${rates.corridor.destinationAsset}`}
+                      </td>
                       <td className="px-3 py-3 text-[var(--muted)]">
                         <EvidenceTimestamp value={observation.capturedAt} />
                       </td>

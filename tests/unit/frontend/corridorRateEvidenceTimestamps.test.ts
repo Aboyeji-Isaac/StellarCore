@@ -138,5 +138,5 @@ test("multiple observation rows each retain their own timestamp and evidence lab
   assert.match(html, /role="region" aria-label="Persisted rate observations"/);
   assert.match(html, /aria-describedby="rate-observations-scroll-hint"/);
   assert.match(html, /tabindex="0"/);
-  assert.match(html, /min-w-\[680px\]/);
+  assert.match(html, /min-w-\[960px\]/);
 });

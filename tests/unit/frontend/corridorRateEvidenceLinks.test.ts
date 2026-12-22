@@ -81,7 +81,7 @@ test("links keep keyboard focus visible and the table remains scrollable", () =>
   assert.match(html, /role="region" aria-label="Persisted rate observations"/);
   assert.match(html, /aria-describedby="rate-observations-scroll-hint"/);
   assert.match(html, /tabindex="0"/);
-  assert.match(html, /min-w-\[680px\]/);
+  assert.match(html, /min-w-\[960px\]/);
   assert.match(html, /Freshness/);
   assert.match(html, /Included/);
   assert.match(html, /fresh/);
@@ -95,7 +95,7 @@ test("blank names fall back to the reviewed slug and blank slugs render plain te
 
   assert.deepEqual(anchorHrefs(html), ["/anchors/anchor-one"]);
   assert.match(html, />anchor-one<span class="sr-only">/);
-  assert.match(html, /<td class="px-3 py-3 text-\[var\(--white\)\]">Unavailable<\/td>/);
+  assert.match(html, /<th scope="row" class="px-3 py-3 text-\[var\(--white\)\] font-normal">Unavailable<\/th>/);
 });
 
 test("unsafe slug characters cannot turn an observation link into an external target", () => {
