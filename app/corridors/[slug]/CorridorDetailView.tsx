@@ -3,9 +3,18 @@ import { CorridorAnchorComparison } from "@/components/corridors/CorridorAnchorC
 import { CorridorRateEvidence } from "@/components/corridors/CorridorRateEvidence";
 import { CorridorRateHistoryChart } from "@/components/corridors/CorridorRateHistoryChart";
 import { ProductHeader } from "@/components/ui/ProductHeader";
+import { anchorStatusPresentation } from "@/lib/stellar/anchors";
 import type { PublicCorridorDetail } from "@/types/api/corridors";
 import type { RatesApiResult } from "@/types/api/rates";
 import type { RateHistoryApiResult } from "@/types/api/rateHistory";
+
+/** Last recorded sync status wording (#847), coloured with theme variables. */
+const STATUS_TEXT = {
+  positive: "text-[var(--accent)]",
+  warning: "text-[var(--warn)]",
+  negative: "text-[var(--danger)]",
+  neutral: "text-[var(--muted)]",
+} as const;
 
 type Props = Readonly<{
   corridor: PublicCorridorDetail;
@@ -75,7 +84,9 @@ export function CorridorDetailView({ corridor, ratesResult, historyResult }: Pro
                         <h3 className="text-lg text-[var(--white)] display-font">{anchor.name}</h3>
                         <p className="mt-1 text-xs text-[var(--muted)]">{anchor.homeDomain}</p>
                       </div>
-                      <span className="text-xs uppercase tracking-wide text-[var(--muted)]">{anchor.status}</span>
+                      <span className={`text-xs uppercase tracking-wide ${STATUS_TEXT[anchorStatusPresentation(anchor.status).tone]}`}>
+                        {anchorStatusPresentation(anchor.status).label}
+                      </span>
                     </div>
                     <p className="mt-4 text-xs text-[var(--muted)]">
                       {anchor.seps.length > 0 ? `Advertised SEPs: ${anchor.seps.join(", ")}` : "No approved SEP capabilities advertised"}

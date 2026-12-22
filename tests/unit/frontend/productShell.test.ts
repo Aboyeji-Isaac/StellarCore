@@ -43,10 +43,11 @@ const ratePanelSource = readFileSync(
   new URL("../../../components/dashboard/RatePanelView.tsx", import.meta.url),
   "utf8",
 );
-const corridorSource = readFileSync(
-  new URL("../../../app/corridors/[slug]/page.tsx", import.meta.url),
-  "utf8",
-);
+// The corridor page renders through CorridorDetailView, so read both.
+const corridorSource = [
+  "../../../app/corridors/[slug]/page.tsx",
+  "../../../app/corridors/[slug]/CorridorDetailView.tsx",
+].map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
 const coverageSource = readFileSync(
   new URL("../../../app/insights/rate-history-coverage/page.tsx", import.meta.url),
   "utf8",

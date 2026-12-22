@@ -150,8 +150,20 @@ export async function syncAnchorRegistry(
       continue;
     }
 
-    const network = discovered.networkPassphrase.trim();
+    const durationMs = elapsedMs(startedAtMs, nowMs());
+    const network = typeof discovered.networkPassphrase === "string"
+      ? discovered.networkPassphrase.trim()
+      : "";
     if (network !== EXPECTED_PUBLIC_NETWORK_PASSPHRASE) {
+      // A test-network (or unknown) stellar.toml is refused before anything
+      // is saved, and recorded in the check history like any failed sync.
+      await safelyRecordCheck(dependencies.recordCheck, {
+        anchorSlug: entry.slug,
+        checkedAt,
+        outcome: "FAILED",
+        failureCode: "UNEXPECTED_NETWORK",
+        durationMs,
+      });
       failures.push(
         Object.freeze({
           slug: entry.slug,
@@ -161,6 +173,9 @@ export async function syncAnchorRegistry(
         }),
       );
       continue;
+    }
+    if (discovered.networkPassphrase !== network) {
+      discovered = Object.freeze({ ...discovered, networkPassphrase: network });
     }
 
     try {

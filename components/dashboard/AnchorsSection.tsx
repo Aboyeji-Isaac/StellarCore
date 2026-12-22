@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getAnchorsApiResult, type AnchorsApiDependencies } from "@/lib/api/anchors";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
 import { anchorStatusPresentation } from "@/lib/stellar/anchors";
+import type { AnchorsApiResult } from "@/types/api/anchors";
 import { SEPS } from "@/constants/seps";
 import { Badge } from "@/components/dashboard/Badge";
 import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";

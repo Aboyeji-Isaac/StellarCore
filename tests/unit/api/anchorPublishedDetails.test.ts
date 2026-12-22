@@ -188,7 +188,7 @@ test("a failed sync after a successful one writes nothing, so the saved details 
     ...entry,
     tomlUrl: SOURCE_URL,
     organizationName: "Zeam",
-    networkPassphrase: "Test SDF Network ; September 2015",
+    networkPassphrase: "Public Global Stellar Network ; September 2015",
     seps: Object.freeze([1] as const),
     isTransferCapable: false,
     endpoints: Object.freeze({}),

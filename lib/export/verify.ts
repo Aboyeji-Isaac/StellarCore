@@ -63,20 +63,14 @@ export async function verifyExportPackage(
 
     return Object.freeze({ ok: true, manifest });
   } catch (error) {
-    if (error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT") {
+    if (
+      error instanceof Error &&
+      (error as NodeJS.ErrnoException).code === "ENOENT"
+    ) {
       return verificationFailure(
         "MISSING_MEMBER",
         "Export package is missing a required member",
       );
-    }
-    const message = error instanceof Error ? error.message : String(error);
-    let code: "MANIFEST_MISMATCH" | "MISSING_MEMBER" | "CORRUPTED_DATA" | "INVALID_SCHEMA" | "SECRET_DETECTED" = "CORRUPTED_DATA";
-    if (message.includes("Byte length mismatch") || message.includes("SHA256 mismatch")) {
-      code = "CORRUPTED_DATA";
-    } else if (message.includes("Missing")) {
-      code = "MISSING_MEMBER";
-    } else if (message.includes("secret") || message.includes("REDACTED")) {
-      code = "SECRET_DETECTED";
     }
     if (error instanceof Error && error.message === "INVALID_SCHEMA") {
       return verificationFailure(
@@ -90,7 +84,10 @@ export async function verifyExportPackage(
         "Export package contains sensitive data",
       );
     }
-    return verificationFailure(code, "Export package verification failed");
+    return verificationFailure(
+      "CORRUPTED_DATA",
+      "Export package verification failed",
+    );
   }
 }
 
