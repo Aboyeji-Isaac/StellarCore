@@ -11,6 +11,7 @@ with your pull request.
 
 ### Added
 
+- Store anchor and corridor comparison choices in the page address, with validation, history support, and a copy-link control (#802).
 - Read-only Atom feed of a corridor's recorded rate observations at `/corridors/<slug>/feed.xml`, linked from the corridor page, rate limited, and marked when served from a saved older copy (#792).
 - Anchor pages show the service addresses, listed assets with issuers, and network each anchor publishes in its `stellar.toml`, saved from the last successful sync with an additive migration and one optional `publishedDetails` field on the anchor detail response (#791).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.

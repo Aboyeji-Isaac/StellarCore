@@ -1,6 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  buildCompareUrl,
+  classifyComparison,
+  comparisonFromQuery,
+  copyCompareLink,
+  EMPTY_COMPARE_QUERY,
+  parseCompareQuery,
+  type CompareQuery,
+} from "@/lib/compare/compareQuery";
 import Link from "next/link";
 import type { PublicAnchorSummary } from "@/types/api/anchors";
 import { AnchorComparison } from "@/components/compare/AnchorComparison";
@@ -10,9 +19,13 @@ export default function CompareAnchorsPage() {
   const [anchors, setAnchors] = useState<readonly PublicAnchorSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedA, setSelectedA] = useState("");
-  const [selectedB, setSelectedB] = useState("");
-  const [comparison, setComparison] = useState<{ a: string; b: string } | null>(null);
+
+  // Start empty so the server and first browser render match; the address is read after load.
+  const [selectedA, setSelectedA] = useState(EMPTY_COMPARE_QUERY.a);
+  const [selectedB, setSelectedB] = useState(EMPTY_COMPARE_QUERY.b);
+  const [comparison, setComparison] = useState<CompareQuery | null>(null);
+  const [shareUrl, setShareUrl] = useState("");
+  const [copyStatus, setCopyStatus] = useState<"idle" | "success" | "error">("idle");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -25,9 +38,66 @@ export default function CompareAnchorsPage() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    const applyAddress = () => {
+      const query = parseCompareQuery(window.location.search);
+      setSelectedA(query.a);
+      setSelectedB(query.b);
+      setComparison(comparisonFromQuery(query));
+      setShareUrl(window.location.href);
+    };
+    applyAddress();
+
+    const onPopState = () => {
+      applyAddress();
+      setCopyStatus("idle");
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
   const first = anchors.find((anchor) => anchor.slug === comparison?.a);
   const second = anchors.find((anchor) => anchor.slug === comparison?.b);
   const canCompare = selectedA !== "" && selectedB !== "" && selectedA !== selectedB;
+
+  const state = classifyComparison(comparison, {
+    loading,
+    failed: error !== null,
+    slugs: anchors.map((anchor) => anchor.slug),
+  });
+  const sameItem = state.kind === "same_item";
+  const unknownSlugs = state.kind === "unknown" ? state.slugs : [];
+  const hasUnknown = state.kind === "unknown";
+  const showComparison = state.kind === "ready";
+
+  async function handleCopy() {
+    setCopyStatus(
+      await copyCompareLink(
+        shareUrl,
+        typeof navigator === "undefined" ? undefined : navigator.clipboard,
+      ),
+    );
+  }
+
+  function handleCompare(event: React.FormEvent) {
+    event.preventDefault();
+    if (!canCompare) return;
+    setComparison({ a: selectedA, b: selectedB });
+    window.history.pushState(
+      { a: selectedA, b: selectedB },
+      "",
+      buildCompareUrl(window.location.pathname, selectedA, selectedB),
+    );
+    setShareUrl(window.location.href);
+    setCopyStatus("idle");
+  }
+
+  const copyMessage =
+    copyStatus === "success"
+      ? "Link copied."
+      : copyStatus === "error"
+        ? "Copying failed. Select the link manually."
+        : "";
 
   return (
     <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 lg:px-12">
@@ -49,10 +119,7 @@ export default function CompareAnchorsPage() {
           {loading ? <p role="status" className="text-sm text-[var(--muted)]">Loading reviewed anchors…</p> : null}
           {error ? <p role="alert" className="text-sm text-[var(--muted)]">{error} This is a read failure, not evidence that no anchors exist.</p> : null}
           {!loading && !error && anchors.length === 0 ? <p className="text-sm text-[var(--muted)]">No reviewed anchors are currently persisted.</p> : null}
-          <form className="mt-5 space-y-4" onSubmit={(event) => {
-            event.preventDefault();
-            if (canCompare) setComparison({ a: selectedA, b: selectedB });
-          }}>
+          <form className="mt-5 space-y-4" onSubmit={handleCompare}>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="anchor-compare-a" className="mb-2 block text-sm">Anchor A</label>
@@ -78,8 +145,44 @@ export default function CompareAnchorsPage() {
               Compare
             </button>
           </form>
+          {comparison !== null && sameItem ? (
+            <p role="alert" className="mt-4 text-sm text-[var(--muted)]">
+              The same anchor cannot be compared with itself.
+            </p>
+          ) : null}
+          {hasUnknown ? (
+            <p role="alert" className="mt-4 text-sm text-[var(--muted)]">
+              Unknown anchor: {unknownSlugs.join(", ")}. This is not a reviewed anchor and is not displayed.
+            </p>
+          ) : null}
         </section>
-        {first && second ? <AnchorComparison first={first} second={second} /> : null}
+        {showComparison && first && second ? (
+          <>
+            <AnchorComparison first={first} second={second} />
+            <div className="mt-4 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void handleCopy()}
+                  className="rounded border border-[var(--accent)] px-3 py-2 text-sm text-[var(--white)] focus-visible:outline-2 disabled:opacity-50"
+                >
+                  Copy link
+                </button>
+                <input
+                  type="text"
+                  readOnly
+                  value={shareUrl}
+                  aria-label="Comparison link"
+                  onFocus={(event) => event.target.select()}
+                  className="min-w-0 flex-1 rounded border border-[var(--ghost)] bg-[var(--black)] p-2 text-sm text-[var(--white)] focus-visible:outline-2"
+                />
+              </div>
+              <p role="status" aria-live="polite" className="mt-2 text-sm text-[var(--muted)]">
+                {copyMessage}
+              </p>
+            </div>
+          </>
+        ) : null}
       </div>
     </main>
   );
