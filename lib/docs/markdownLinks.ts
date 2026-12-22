@@ -24,13 +24,7 @@ export type DocsLinkException = Readonly<{
  * Known missing repository targets that are temporarily allowed.
  * An exception fails as soon as its target exists so that it is removed.
  */
-export const KNOWN_DOCS_LINK_EXCEPTIONS: readonly DocsLinkException[] = [
-  {
-    file: "README.md",
-    target: "LICENSE",
-    reason: "The LICENSE file is not present in the repository yet.",
-  },
-];
+export const KNOWN_DOCS_LINK_EXCEPTIONS: readonly DocsLinkException[] = [];
 
 const EXTERNAL_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 const FENCE_OPEN = /^\s{0,3}(`{3,}|~{3,})/;

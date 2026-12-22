@@ -4,11 +4,11 @@
 
 ## Project Structure & Module Organization
 
-StellarCore is planned as a Next.js 15 App Router application. Keep routes and API handlers in `app/`; reusable UI in `components/`; browser-side behavior in `hooks/`; and domain logic in `lib/stellar`, `lib/rates`, and `lib/reputation`. Shared types belong in `types/`, constants in `constants/`, Prisma files in `prisma/`, maintenance jobs in `scripts/`, and static assets in `public/`. Place unit, integration, and Playwright tests under `tests/unit`, `tests/integration`, and `tests/e2e`. Until scaffolding is complete, treat `README.md` as the product and architecture specification.
+StellarCore is a Next.js 15 App Router application. Keep routes and API handlers in `app/`; reusable UI in `components/`; browser-side behavior in `hooks/`; and domain logic in `lib/stellar`, `lib/rates`, and `lib/reputation`. Shared types belong in `types/`, constants in `constants/`, Prisma files in `prisma/`, maintenance jobs in `scripts/`, and static assets in `public/`. Place unit, integration, and end-to-end tests under `tests/unit`, `tests/integration`, and `tests/e2e`.
 
 ## Build, Test, and Development Commands
 
-After `package.json` is introduced, use the documented npm workflow:
+Use the documented npm workflow:
 
 - `npm install` installs locked dependencies.
 - `npm run dev` starts the local Next.js server.
@@ -23,7 +23,6 @@ After `package.json` is introduced, use the documented npm workflow:
 - `npm run audit:docs` checks every Markdown file for relative links to missing files and missing headings; it ignores code blocks and never contacts external sites.
 - `npm run verify:sep10` runs the opt-in live SEP-10 check against Stellar's official test anchor; it is never part of tests or builds.
 - `npm run benchmark:latest-observations` seeds synthetic snapshots into the database named by `BENCHMARK_DATABASE_URL` (a throwaway database, never production) and records `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` for the latest-observation queries; it is never part of tests or builds. The database-backed differential test for those queries runs only with `RUN_LATEST_OBSERVATION_DATABASE_INTEGRATION=1`.
-- `npx playwright test` runs browser-level user flows.
 - `npx prisma migrate dev` applies local schema migrations.
 - `npx prisma migrate deploy` applies committed migrations only from a protected production/CI step.
 - `npm run bootstrap:registry` explicitly synchronizes the reviewed anchor/corridor registries for a new database.
@@ -36,15 +35,15 @@ Do not add undocumented scripts; update this guide and the README when commands 
 
 ## Coding Style & Naming Conventions
 
-Use strict TypeScript, two-space indentation, and functional React components. Name components in PascalCase (`AnchorCard.tsx`), hooks with a `use` prefix (`useLiveRates.ts`), and utility modules in lower camel case. Follow Next.js route names (`app/anchors/[id]/page.tsx`). Keep Stellar data and scoring logic independent of UI code. Centralize GSAP registration in `lib/gsap.ts` and shared motion values in `constants/animation.ts`. Run the configured formatter and linter before submitting changes once those tools are added.
+Use strict TypeScript, two-space indentation, and functional React components. Name components in PascalCase (`AnchorCard.tsx`), hooks with a `use` prefix (`useLiveRates.ts`), and utility modules in lower camel case. Follow Next.js route names (`app/anchors/[id]/page.tsx`). Keep Stellar data and scoring logic independent of UI code. Centralize GSAP registration in `lib/gsap.ts`. Run `npm run lint` and `npx tsc --noEmit` before submitting changes.
 
 ## Testing Guidelines
 
-Write Vitest tests for normalization, median pricing, staleness, and reputation scoring. Add integration coverage for API routes and Playwright coverage for corridor selection and rate comparison. Use descriptive `*.test.ts` unit names and `*.spec.ts` E2E names. Mock external anchors; tests must not depend on live network responses. The integrity database integration suite is opt-in via `RUN_INTEGRITY_DATABASE_INTEGRATION=1` and must never point at production.
+Write tests using Node's built-in test runner via `tsx` (`npm test`) for normalization, median pricing, staleness, reputation scoring, and API route integration coverage. Use descriptive `*.test.ts` unit names and `*.spec.ts` E2E names. Mock external anchors; tests must not depend on live network responses. The integrity database integration suite is opt-in via `RUN_INTEGRITY_DATABASE_INTEGRATION=1` and must never point at production.
 
 ## Commit & Pull Request Guidelines
 
-No commit convention is established yet. Use concise, imperative subjects, optionally with Conventional Commit prefixes, for example `feat: add SEP-38 quote normalization`. Keep commits focused. Pull requests should explain behavior and architecture changes, link the relevant issue, list verification commands, and include screenshots or recordings for UI and animation work. Note schema, environment, accessibility, and reduced-motion impacts explicitly.
+Create a focused branch from `contributions` using `feat/`, `fix/`, `docs/`, or `chore/` prefixes, and open a pull request into `contributions` (see [CONTRIBUTING.md](CONTRIBUTING.md) for the `contributions` → `development` → `main` branch workflow). Use concise, imperative subjects, optionally with Conventional Commit prefixes, for example `feat: add SEP-38 quote normalization`. Keep commits focused. Pull requests should explain behavior and architecture changes, link the relevant issue, list verification commands, and include screenshots or recordings for UI and animation work. Note schema, environment, accessibility, and reduced-motion impacts explicitly.
 
 ## Pull Request Review and Malware Checks
 
