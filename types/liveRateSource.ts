@@ -1,4 +1,6 @@
-import type { RateCandidate, RateEngineFailure, RateEngineResult } from "@/types/rates";
+import type { RateCandidate, RateEngineFailure, RateEngineResult,
+  RateEngineSkippedSource,
+} from "@/types/rates";
 import type { Sep38AssetIdentifier } from "@/types/sep38";
 
 export type ReviewedLiveRateSource = Readonly<{
@@ -27,6 +29,8 @@ export type RatePreparationFailure = Readonly<{
 export type PreparedLiveRateSources = Readonly<{
   candidates: readonly PreparedLiveRateCandidate[];
   failures: readonly RatePreparationFailure[];
+  /** Sources not prepared because the refresh time budget ran out (#904). */
+  skippedSources?: readonly RateEngineSkippedSource[];
 }>;
 
 export type SafeLiveRateRunSummary = Readonly<{

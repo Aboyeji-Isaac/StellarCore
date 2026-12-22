@@ -124,7 +124,7 @@ export type RateEngineFailure = Readonly<{
 export type RateEngineSkippedSource = Readonly<{
   anchorSlug: string;
   corridorSlug: string;
-  reason: "DUPLICATE_CANDIDATE";
+  reason: "DUPLICATE_CANDIDATE" | "TIME_BUDGET_EXHAUSTED";
 }>;
 
 export type RateEngineResult = Readonly<{

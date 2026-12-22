@@ -291,6 +291,22 @@ so poll at a modest interval (for example once a minute). See
 
 ## Scheduler
 
+### Refresh time limits (#904)
+
+All values are in `lib/scheduled/timeBudget.ts`:
+
+| Setting | Value | Meaning |
+|---|---|---|
+| `REFRESH_MAX_DURATION_SECONDS` | 60 | The refresh route's `maxDuration`, within the Vercel Hobby limit. |
+| `RATE_CAPTURE_BUDGET_MS` | 35,000 | Time rate capture may use, leaving the rest for suppression bookkeeping and reputation evaluation. |
+| `MIN_TIME_TO_START_SOURCE_MS` | 10,000 | A new source starts only while at least this much of the capture budget remains (one outbound request's time limit). |
+
+When the budget runs low, StellarCore stops starting new sources, still
+evaluates reputation, and returns a summary. Sources not started are listed in
+`rates.skippedForTime` with the code `TIME_BUDGET_EXHAUSTED`. They are counted as
+skipped, not failed, so they never count toward permanent suppression. A request
+already in progress is never cut off, so a capture is saved whole or not at all.
+
 ### Cron secret rotation
 
 For a planned zero-downtime rotation, deploy the application with the new
