@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/dashboard/Badge";
 import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";
+import { EvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import type { AnchorsApiResult, PublicAnchorStatus } from "@/types/api/anchors";
 
@@ -113,6 +114,9 @@ export function MonitoringPageView({ result }: { result: AnchorsApiResult }) {
                     {anchor.homeDomain}
                   </p>
                   <Badge wrap tone="neutral" label={anchor.isTransferCapable ? "Transfer interface advertised" : "No transfer interface advertised"} />
+                  <p className="mt-3 text-xs text-[var(--muted)]">
+                    Last recorded sync: <span className="text-[var(--white)]"><EvidenceTimestamp value={anchor.lastSyncedAt} /></span>
+                  </p>
                 </Link>
               ))}
             </div>

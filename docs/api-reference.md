@@ -1,5 +1,10 @@
 # Public API Reference
 
+**Machine-readable OpenAPI specification:** [Download openapi.yaml](/openapi.yaml)
+
+The OpenAPI 3.1 specification can be imported into Swagger UI, Postman, Insomnia,
+and other OpenAPI-compatible tools for interactive exploration and client generation.
+
 This document describes the **current public HTTP API** of StellarCore as
 implemented under `app/api/`. It was produced by reading the route handlers,
 the API service layer in `lib/api/`, and the serializers' unit tests — **not**
@@ -120,7 +125,8 @@ Derived from `serializeAnchors` in `lib/api/anchors.ts` and its unit tests.
       "status": "LIVE",
       "seps": [1, 6],
       "isTransferCapable": true,
-      "corridorCount": 1
+      "corridorCount": 1,
+      "lastSyncedAt": "2026-12-22T00:01:07.000Z"
     }
   ],
   "count": 1,
@@ -134,6 +140,9 @@ Notes on the fields:
 - `seps` is sorted ascending and deduplicated.
 - `isTransferCapable` is derived from the persisted SEP numbers
   (`SEP-6`, `SEP-24`, or `SEP-31`), never stored.
+- `lastSyncedAt` (additive, #775) is the UTC time the anchor's status was last
+  recorded by a sync, successful or failed. It is the last recorded result, not
+  a live uptime check. The anchor detail response carries the same field.
 - `count` is the number of anchors in this response. `total` (additive) is the
   number of anchors in the whole directory, before `limit` and `offset`, so a
   client can tell how many pages there are. Without pagination they are equal.
