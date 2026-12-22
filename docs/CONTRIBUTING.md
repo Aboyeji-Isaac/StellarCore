@@ -176,6 +176,9 @@ Use a focused description. Explain what changed, why it changed, and how
 reviewers can verify it.
 
 All new community pull requests must target `contributions`.
+A check named **Check pull request target branch** fails when a contributor pull
+request targets `development` or `main`, and explains how to change the base
+branch to `contributions` without opening a new pull request.
 
 ## Changelog
 
