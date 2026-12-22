@@ -3,6 +3,7 @@ import {
   type RateHistoryApiDependencies,
 } from "@/lib/api/rateHistory";
 import { publicApiErrorResult } from "@/lib/api/errors";
+import { rateWithUnit } from "@/lib/rates/rateUnit";
 import type { PublicApiErrorEnvelope } from "@/types/api/errors";
 import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
 import type {
@@ -112,9 +113,7 @@ function renderEntry(
   corridor: PublicRateHistoryResponse["corridor"],
   corridorUrl: string,
 ): readonly string[] {
-  // The stored rate is the amount of the source asset for one unit of the
-  // destination asset, e.g. "5.10 USDC per 1 BRL".
-  const rate = `${observation.rate} ${corridor.sourceAsset} per 1 ${corridor.destinationAsset}`;
+  const rate = rateWithUnit(observation.rate, corridor);
   const summary = `${observation.anchor.name} recorded ${rate} at ${observation.capturedAt}. ${INDICATIVE_NOTICE}`;
 
   return [

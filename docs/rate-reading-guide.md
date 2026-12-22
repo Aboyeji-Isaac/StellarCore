@@ -8,6 +8,14 @@ For exact request parameters, response schemas, and error codes, use the [Public
 
 > **Important:** StellarCore exposes persisted indicative-rate evidence. An observation is not a firm quote, a guaranteed execution price, or proof that a transfer can be completed.
 
+## Which direction a rate is in
+
+Every `rate` and `medianRate` is the amount of the **source** asset for one unit of the **destination** asset. StellarCore stores the SEP-38 `price` unchanged, and SEP-38 defines it in that direction.
+
+For the USDC to BRL corridor, a rate of `0.18` means **0.18 USDC per 1 BRL**. It does not mean 0.18 BRL received per 1 USDC. A lower rate means each unit of the destination asset costs less of the source asset.
+
+The dashboard, the corridor page and the history chart show this unit with every rate, for example "0.18 USDC per 1 BRL". The API returns the number only; build the unit from `corridor.sourceAsset` and `corridor.destinationAsset`. StellarCore does not display the reverse rate. If you calculate it yourself (`1 / rate`), label it as calculated, because no anchor reported it.
+
 ## 1. The three different source counts
 
 A rates response contains several fields that describe different stages of the evidence pipeline. They must not be treated as interchangeable.

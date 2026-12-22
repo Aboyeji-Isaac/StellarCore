@@ -3,7 +3,9 @@
 
 import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
+import { RateValue } from "@/components/ui/RateValue";
 import { formatRateTick } from "@/lib/rates/formatting";
+import { rateUnit, rateWithUnit, type RateUnitCorridor } from "@/lib/rates/rateUnit";
 import {
   createRateHistoryLoader,
   type RateHistoryLoader,
@@ -61,6 +63,7 @@ export function CorridorRateHistoryChart({
   // `history` is always the latest successful response; a failed refresh retains it.
   const { displayed: history, selectedDays, loading, failure } = panel;
   const displayedDays = history.windowDays;
+  const unit = rateUnit(history.corridor);
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const loaderRef = useRef<RateHistoryLoader | null>(null);
@@ -447,6 +450,7 @@ export function CorridorRateHistoryChart({
             </div>
             <UnplottedSnapshotList
               points={unplottedPoints}
+              corridor={history.corridor}
               heading="Stored snapshots without a published median"
               defaultOpen
             />
@@ -454,8 +458,14 @@ export function CorridorRateHistoryChart({
         ) : (
           <div className="mt-4">
             <figure className="relative">
+              <p
+                data-testid="rate-history-axis-unit"
+                className="mb-2 text-xs text-[var(--muted)]"
+              >
+                Vertical axis: median rate in {unit}
+              </p>
               <svg
-                aria-label={`Historical rate chart for ${corridorSlug} over the past ${displayedDays} days`}
+                aria-label={`Historical rate chart for ${corridorSlug} over the past ${displayedDays} days, in ${unit}`}
                 role="img"
                 aria-describedby={showsSelection ? selectionNoteId : undefined}
                 viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
@@ -607,7 +617,7 @@ export function CorridorRateHistoryChart({
                         tabIndex={0}
                         aria-label={`Snapshot on ${formatEvidenceTimestamp(point.point.timestamp)}: median rate ${
                           point.point.medianRate
-                        }`}
+                        } ${unit}`}
                       />
 
                       <circle
@@ -628,7 +638,7 @@ export function CorridorRateHistoryChart({
 
               <figcaption className="sr-only">
                 Chart showing {validPoints.length} median rate snapshots for{" "}
-                {corridorSlug} over {displayedDays} days
+                {corridorSlug} over {displayedDays} days, in {unit}
                 {showsSelection
                   ? `, selected at even time intervals from ${storedSnapshotCount} stored snapshots`
                   : ""}
@@ -678,7 +688,14 @@ export function CorridorRateHistoryChart({
                       <p
                         className="text-lg font-medium text-[var(--white)] display-font"
                       >
-                        {activePoint.medianRate ?? "Unavailable"}
+                        {activePoint.medianRate === null ? (
+                          "Unavailable"
+                        ) : (
+                          <RateValue
+                            rate={activePoint.medianRate}
+                            corridor={history.corridor}
+                          />
+                        )}
                       </p>
                     </div>
 
@@ -699,7 +716,7 @@ export function CorridorRateHistoryChart({
                       <p className="text-xs text-[var(--muted)]">
                         {activePoint.observations
                           .map((observation) =>
-                            `${observation.anchor.name} (${observation.rate})`,
+                            `${observation.anchor.name} (${rateWithUnit(observation.rate, history.corridor)})`,
                           )
                           .join(", ")}
                       </p>
@@ -717,6 +734,7 @@ export function CorridorRateHistoryChart({
             {unplottedPoints.length > 0 ? (
               <UnplottedSnapshotList
                 points={unplottedPoints}
+                corridor={history.corridor}
                 heading={`${unplottedPoints.length} stored ${
                   unplottedPoints.length === 1 ? "snapshot" : "snapshots"
                 } not plotted (no published median)`}
@@ -820,10 +838,12 @@ function StaleFallbackNotice({
 /** Keyboard-accessible disclosure of recorded snapshots that are not plotted. */
 function UnplottedSnapshotList({
   points,
+  corridor,
   heading,
   defaultOpen = false,
 }: Readonly<{
   points: readonly PublicRateHistoryPoint[];
+  corridor: RateUnitCorridor;
   heading: string;
   defaultOpen?: boolean;
 }>) {
@@ -867,7 +887,7 @@ function UnplottedSnapshotList({
                 : point.observations
                     .map(
                       (observation) =>
-                        `${observation.anchor.name} (${observation.rate})`,
+                        `${observation.anchor.name} (${rateWithUnit(observation.rate, corridor)})`,
                     )
                     .join(", ")}
             </p>

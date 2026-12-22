@@ -407,6 +407,9 @@ Notes:
   fresh, valid sources are available, otherwise `"insufficient_fresh_sources"`.
 - `medianRate` is `null` when there are fewer than 2 fresh independent
   sources (see below).
+- `rate` and `medianRate` are the amount of the **source** asset for one unit
+  of the **destination** asset: the SEP-38 `price`, stored unchanged. For USDC
+  to BRL, `"0.18"` means 0.18 USDC per 1 BRL, not 0.18 BRL per 1 USDC.
 - `rate`, `sourceAmount`, `destinationAmount`, and `fee` are **strings**
   preserving decimal precision.
 - `observations[].freshness.state` is one of `"fresh"`, `"stale"`,
@@ -453,7 +456,7 @@ Fewer than 2 fresh valid sources (including one source or none). The median is
       "anchor": { "slug": "zeam", "name": "Persisted Zeam Name" },
       "rate": "0.170000000000000001",
       "sourceAmount": "100",
-      "destinationAmount": "1700",
+      "destinationAmount": "588.23",
       "fee": "0",
       "capturedAt": "2026-08-28T11:59:59.000Z",
       "freshness": { "state": "fresh", "ageMs": 1000 },
@@ -512,6 +515,10 @@ defaults to 30 and must be an integer from 1 through 365.
 The response preserves exact decimal strings and may contain points whose
 `medianRate` is `null` with `state: "insufficient_fresh_sources"`.
 
+`rate` and `medianRate` have the same direction as in `GET /api/rates`: the
+amount of the source asset for one unit of the destination asset. Below,
+`"0.17"` means 0.17 USDC per 1 BRL.
+
 ```json
 {
   "corridor": {
@@ -538,7 +545,7 @@ The response preserves exact decimal strings and may contain points whose
           "anchor": { "slug": "zeam", "name": "Zeam" },
           "rate": "0.17",
           "sourceAmount": "100",
-          "destinationAmount": "17",
+          "destinationAmount": "587.23",
           "fee": "1",
           "capturedAt": "2026-09-30T11:00:00.000Z"
         }

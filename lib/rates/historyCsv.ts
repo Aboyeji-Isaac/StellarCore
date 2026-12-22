@@ -1,5 +1,6 @@
 import type { PublicRateHistoryResponse } from "@/types/api/rateHistory";
 import { escapeCsvCell } from "@/lib/directoryCsv/csvEscaping";
+import { rateUnit } from "@/lib/rates/rateUnit";
 
 export const HISTORY_CSV_HEADER: readonly string[] = [
   "Corridor",
@@ -37,7 +38,7 @@ export function historyToCsv(
 ): string {
   const { corridor, points, windowDays, evaluatedAt, degraded } = response;
 
-  const unit = `${corridor.sourceAsset} per 1 ${corridor.destinationAsset}`;
+  const unit = rateUnit(corridor);
   const evaluatedAtIso = new Date(evaluatedAt).toISOString();
   const savedOlderCopy = degraded ? "yes" : "no";
 

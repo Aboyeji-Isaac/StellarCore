@@ -20,7 +20,7 @@ describe("Dashboard rate summaries and formatting", () => {
     test("RatePanel preserves exact medianRate presentation without zero coercion", () => {
       assert.match(
         ratePanelSource,
-        /medianRate === null \? "Median unavailable" : medianRate/,
+        /medianRate === null \? "Median unavailable" : <RateValue rate=\{medianRate\} corridor=\{corridor\} \/>/,
         "RatePanel must display the exact medianRate string without coercing to zero",
       );
       assert.doesNotMatch(
@@ -41,7 +41,7 @@ describe("Dashboard rate summaries and formatting", () => {
     test("RatePanel applies break-all to observation rate and fee table cells", () => {
       assert.match(
         ratePanelSource,
-        /<td className="[^"]*text-\[var\(--white\)\] break-all">\s*\{observation\.rate\}\s*<\/td>/,
+        /<td className="[^"]*text-\[var\(--white\)\] break-all">\s*<RateValue rate=\{observation\.rate\} corridor=\{corridor\} \/>\s*<\/td>/,
         "Rate observation cell must apply break-all for extreme magnitude rate strings",
       );
       assert.match(
@@ -56,7 +56,7 @@ describe("Dashboard rate summaries and formatting", () => {
     test("CorridorRateEvidence preserves exact medianRate and applies break-words", () => {
       assert.match(
         corridorRateEvidenceSource,
-        /\{rates\.medianRate \?\? "Median unavailable"\}/,
+        /rates\.medianRate === null \? \(\s*"Median unavailable"\s*\) : \(\s*<RateValue rate=\{rates\.medianRate\} corridor=\{rates\.corridor\} \/>/,
         "CorridorRateEvidence must render the exact median rate or explain unavailability",
       );
       assert.match(
@@ -69,7 +69,7 @@ describe("Dashboard rate summaries and formatting", () => {
     test("CorridorRateEvidence applies break-all to observation table cells", () => {
       assert.match(
         corridorRateEvidenceSource,
-        /<td className="[^"]*break-all">\{observation\.rate\}<\/td>/,
+        /<td className="[^"]*break-all">\s*<RateValue rate=\{observation\.rate\} corridor=\{rates\.corridor\} \/>\s*<\/td>/,
         "CorridorRateEvidence table must apply break-all to prevent extreme rates overflowing table columns",
       );
     });

@@ -97,12 +97,12 @@ test("healthy observations render every reported amount, fee, rate, anchor, and 
   assert.match(html, /Destination amount \(BRL\)/);
   assert.match(html, /Fee \(as reported\)/);
   assert.match(html, /100\.000000000000000000/);
-  assert.match(html, /524\.000000000000000000/);
-  assert.match(html, /526\.000000000000000000/);
+  assert.match(html, /624\.000000000000000000/);
+  assert.match(html, /498\.500000000000000000/);
   assert.match(html, /1\.000000000000000000/);
   assert.match(html, /1\.500000000000000000/);
-  assert.match(html, /5\.240000000000000000/);
-  assert.match(html, /5\.260000000000000000/);
+  assert.match(html, /0\.160000000000000000/);
+  assert.match(html, /0\.200000000000000000/);
   assert.equal(html.match(/data-observation-slug=/g)?.length, 2);
   assert.match(html, /data-observation-slug="cowrie"[^>]*data-captured-at="2026-08-28T11:59:50\.000Z"/);
   assert.match(html, /data-observation-slug="zeam"[^>]*data-captured-at="2026-08-28T11:59:45\.000Z"/);
@@ -112,7 +112,7 @@ test("healthy observations render every reported amount, fee, rate, anchor, and 
   assert.match(html, /href="\/anchors\/zeam"/);
   assert.match(html, />Included</);
 
-  assert.deepEqual(medianMarker(html), { state: "published", text: "5.250000000000000000" });
+  assert.deepEqual(medianMarker(html), { state: "published", text: "0.180000000000000000" });
 });
 
 test("a null median and an excluded observation stay separate from the eligible row", () => {
@@ -125,8 +125,8 @@ test("a null median and an excluded observation stay separate from the eligible 
 
   assert.match(html, /data-observation-slug="cowrie"/);
   assert.match(html, /data-observation-slug="zeam"/);
-  assert.match(html, /5\.240000000000000000/);
-  assert.match(html, /5\.100000000000000000/);
+  assert.match(html, /0\.160000000000000000/);
+  assert.match(html, /0\.200000000000000000/);
   assert.match(html, /Excluded — stale/);
 });
 
