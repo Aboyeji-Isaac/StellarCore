@@ -75,7 +75,8 @@ test("freshness and median copy uses the live constants rather than hard-coded v
   assert.match(html, new RegExp(`${RATE_FRESHNESS_THRESHOLD_MS} ms`));
   assert.match(html, new RegExp(`${MIN_FRESH_SOURCES} fresh independent sources`));
   assert.match(html, /The current median requires at least/);
-  assert.match(html, /<code>medianRate<\/code> is null/);
+  assert.match(html, /no median is published because there are not enough recent sources/);
+  assert.match(html, /<code>medianRate<\/code> is unset/);
   assert.match(html, /<code>insufficient_fresh_sources<\/code>/);
   assert.match(html, /No median is published when the threshold is unmet/);
   assert.doesNotMatch(guideSource, /minimumFreshIndependentSources\s*=\s*2/);
@@ -97,7 +98,7 @@ test("valid no data, insufficient, stale, failed, and advertised states stay dis
   assert.match(html, /A successful read with no stored observations\./);
   assert.match(html, /It is not an outage and not a zero rate\./);
   assert.match(html, new RegExp(`Fewer than ${MIN_FRESH_SOURCES} fresh, eligible observations from distinct anchors`));
-  assert.match(html, /medianRate stays null/);
+  assert.match(html, /no median is published because there are not enough recent sources \(API: medianRate is unset and state is insufficient_fresh_sources\)/);
   assert.match(html, /verified last-known-good snapshot/);
   assert.match(html, /not current evidence and a stale observation is not median-eligible/);
   assert.match(html, /The API reports an error\./);

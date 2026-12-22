@@ -66,14 +66,14 @@ const STATE_BOUNDARIES = Object.freeze([
     state: "Valid no data",
     signal: "A successful read with no stored observations.",
     meaning:
-      "This is a real answer: nothing has been persisted for that corridor. Counts are zero and the median is null. It is not an outage and not a zero rate.",
+      "This is a real answer: nothing has been persisted for that corridor. Counts are zero and no median is published. It is not an outage and not a zero rate.",
   }),
   Object.freeze({
     id: "insufficient-sources",
     state: "Insufficient independent sources",
     signal: `Fewer than ${MIN_FRESH_SOURCES} fresh, eligible observations from distinct anchors.`,
     meaning:
-      "The read is successful, the observations remain visible, and medianRate stays null. State is insufficient_fresh_sources rather than healthy.",
+      "The read is successful and the observations remain visible, but no median is published because there are not enough recent sources (API: medianRate is unset and state is insufficient_fresh_sources).",
   }),
   Object.freeze({
     id: "stale-fallback",
@@ -215,8 +215,8 @@ export default function EvidenceStatesGuidePage() {
               <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
                 The current median requires at least{" "}
                 <strong className="font-medium text-[var(--white)]">{MIN_FRESH_SOURCES} fresh independent sources</strong>
-                . When fewer qualify, the median is not published: <code>medianRate</code> is null and the state is{" "}
-                <code>insufficient_fresh_sources</code>.
+                . When fewer qualify, no median is published because there are not enough recent sources (API:{" "}
+                <code>medianRate</code> is unset and state is <code>insufficient_fresh_sources</code>).
               </p>
               <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]">
                 No median is published when the threshold is unmet. One observation, one anchor, or reviewed
