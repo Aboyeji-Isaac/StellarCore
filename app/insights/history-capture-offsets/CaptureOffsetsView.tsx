@@ -356,7 +356,7 @@ export function CaptureOffsetsView({
                     be computed.
                   </p>
                 ) : (
-                  <div className="mt-5 overflow-x-auto" tabIndex={0} aria-label="Capture offsets table, scrollable">
+                  <div className="mt-5 overflow-x-auto" role="region" tabIndex={0} aria-label="Capture offsets table, scrollable">
                     <table className="w-full min-w-[720px] border-collapse text-left text-sm">
                       <caption className="pb-2 text-left text-xs text-[var(--muted)]">
                         Signed offset = observation capture time − point snapshot time (
