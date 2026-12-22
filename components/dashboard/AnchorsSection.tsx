@@ -2,23 +2,10 @@
 import Link from "next/link";
 import { getAnchorsApiResult, type AnchorsApiDependencies } from "@/lib/api/anchors";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
+import { anchorStatusPresentation } from "@/lib/stellar/anchors";
 import { SEPS } from "@/constants/seps";
-import type { AnchorsApiResult, PublicAnchorStatus } from "@/types/api/anchors";
 import { Badge } from "@/components/dashboard/Badge";
 import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";
-
-function statusPresentation(status: PublicAnchorStatus) {
-  switch (status) {
-    case "LIVE":
-      return { tone: "positive" as const, label: "Synced" };
-    case "DEGRADED":
-      return { tone: "warning" as const, label: "Sync degraded" };
-    case "DOWN":
-      return { tone: "negative" as const, label: "Sync failed" };
-    case "UNKNOWN":
-      return { tone: "neutral" as const, label: "Sync unknown" };
-  }
-}
 
 export async function AnchorsSection({
   dependencies,
@@ -49,7 +36,7 @@ export function AnchorsSectionView({
       {anchors.map((anchor) => {
         const capabilities = advertisedCapabilities(anchor.seps);
         const hasSep38 = capabilities.some(({ sep }) => sep === SEPS.SEP_38);
-        const syncStatus = statusPresentation(anchor.status);
+        const syncStatus = anchorStatusPresentation(anchor.status);
 
         return (
           <article

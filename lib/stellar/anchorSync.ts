@@ -9,6 +9,7 @@ import {
 import { toPublishedDetails } from "@/lib/stellar/anchorPublishedDetails";
 import { saveAnchorTransferSettings } from "@/lib/stellar/anchorTransferSettings";
 import { readSep24Info, type Sep24InfoReadResult } from "@/lib/stellar/sep24Info";
+import { EXPECTED_PUBLIC_NETWORK_PASSPHRASE } from "@/types/anchor";
 import type {
   AnchorRegistryEntry,
   DiscoveredAnchor,
@@ -29,7 +30,8 @@ export type AnchorSyncFailureCode =
   | Sep1ErrorCode
   | "PERSISTENCE_FAILURE"
   | "STALE_WRITE_REJECTED"
-  | "UNEXPECTED_ERROR";
+  | "UNEXPECTED_ERROR"
+  | "UNEXPECTED_NETWORK";
 
 export type AnchorSyncFailure = Readonly<{
   slug: string;
@@ -148,7 +150,18 @@ export async function syncAnchorRegistry(
       continue;
     }
 
-    const durationMs = elapsedMs(startedAtMs, nowMs());
+    const network = discovered.networkPassphrase.trim();
+    if (network !== EXPECTED_PUBLIC_NETWORK_PASSPHRASE) {
+      failures.push(
+        Object.freeze({
+          slug: entry.slug,
+          phase: "DISCOVERY",
+          code: "UNEXPECTED_NETWORK",
+          statusUpdate: await safelyMarkDown(entry.slug, order, dependencies.markDown),
+        }),
+      );
+      continue;
+    }
 
     try {
       const persisted = await dependencies.persist(discovered, order);

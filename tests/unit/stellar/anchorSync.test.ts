@@ -280,6 +280,78 @@ test("late older discovery is rejected after a newer synchronization commits", a
   assert.equal(olderResult.failures[0]?.code, "STALE_WRITE_REJECTED");
 });
 
+test("test network passphrase is refused as a failed sync with UNEXPECTED_NETWORK", async () => {
+  const dependencies = createDependencies({
+    discover: async (entry) =>
+      Object.freeze({
+        ...makeDiscovered(entry),
+        networkPassphrase: "Test SDF Network ; September 2015",
+      }),
+  });
+
+  const result = await syncAnchorRegistry([MONEYGRAM], dependencies);
+
+  assert.equal(result.succeeded, 0);
+  assert.equal(result.failed, 1);
+  assert.deepEqual(result.successfulSlugs, []);
+  assert.deepEqual(result.failures, [
+    {
+      slug: "moneygram",
+      phase: "DISCOVERY",
+      code: "UNEXPECTED_NETWORK",
+      statusUpdate: "NOT_FOUND",
+    },
+  ]);
+});
+
+test("unknown network passphrase is refused as a failed sync with UNEXPECTED_NETWORK", async () => {
+  const dependencies = createDependencies({
+    discover: async (entry) =>
+      Object.freeze({
+        ...makeDiscovered(entry),
+        networkPassphrase: "Some Unknown Network",
+      }),
+  });
+
+  const result = await syncAnchorRegistry([MONEYGRAM], dependencies);
+
+  assert.equal(result.succeeded, 0);
+  assert.equal(result.failed, 1);
+  assert.equal(result.failures[0]?.code, "UNEXPECTED_NETWORK");
+});
+
+test("network passphrase with extra spaces is trimmed before comparison", async () => {
+  const dependencies = createDependencies({
+    discover: async (entry) =>
+      Object.freeze({
+        ...makeDiscovered(entry),
+        networkPassphrase: "  Public Global Stellar Network ; September 2015  ",
+      }),
+  });
+
+  const result = await syncAnchorRegistry([MONEYGRAM], dependencies);
+
+  assert.equal(result.succeeded, 1);
+  assert.equal(result.failed, 0);
+});
+
+test("public network passphrase still synchronizes successfully", async () => {
+  const dependencies = createDependencies({
+    discover: async (entry) =>
+      Object.freeze({
+        ...makeDiscovered(entry),
+        networkPassphrase: "Public Global Stellar Network ; September 2015",
+      }),
+  });
+
+  const result = await syncAnchorRegistry([MONEYGRAM], dependencies);
+
+  assert.equal(result.succeeded, 1);
+  assert.equal(result.failed, 0);
+  assert.deepEqual(result.successfulSlugs, ["moneygram"]);
+  assert.deepEqual(result.failures, []);
+});
+
 test("late older discovery failure cannot downgrade a newer successful synchronization", async () => {
   let nextOrder = BigInt(0);
   let releaseOld!: () => void;
