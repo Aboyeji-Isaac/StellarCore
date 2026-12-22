@@ -124,6 +124,7 @@ test("every current public GET route enforces the shared limiter", () => {
     ["../../../app/api/corridors/route.ts", "handleCorridorsRequest"],
     ["../../../app/api/rates/route.ts", "handleRatesRequest"],
     ["../../../app/api/rates/history/route.ts", "handleRateHistoryRequest"],
+    ["../../../app/api/health/route.ts", "handleHealthRequest"],
   ] as const;
 
   for (const [relative, handler] of delegatedRoutes) {
