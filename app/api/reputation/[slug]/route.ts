@@ -2,10 +2,11 @@ import { publicApiJsonResponse, respondUnlessRequestAborted } from "@/lib/api/ht
 import { getRateLimiter } from "@/lib/api/rateLimiter";
 import { getAnchorReputationApiResult } from "@/lib/api/reputation";
 import { staleEvidenceHeaders } from "@/lib/api/staleEvidence";
+import { withRequestId } from "@/lib/api/requestContext";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
+async function handleGet(
   request: Request,
   context: Readonly<{ params: Promise<Readonly<{ slug: string }>> }>,
 ): Promise<Response> {
@@ -22,3 +23,5 @@ export async function GET(
     );
   });
 }
+
+export const GET = withRequestId(handleGet);

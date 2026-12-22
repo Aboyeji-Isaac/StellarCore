@@ -21,6 +21,8 @@ import ipaddr from "ipaddr.js";
  */
 
 import { PUBLIC_API_CORS_HEADERS } from "@/lib/api/http";
+import { REQUEST_ID_HEADER } from "@/lib/api/errors";
+import { currentRequestId, generateRequestId } from "@/lib/api/requestContext";
 
 export const PUBLIC_RATE_LIMIT = 100;
 export const PUBLIC_RATE_LIMIT_WINDOW_MS = 60_000;
@@ -92,6 +94,7 @@ export function createRateLimiter(
               "Cache-Control": "no-store",
               "Retry-After": String(retryAfterSeconds),
               ...PUBLIC_API_CORS_HEADERS,
+              [REQUEST_ID_HEADER]: currentRequestId() ?? generateRequestId(),
             }),
           }),
         });
