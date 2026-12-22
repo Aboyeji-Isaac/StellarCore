@@ -9,6 +9,7 @@ import type { PublicCorridor } from "@/types/api/corridors";
 import { loadPublicAnchors, loadPublicCorridors } from "@/lib/watchlist/publicDirectories";
 import { createWatchlistStore, type WatchlistItem, type WatchlistStore } from "@/lib/watchlist";
 import { SavedBookmarks } from "@/components/watchlist/SavedBookmarks";
+import { ChangesSinceLastVisit } from "@/components/watchlist/ChangesSinceLastVisit";
 
 export default function WatchlistPage() {
   // Hydrate localStorage only after mount, avoiding server/client markup mismatches.
@@ -69,10 +70,18 @@ export default function WatchlistPage() {
           <p className="eyebrow">Personal watchlist</p>
           <h1 className="mt-2 text-3xl sm:text-4xl">My anchors &amp; corridors</h1>
           <p className="mt-3 max-w-3xl text-sm text-[var(--muted)]">
-            Save reviewed identities for quick revisiting. This is a bookmark list only.
-            No automatic monitoring, alerts, or background synchronization.
+            Save reviewed identities for quick revisiting. While this page is open it
+            can show what changed in their recorded evidence since your last review.
+            No automatic monitoring, alerts, accounts, or background checks.
           </p>
         </header>
+        {watchlist && watchlist.items.length > 0 ? (
+          <ChangesSinceLastVisit
+            items={watchlist.items}
+            anchors={anchorsLoading ? null : anchorsError ? { ok: false, message: anchorsError } : { ok: true, items: anchors }}
+            corridors={corridorsLoading ? null : corridorsError ? { ok: false, message: corridorsError } : { ok: true, items: corridors }}
+          />
+        ) : null}
         <section className="mt-8 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-6" aria-labelledby="saved-bookmarks-heading">
           <h2 id="saved-bookmarks-heading" className="mb-4 text-lg">
             Saved bookmarks{watchlist ? ` (${watchlist.items.length})` : ""}

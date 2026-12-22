@@ -1,116 +1,80 @@
-import type { WatchlistBookmarks, WatchlistSnapshot } from "./types";
-
-const BOOKMARKS_KEY = "stellarcore:watchlist:bookmarks:v1";
-const SNAPSHOT_KEY = "stellarcore:watchlist:snapshot:v1";
+import type { AnchorEvidence, CorridorEvidence, ReviewedSnapshot } from "./changeDetection";
 
 /**
- * Browser localStorage utilities for watchlist bookmarks and change snapshots.
- * Handles malformed data gracefully and never throws on read operations.
+ * Browser-only storage for the watchlist's "reviewed" copy (#776). Bookmarks
+ * themselves stay in the existing watchlist store; this only keeps the values
+ * the visitor last marked as reviewed. Reads never throw; a corrupt or foreign
+ * value is treated as "no saved copy".
  */
+export const REVIEWED_SNAPSHOT_KEY = "stellarcore-watchlist-reviewed";
+const MAX_ENTRIES = 200;
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export function loadBookmarks(): WatchlistBookmarks | null {
-  if (typeof window === "undefined" || !window.localStorage) {
-    return null;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isText(value: unknown, max = 200): value is string {
+  return typeof value === "string" && value.length <= max;
+}
+
+function isAnchorEvidence(value: unknown): value is AnchorEvidence {
+  return isRecord(value)
+    && isText(value.status, 40)
+    && Array.isArray(value.seps)
+    && value.seps.length <= 64
+    && value.seps.every((sep) => Number.isSafeInteger(sep) && Number(sep) > 0);
+}
+
+function isCorridorEvidence(value: unknown): value is CorridorEvidence {
+  return isRecord(value)
+    && (value.latestRate === null || isText(value.latestRate, 80))
+    && (value.latestCapturedAt === null || isText(value.latestCapturedAt, 40))
+    && typeof value.medianAvailable === "boolean"
+    && isText(value.unit, 80);
+}
+
+function readEntries<T>(value: unknown, check: (entry: unknown) => entry is T): Record<string, T> | null {
+  if (!isRecord(value)) return null;
+  const entries = Object.entries(value);
+  if (entries.length > MAX_ENTRIES) return null;
+  const result: Record<string, T> = {};
+  for (const [slug, entry] of entries) {
+    if (slug.length > 100 || !SLUG_PATTERN.test(slug) || !check(entry)) return null;
+    result[slug] = entry;
   }
+  return result;
+}
 
+export function parseReviewedSnapshot(raw: string | null): ReviewedSnapshot | null {
+  if (!raw) return null;
   try {
-    const stored = window.localStorage.getItem(BOOKMARKS_KEY);
-    if (!stored) return null;
-
-    const parsed = JSON.parse(stored);
-    if (!parsed || typeof parsed !== "object") return null;
-    if (!Array.isArray(parsed.items)) return null;
-    if (typeof parsed.version !== "number") return null;
-
-    return Object.freeze({
-      items: Object.freeze(parsed.items.map((item: unknown) => Object.freeze(item as Record<string, unknown>))),
-      version: parsed.version,
-    });
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || parsed.version !== 1 || !isText(parsed.reviewedAt, 40)) return null;
+    if (!Number.isFinite(Date.parse(parsed.reviewedAt))) return null;
+    const anchors = readEntries(parsed.anchors, isAnchorEvidence);
+    const corridors = readEntries(parsed.corridors, isCorridorEvidence);
+    if (!anchors || !corridors) return null;
+    return Object.freeze({ version: 1, reviewedAt: parsed.reviewedAt, anchors, corridors });
   } catch {
     return null;
   }
 }
 
-export function saveBookmarks(bookmarks: WatchlistBookmarks): boolean {
-  if (typeof window === "undefined" || !window.localStorage) {
-    return false;
-  }
-
+export function loadReviewedSnapshot(): ReviewedSnapshot | null {
   try {
-    window.localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function addBookmark(slug: string, type: "anchor" | "corridor"): boolean {
-  const current = loadBookmarks() ?? { items: [], version: 1 };
-  
-  // Check if already bookmarked
-  if (current.items.some((item) => item.slug === slug && item.type === type)) {
-    return true;
-  }
-
-  const updated: WatchlistBookmarks = Object.freeze({
-    items: Object.freeze([
-      ...current.items,
-      Object.freeze({
-        type,
-        slug,
-        addedAt: new Date().toISOString(),
-      }),
-    ]),
-    version: current.version,
-  });
-
-  return saveBookmarks(updated);
-}
-
-export function removeBookmark(slug: string, type: "anchor" | "corridor"): boolean {
-  const current = loadBookmarks();
-  if (!current) return false;
-
-  const updated: WatchlistBookmarks = Object.freeze({
-    items: Object.freeze(current.items.filter((item) => !(item.slug === slug && item.type === type))),
-    version: current.version,
-  });
-
-  return saveBookmarks(updated);
-}
-
-export function loadSnapshot(): WatchlistSnapshot | null {
-  if (typeof window === "undefined" || !window.localStorage) {
-    return null;
-  }
-
-  try {
-    const stored = window.localStorage.getItem(SNAPSHOT_KEY);
-    if (!stored) return null;
-
-    const parsed = JSON.parse(stored);
-    if (!parsed || typeof parsed !== "object") return null;
-    if (!parsed.anchors || typeof parsed.anchors !== "object") return null;
-    if (!parsed.corridors || typeof parsed.corridors !== "object") return null;
-    if (typeof parsed.version !== "number") return null;
-
-    return Object.freeze({
-      anchors: Object.freeze(parsed.anchors),
-      corridors: Object.freeze(parsed.corridors),
-      version: parsed.version,
-    });
+    if (typeof window === "undefined") return null;
+    return parseReviewedSnapshot(window.localStorage.getItem(REVIEWED_SNAPSHOT_KEY));
   } catch {
     return null;
   }
 }
 
-export function saveSnapshot(snapshot: WatchlistSnapshot): boolean {
-  if (typeof window === "undefined" || !window.localStorage) {
-    return false;
-  }
-
+/** Returns false when the browser refuses to store it (private mode, full). */
+export function saveReviewedSnapshot(snapshot: ReviewedSnapshot): boolean {
   try {
-    window.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+    if (typeof window === "undefined") return false;
+    window.localStorage.setItem(REVIEWED_SNAPSHOT_KEY, JSON.stringify(snapshot));
     return true;
   } catch {
     return false;
