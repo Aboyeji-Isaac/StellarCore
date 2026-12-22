@@ -50,12 +50,12 @@ function AnchorItem({ record }: Readonly<{ record: ClassifiedReputation }>) {
         </span>
       ) : null}
       {record.inconsistency ? (
-        <span className="text-[#f59e0b]">
+        <span className="text-[var(--caution)]">
           · {describeEstablishedInconsistency(record.inconsistency)}
         </span>
       ) : null}
       {record.category === "unknown_state" ? (
-        <span className="text-[#f59e0b]">· state “{record.rawState}”</span>
+        <span className="text-[var(--caution)]">· state “{record.rawState}”</span>
       ) : null}
       {record.computedAt ? (
         <span className="text-[var(--muted)]">
@@ -77,7 +77,7 @@ export function ReputationStateDistributionView({ response, error = null }: Prop
       <div
         role="alert"
         data-testid="reputation-distribution-error"
-        className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+        className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
       >
         <p>
           Request failed: unable to load the public reputation list
@@ -86,7 +86,7 @@ export function ReputationStateDistributionView({ response, error = null }: Prop
         </p>
         <a
           href={PAGE_PATH}
-          className="mt-2 inline-block rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          className="mt-2 inline-block rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
         >
           Retry request
         </a>
@@ -104,7 +104,7 @@ export function ReputationStateDistributionView({ response, error = null }: Prop
         <div
           role="status"
           data-testid="reputation-distribution-stale"
-          className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-xs text-[var(--caution)]"
         >
           <p className="font-medium">
             Stale fallback: these counts come from a previously saved copy of the reputation list,

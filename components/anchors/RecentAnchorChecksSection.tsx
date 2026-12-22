@@ -52,9 +52,9 @@ export function RecentAnchorChecksSection({ result }: Props) {
       {result.status === "error" ? (
         <div
           data-recent-checks-state="error"
-          className="mt-5 rounded-lg border border-[rgba(238,143,129,0.35)] bg-[var(--surface)] p-5"
+          className="mt-5 rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--surface)] p-5"
         >
-          <p className="text-sm text-[#ee8f81]">
+          <p className="text-sm text-[var(--danger)]">
             Unable to load recent checks.
           </p>
           <p className="mt-2 text-xs text-[var(--muted)]">
@@ -134,7 +134,7 @@ export function RecentAnchorChecksSection({ result }: Props) {
                             )
                           </span>
                         ) : (
-                          <code className="font-mono text-[11px] text-[#ee8f81]">
+                          <code className="font-mono text-[11px] text-[var(--danger)]">
                             {check.failureCode ?? "UNEXPECTED_ERROR"}
                           </code>
                         )}
@@ -160,9 +160,9 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   positive:
     "bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] text-[var(--accent)] border-[color-mix(in_srgb,var(--accent)_45%,transparent)]",
   negative:
-    "bg-[rgba(238,143,129,0.14)] text-[#ee8f81] border-[rgba(238,143,129,0.4)]",
+    "bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] text-[var(--danger)] border-[color-mix(in_srgb,var(--danger)_40%,transparent)]",
   neutral:
-    "bg-[var(--ghost)] text-[var(--muted)] border-[rgba(255,255,255,0.14)]",
+    "bg-[var(--ghost)] text-[var(--muted)] border-[color-mix(in_srgb,var(--line-base)_14%,transparent)]",
 };
 
 function outcomePresentation(outcome: AnchorCheckOutcome): Readonly<{
