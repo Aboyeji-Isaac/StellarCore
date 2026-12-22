@@ -137,13 +137,13 @@ The public response exposes the following metrics:
 
 | Metric | Meaning |
 | --- | --- |
-| `fillRate7d` | Completed-outcome ratio over seven days. |
-| `fillRate30d` | Completed-outcome ratio over thirty days. |
-| `fillRate90d` | Completed-outcome ratio over ninety days. |
-| `settleP50Ms` | 50th-percentile settlement duration. |
-| `settleP95Ms` | 95th-percentile settlement duration. |
-| `slippageP50` | 50th-percentile slippage. |
-| `slippageP95` | 95th-percentile slippage. |
+| `fillRate7d` | Completed-outcome ratio over seven days, displayed as a percentage rounded to at most two decimal places. |
+| `fillRate30d` | Completed-outcome ratio over thirty days, displayed as a percentage rounded to at most two decimal places. |
+| `fillRate90d` | Completed-outcome ratio over ninety days, displayed as a percentage rounded to at most two decimal places. |
+| `settleP50Ms` | 50th-percentile settlement duration, stored in milliseconds and displayed in milliseconds, seconds, minutes, or hours as appropriate. |
+| `settleP95Ms` | 95th-percentile settlement duration, stored in milliseconds and displayed in milliseconds, seconds, minutes, or hours as appropriate. |
+| `slippageP50` | 50th-percentile difference between quoted and achieved rate, expressed as a destination-currency fraction and displayed as a percentage. |
+| `slippageP95` | 95th-percentile difference between quoted and achieved rate, expressed as a destination-currency fraction and displayed as a percentage. |
 
 Metric availability depends on the evidence available in the corresponding evaluation window.
 
@@ -152,12 +152,19 @@ Metric availability depends on the evidence available in the corresponding evalu
 A fill-rate metric is `null` when its evaluation window contains no outcomes.
 
 When outcomes exist, the metric represents the ratio of completed outcomes to total outcomes in that window.
+The dashboard displays this fraction as a percentage, rounded to at most two decimal places. The exact
+stored value remains available in the metric's title.
 
 ### Settlement and slippage metrics
 
 Settlement and slippage percentiles use completed outcomes within the 30-day metrics window.
 
 They are unavailable when there are no completed outcomes in that window.
+
+Settlement durations are stored in milliseconds; the dashboard selects a readable millisecond, second,
+minute, or hour unit without changing the API value. Slippage is the difference between quoted and
+achieved rates expressed as a fraction of the destination-currency rate, so the dashboard displays it
+as a percentage. The exact stored number remains available in each metric's title.
 
 ### Important distinction
 

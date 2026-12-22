@@ -61,7 +61,11 @@ export async function getCorridorsApiResult(
     const corridors = paginate(body.corridors, parsed.pagination);
     return Object.freeze({
       status: 200,
-      body: Object.freeze({ corridors, count: corridors.length }),
+      body: Object.freeze({
+        corridors,
+        count: corridors.length,
+        total: body.total,
+      }),
     });
   } catch (error) {
     reportError(dependencies, error, "corridors.list");
@@ -113,7 +117,11 @@ export function serializeCorridors(
       anchorCount: record.anchorCount,
     }) satisfies PublicCorridor));
 
-  return Object.freeze({ corridors, count: corridors.length });
+  return Object.freeze({
+    corridors,
+    count: corridors.length,
+    total: corridors.length,
+  });
 }
 
 export function serializeCorridorDetail(
