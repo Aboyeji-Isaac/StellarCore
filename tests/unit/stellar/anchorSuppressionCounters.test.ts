@@ -40,7 +40,7 @@ function makeDependencies(
       if (runOutcome(run).discovery === "FAIL") {
         throw new Error("simulated discovery failure");
       }
-      return Object.freeze({ ...entry }) as DiscoveredAnchor;
+      return Object.freeze({ ...entry, networkPassphrase: "Public Global Stellar Network ; September 2015" }) as DiscoveredAnchor;
     },
     persist: async (anchor) => {
       if (runOutcome(run).persistence === "FAIL") {
@@ -175,7 +175,7 @@ test("recovery-probe failures remain distinguishable from ordinary failed runs",
 
   const persistedOnlyFailed: AnchorSyncDependencies = {
     allocateOrder: async () => 1n,
-    discover: async (entry) => Object.freeze({ ...entry }) as DiscoveredAnchor,
+    discover: async (entry) => Object.freeze({ ...entry, networkPassphrase: "Public Global Stellar Network ; September 2015" }) as DiscoveredAnchor,
     persist: async () => {
       throw new Error("simulated persistence failure");
     },

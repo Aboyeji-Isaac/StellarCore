@@ -1,4 +1,5 @@
 import { Prisma } from "@/app/generated/prisma/client";
+import { formatStoredDecimal } from "@/lib/rates/decimal";
 import { PRISMA_LATEST_RATE_REPOSITORY } from "@/lib/rates/latestRateRepository";
 import { PRISMA_REPUTATION_REPOSITORY } from "@/lib/reputation/repository";
 import type {
@@ -70,10 +71,10 @@ function toLegacyObservation(row: LegacyObservationRow): LatestRateRepositoryObs
     id: row.id,
     anchorSlug: row.anchorSlug,
     anchorName: row.anchorName,
-    rate: row.rate.toString(),
-    sourceAmount: row.sourceAmount.toString(),
-    destinationAmount: row.destinationAmount.toString(),
-    fee: row.fee.toString(),
+    rate: formatStoredDecimal(row.rate.toString()),
+    sourceAmount: formatStoredDecimal(row.sourceAmount.toString()),
+    destinationAmount: formatStoredDecimal(row.destinationAmount.toString()),
+    fee: formatStoredDecimal(row.fee.toString()),
     capturedAt: new Date(row.capturedAt.getTime()),
   });
 }

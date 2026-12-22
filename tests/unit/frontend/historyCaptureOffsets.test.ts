@@ -196,7 +196,7 @@ test("renders an accessible, responsive table with labelled timestamps", () => {
   const html = render(
     history([point(P, [obs("2026-11-18T11:59:58.500Z"), obs("2026-11-18T13:00:03+01:00", "anchor-b")])]),
   );
-  assert.match(html, /<div class="mt-5 overflow-x-auto" tabindex="0" aria-label="Capture offsets table, scrollable">/);
+  assert.match(html, /<div class="mt-5 overflow-x-auto" role="region" tabindex="0" aria-label="Capture offsets table, scrollable">/);
   assert.match(html, /<caption[^>]*>Signed offset = observation capture time − point snapshot time \(2 observations\)<\/caption>/);
   assert.match(html, /<th scope="col"[^>]*>Point snapshot time<\/th>/);
   assert.match(html, /<th scope="col"[^>]*>Observation capture time<\/th>/);

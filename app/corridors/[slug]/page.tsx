@@ -6,13 +6,13 @@ import { CorridorRateEvidence } from "@/components/corridors/CorridorRateEvidenc
 import { CorridorRateHistoryChart } from "@/components/corridors/CorridorRateHistoryChart";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import { getCorridorApiResult } from "@/lib/api/corridors";
+import { anchorStatusPresentation } from "@/lib/stellar/anchors";
 import { resolveDetailRecord, safeDetailPanel } from "@/lib/api/detailPageHelpers";
 import { getRatesApiResult } from "@/lib/api/rates";
 import { getRateHistoryApiResult } from "@/lib/api/rateHistory";
 import type { RatesApiResult } from "@/types/api/rates";
 import type { RateHistoryApiResult } from "@/types/api/rateHistory";
 import { sharingMetadata } from "@/lib/seo/sharing";
-import { CorridorDetailView } from "./CorridorDetailView";
 
 type Props = Readonly<{ params: Promise<Readonly<{ slug: string }>> }>;
 

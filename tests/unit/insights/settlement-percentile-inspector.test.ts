@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 
 import { exposeReactForClassicJsx } from "../../support/dashboardContracts";
 import type {
   PublicReputationListResponse,
-  ReputationApiErrorResponse,
 } from "@/types/api/reputation";
 import {
   computeP95MinusP50Label,

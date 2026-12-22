@@ -6,7 +6,6 @@ import {
   ALLOWLISTED_FIXTURES,
   DOMAINS,
   type ContractDomain,
-  type ContractFixture,
   type FixtureResponseState,
 } from "./fixtures";
 
@@ -328,6 +327,7 @@ export default function ContractsBrowserPage() {
                 {/* Preformatted JSON */}
                 <div className="mt-2 flex-1 overflow-x-auto rounded-lg border border-zinc-800 bg-[var(--black)] p-4">
                   <pre
+                    role="region"
                     tabIndex={0}
                     aria-label="Formatted fixture response JSON"
                     className="text-xs font-mono text-zinc-200 whitespace-pre leading-relaxed focus-visible:outline-2"

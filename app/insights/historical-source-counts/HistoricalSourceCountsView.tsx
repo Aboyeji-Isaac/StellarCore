@@ -15,11 +15,8 @@ import {
   describeBucket,
   describeMismatch,
   formatPercent,
-  type HistoricalSourceCounts,
-  type SourceCountBucket,
-  type SourceCountMismatch,
 } from "@/lib/rates/historicalSourceCounts";
-import { describeStaleFallback, formatEvidencePercent } from "@/lib/rates/rateHistoryEvidence";
+import { describeStaleFallback } from "@/lib/rates/rateHistoryEvidence";
 import type { PublicCorridor } from "@/types/api/corridors";
 import type { PublicRateHistoryResponse } from "@/types/api/rateHistory";
 
@@ -42,12 +39,6 @@ const NO_HISTORY_EVALUATED_AT = new Date(0).toISOString();
 function formatTimestamp(value: string): string {
   const time = new Date(value).getTime();
   return Number.isFinite(time) ? formatEvidenceTimestamp(value) : "Unknown time";
-}
-
-function describeShare(share: SourceCountBucket): string {
-  return share.count === 0 && share.percent === null
-    ? `${share.count} of 0 returned snapshots`
-    : `${share.count} of ${share.pointIndices.length + share.count} returned snapshots (${formatPercent(share.percent)})`;
 }
 
 export function HistoricalSourceCountsView({

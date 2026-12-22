@@ -6,19 +6,7 @@ import {
   exportEvidence,
 } from "@/lib/export";
 
-const { values } = parseArgs({
-  args: process.argv.slice(2),
-  options: {
-    start: { type: "string" },
-    end: { type: "string" },
-    anchor: { type: "string", multiple: true },
-    corridor: { type: "string", multiple: true },
-    output: { type: "string" },
-    "exported-by": { type: "string" },
-  },
-});
-
-function parseExportArgs(): ExportArgs {
+function parseExportArgs() {
   const { values, positionals } = parseArgs({
     args: process.argv.slice(2),
     options: {
@@ -104,8 +92,7 @@ async function main(): Promise<void> {
   console.log(`Export successful!`);
   console.log(`  Output: ${result.outputPath}`);
   console.log(`  Root SHA256: ${result.manifest.rootSha256}`);
-  console.log(`  Registry: ${result.manifest.registry.recordCount} records (${result.manifest.registry.byteLength} bytes)`);
-  console.log(`  Evidence: ${result.manifest.evidence.recordCount} records (${result.manifest.evidence.byteLength} bytes)`);
+  console.log(`  Members: ${result.manifest.members.length}`);
 }
 
 main().catch((error) => {

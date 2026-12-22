@@ -45,6 +45,45 @@ export type PublicAnchorPublishedDetails = Readonly<{
   }>[];
 }>;
 
+export type PublicTransferSettingsReadStatus =
+  | "recorded"
+  | "invalid"
+  | "unreachable"
+  | "timeout"
+  | "too_large"
+  | "authentication_required"
+  | "blocked";
+
+/** One asset's settings exactly as the anchor published them; null where a value is not published. */
+export type PublicAnchorAssetTransferSettings = Readonly<{
+  asset: string;
+  enabled: boolean | null;
+  minAmount: string | null;
+  maxAmount: string | null;
+  feeFixed: string | null;
+  feePercent: string | null;
+  feeMinimum: string | null;
+}>;
+
+/**
+ * Deposit and withdrawal settings the anchor publishes in its SEP-24 `/info`
+ * file (#905). `recorded` holds the last valid read and its time; `latestRead`
+ * is the most recent attempt. A failed read never clears `recorded`.
+ * These are the anchor's own published values, not StellarCore measurements.
+ */
+export type PublicAnchorTransferSettings = Readonly<{
+  latestRead: Readonly<{
+    status: PublicTransferSettingsReadStatus;
+    attemptedAt: string;
+  }>;
+  recorded: Readonly<{
+    sourceUrl: string;
+    recordedAt: string;
+    deposit: readonly PublicAnchorAssetTransferSettings[];
+    withdraw: readonly PublicAnchorAssetTransferSettings[];
+  }> | null;
+}>;
+
 export type PublicAnchorDetail = Readonly<{
   slug: string;
   name: string;
@@ -55,6 +94,8 @@ export type PublicAnchorDetail = Readonly<{
   corridors: readonly PublicAnchorCorridor[];
   /** Absent until a sync has recorded the anchor's published details. */
   publishedDetails?: PublicAnchorPublishedDetails;
+  /** Absent until a sync has tried to read the anchor's SEP-24 `/info` file. */
+  publishedTransferSettings?: PublicAnchorTransferSettings;
 }>;
 
 export type PublicAnchorsResponse = Readonly<{

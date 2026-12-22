@@ -1,9 +1,6 @@
 import { Metadata } from "next";
 import { getAnchorsApiResult } from "@/lib/api/anchors";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { SEPS } from "@/constants/seps";
-import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 import { Badge } from "@/components/dashboard/Badge";
 import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";

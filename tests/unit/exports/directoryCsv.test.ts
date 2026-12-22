@@ -4,7 +4,6 @@ import {
   escapeCsvCell,
   sanitizeForFormulaInjection,
   serializeCsv,
-  serializeCsvRow,
 } from "@/lib/directoryCsv/csvEscaping";
 import {
   ANCHOR_CSV_HEADERS,

@@ -92,6 +92,7 @@ test("the shared allowlist documents every public route's parameters", () => {
     rateHistory: ["corridor", "days"],
     reputation: [],
     reputationDetail: [],
+    health: [],
   });
 });
 

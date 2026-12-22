@@ -1,4 +1,5 @@
-import { GAP_THRESHOLD_MS } from "@/constants/rates";
+import type { Metadata } from "next";
+import { RateHistoryCoverageClient } from "./RateHistoryCoverageClient";
 
 type Props = Readonly<{
   searchParams?: Promise<Readonly<{ corridor?: string | string[]; days?: string | string[] }>>;
@@ -30,6 +31,5 @@ export default async function RateHistoryCoveragePage({ searchParams }: Props) {
           />
         </div>
       </main>
-    </>
   );
 }

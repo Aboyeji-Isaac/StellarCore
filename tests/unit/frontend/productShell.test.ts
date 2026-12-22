@@ -14,10 +14,6 @@ const landingAnimationSource = readFileSync(
   new URL("../../../components/landing/landing-animation.ts", import.meta.url),
   "utf8",
 );
-const landingGateSource = readFileSync(
-  new URL("../../../components/landing/LandingAnimationGate.tsx", import.meta.url),
-  "utf8",
-);
 const landingSource = [landingPageSource, networkMapSource, landingAnimationSource].join("\n");
 const worldMapGeometrySource = readFileSync(
   new URL("../../../components/landing/worldMapGeometry.ts", import.meta.url),
@@ -33,10 +29,6 @@ const headerSource = readFileSync(
 );
 const dashboardSource = readFileSync(
   new URL("../../../app/dashboard/page.tsx", import.meta.url),
-  "utf8",
-);
-const anchorsSource = readFileSync(
-  new URL("../../../components/dashboard/AnchorsSection.tsx", import.meta.url),
   "utf8",
 );
 const ratePanelSource = readFileSync(

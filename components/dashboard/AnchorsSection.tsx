@@ -1,6 +1,7 @@
 
 import Link from "next/link";
 import { getAnchorsApiResult, type AnchorsApiDependencies } from "@/lib/api/anchors";
+import type { AnchorsApiResult } from "@/types/api/anchors";
 import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
 import { anchorStatusPresentation } from "@/lib/stellar/anchors";
 import { SEPS } from "@/constants/seps";

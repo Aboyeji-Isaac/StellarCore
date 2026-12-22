@@ -9,7 +9,6 @@ import {
   isSafeCorridorSlug,
   parseCorridorOptions,
   parseRateHistoryBody,
-  readApiErrorMessage,
   summarizeRateHistoryCoverage,
   SUPPORTED_WINDOWS,
 } from "@/app/insights/rate-history-coverage/coverage";

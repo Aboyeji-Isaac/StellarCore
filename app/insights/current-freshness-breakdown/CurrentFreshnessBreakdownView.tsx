@@ -16,7 +16,6 @@ import {
   describeFreshnessState,
   describeDegraded,
   formatAgeMs,
-  type CurrentFreshnessBreakdown,
   type FreshnessStateGroup,
 } from "@/lib/rates/currentFreshnessBreakdown";
 import type { PublicCorridor } from "@/types/api/corridors";

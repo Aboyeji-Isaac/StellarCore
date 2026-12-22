@@ -13,9 +13,9 @@ import { getRecentAnchorChecks } from "@/lib/stellar/anchorCheckRepository";
 import { RecentAnchorChecksSection } from "@/components/anchors/RecentAnchorChecksSection";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import { PublishedTechnicalDetails } from "@/components/anchors/PublishedTechnicalDetails";
+import { PublishedTransferSettings } from "@/components/anchors/PublishedTransferSettings";
 import { ReputationMetricsList } from "@/components/reputation/ReputationMetricsList";
 import { RetainedReputationNotice } from "@/components/reputation/RetainedReputationNotice";
-import { AnchorErrorState } from "./AnchorErrorState";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 import type {
   PublicReputation,
@@ -143,6 +143,7 @@ export default async function AnchorPage({ params }: Props) {
           </section>
 
           <PublishedTechnicalDetails details={anchor.publishedDetails} status={anchor.status} />
+          <PublishedTransferSettings settings={anchor.publishedTransferSettings} />
 
           <section aria-labelledby="corridors-heading" className="mt-10">
             <p className="eyebrow">Associated corridors</p>

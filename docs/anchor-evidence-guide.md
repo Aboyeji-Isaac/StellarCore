@@ -90,6 +90,19 @@ and `GET /api/anchors/{slug}` (`publishedDetails`) show them as what the anchor
 publishes, not as a claim that any service works. A failed sync keeps the last
 saved details and their original time.
 
+### Published deposit and withdrawal settings (SEP-24 `/info`)
+
+When an anchor publishes a SEP-24 transfer server, each successful sync also
+reads its public `/info` file: which assets allow deposits and withdrawals, and
+the published limits and fees. The read is unauthenticated and goes through the
+shared outbound safety rules, with a 10-second limit, a 100 KB size limit and
+no redirects. Values are saved exactly as published. A file that is missing,
+invalid, too large, slow, or that requires sign-in only records the attempt and
+its reason; the last valid settings and their read time stay in place. A
+problem with this file never changes the anchor's sync result. The anchor page
+shows these under "Published deposit and withdrawal settings", and the API
+under `publishedTransferSettings`.
+
 The dashboard uses the known advertised SEP numbers to display descriptive capability labels. The currently recognized labels include:
 
 | SEP | Dashboard description |

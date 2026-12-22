@@ -12,11 +12,8 @@ import type { ScheduledRefreshResult } from "@/types/scheduled";
 import type { RateEngineFailure } from "@/types/rates";
 
 const RUN_1_STARTED_AT = new Date("2026-10-21T00:00:00.000Z");
-const RUN_1_COMPLETED_AT = new Date("2026-10-21T00:00:01.000Z");
 const RUN_2_STARTED_AT = new Date("2026-10-21T00:05:00.000Z");
-const RUN_2_COMPLETED_AT = new Date("2026-10-21T00:05:01.000Z");
 const INDEPENDENT_RUN_STARTED_AT = new Date("2026-10-22T00:00:00.000Z");
-const INDEPENDENT_RUN_COMPLETED_AT = new Date("2026-10-22T00:00:01.000Z");
 
 function rateSummary(overrides: Partial<SafeLiveRateRunSummary> = {}): SafeLiveRateRunSummary {
   return Object.freeze({
@@ -247,7 +244,7 @@ test("retry of failed rate ingestion preserves logical run identity while reputa
       }
       return rateSummary();
     },
-    evaluateReputation: async ({ evaluatedAt }) => {
+    evaluateReputation: async () => {
       return reputationSummary();
     },
     now: () => {

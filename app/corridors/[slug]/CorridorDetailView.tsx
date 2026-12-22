@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CorridorAnchorComparison } from "@/components/corridors/CorridorAnchorComparison";
 import { CorridorRateEvidence } from "@/components/corridors/CorridorRateEvidence";
 import { CorridorRateHistoryChart } from "@/components/corridors/CorridorRateHistoryChart";
 import { ProductHeader } from "@/components/ui/ProductHeader";
@@ -84,6 +85,8 @@ export function CorridorDetailView({ corridor, ratesResult, historyResult }: Pro
               </div>
             )}
           </section>
+
+          <CorridorAnchorComparison corridor={corridor} ratesResult={ratesResult} />
 
           {ratesResult.status === 200 ? (
             <CorridorRateEvidence rates={ratesResult.body} />

@@ -106,7 +106,7 @@ test("seeded corruption classes are detected and the audit never mutates rows", 
     });
 
     // Relationship drift: evidence on a corridor with no reviewed membership.
-    await db.rateSnapshot.create({
+    const membershipMissingSnapshot = await db.rateSnapshot.create({
       data: {
         anchorId: sharedAnchor,
         corridorId: orphanCorridor,
@@ -116,7 +116,7 @@ test("seeded corruption classes are detected and the audit never mutates rows", 
         fee: "0",
       },
     });
-    await db.transferOutcome.create({
+    const membershipMissingOutcome = await db.transferOutcome.create({
       data: {
         anchorId: sharedAnchor,
         corridorId: orphanCorridor,
@@ -126,6 +126,7 @@ test("seeded corruption classes are detected and the audit never mutates rows", 
         slippage: 0,
       },
     });
+
 
     // Duplicate corridor semantic identity: same tuple, different slug.
     const duplicateTuple = {
@@ -288,9 +289,21 @@ test("seeded corruption classes are detected and the audit never mutates rows", 
 
     assert.deepEqual(after, before, "the read-only audit must not mutate rows");
 
-    const seededIds = new Set([...anchorIds, ...corridorIds]);
+    // Findings about anchors and corridors carry their own ids, but findings
+    // about rate snapshots, transfer outcomes and scores carry the evidence
+    // row's id. Those rows are matched through the seeded anchor or corridor
+    // slug, which always ends with this run's unique suffix.
+    const seededIds = new Set([
+      ...anchorIds,
+      ...corridorIds,
+      membershipMissingSnapshot.id,
+      membershipMissingOutcome.id,
+    ]);
+    const seededSlug = (slug: string | undefined) => slug?.endsWith(`-${suffix}`) === true;
     const seededFindings = result.findings.filter((finding) =>
-      seededIds.has(finding.entity.id));
+      seededIds.has(finding.entity.id)
+      || seededSlug(finding.anchorSlug)
+      || seededSlug(finding.corridorSlug));
     const detected = new Set(seededFindings.map((finding) => finding.code));
 
     const expected: readonly EvidenceIntegrityViolationCode[] = [

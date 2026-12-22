@@ -1,9 +1,7 @@
 import type {
-  PublicRateHistoryObservation,
   PublicRateHistoryPoint,
   PublicRateHistoryResponse,
 } from "@/types/api/rateHistory";
-import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
 
 const BUCKET_LABELS = Object.freeze(["0", "1", "2", "3+"] as const);
 type BucketLabel = (typeof BUCKET_LABELS)[number];
