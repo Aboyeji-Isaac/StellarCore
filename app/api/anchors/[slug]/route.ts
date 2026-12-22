@@ -1,5 +1,6 @@
 import { getAnchorApiResult } from "@/lib/api/anchors";
 import { publicApiJsonResponse } from "@/lib/api/http";
+import { rejectUnknownQueryParameters } from "@/lib/api/queryParameters";
 import { getRateLimiter } from "@/lib/api/rateLimiter";
 import { withRequestId } from "@/lib/api/requestContext";
 
@@ -11,6 +12,12 @@ async function handleGet(
 ): Promise<Response> {
   const decision = await getRateLimiter().check(request, Date.now());
   if (!decision.allowed) return decision.response;
+
+  const rejected = rejectUnknownQueryParameters(
+    "anchorDetail",
+    new URL(request.url).searchParams,
+  );
+  if (rejected) return rejected;
 
   const { slug } = await context.params;
   return publicApiJsonResponse(await getAnchorApiResult(slug));
