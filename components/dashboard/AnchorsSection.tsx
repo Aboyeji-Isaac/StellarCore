@@ -6,6 +6,10 @@ import { SEPS } from "@/constants/seps";
 import type { AnchorsApiResult, PublicAnchorStatus } from "@/types/api/anchors";
 import { Badge } from "@/components/dashboard/Badge";
 import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";
+import {
+  readDegradedMetadata,
+  StaleEvidenceNotice,
+} from "@/components/ui/StaleEvidenceNotice";
 
 function statusPresentation(status: PublicAnchorStatus) {
   switch (status) {
@@ -39,12 +43,19 @@ export function AnchorsSectionView({
   }
 
   const { anchors, count } = result.body;
+  const degraded = readDegradedMetadata(result);
 
   if (count === 0) {
-    return <SectionEmpty message="No anchors are currently persisted." />;
+    const empty = <SectionEmpty message="No anchors are currently persisted." />;
+    return degraded ? (
+      <div className="space-y-4">
+        <StaleEvidenceNotice metadata={degraded} subject="the anchor directory" />
+        {empty}
+      </div>
+    ) : empty;
   }
 
-  return (
+  const cards = (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {anchors.map((anchor) => {
         const capabilities = advertisedCapabilities(anchor.seps);
@@ -133,4 +144,11 @@ export function AnchorsSectionView({
       })}
     </div>
   );
+
+  return degraded ? (
+    <div className="space-y-4">
+      <StaleEvidenceNotice metadata={degraded} subject="the anchor directory" />
+      {cards}
+    </div>
+  ) : cards;
 }

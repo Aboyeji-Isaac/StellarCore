@@ -45,15 +45,15 @@ export type PublicReputationDetailResponse = Readonly<{
 
 export type ReputationApiErrorResponse = Readonly<{
   error: Readonly<{
-    code: "invalid_anchor_slug" | "anchor_not_found" | "internal_error";
+    code: "invalid_anchor_slug" | "anchor_not_found" | "internal_error" | "service_unavailable";
     message: string;
   }>;
 }>;
 
 export type ReputationApiListResult =
   | Readonly<{ status: 200; body: PublicReputationListResponse; degraded?: StaleEvidenceMetadata }>
-  | Readonly<{ status: 500; body: ReputationApiErrorResponse }>;
+  | Readonly<{ status: 500 | 503; body: ReputationApiErrorResponse }>;
 
 export type ReputationApiDetailResult =
   | Readonly<{ status: 200; body: PublicReputationDetailResponse; degraded?: StaleEvidenceMetadata }>
-  | Readonly<{ status: 400 | 404 | 500; body: ReputationApiErrorResponse }>;
+  | Readonly<{ status: 400 | 404 | 500 | 503; body: ReputationApiErrorResponse }>;

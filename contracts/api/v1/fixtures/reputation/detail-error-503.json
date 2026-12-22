@@ -1,0 +1,14 @@
+{
+  "name": "reputation.detail.error_503",
+  "domain": "reputation",
+  "endpoint": "GET /api/reputation/:slug",
+  "method": "GET",
+  "expectedStatus": 503,
+  "description": "Safe temporary-unavailability response when no retained reputation detail is available",
+  "body": {
+    "error": {
+      "code": "service_unavailable",
+      "message": "The service is temporarily unavailable. Please try again shortly."
+    }
+  }
+}

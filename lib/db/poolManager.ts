@@ -121,6 +121,7 @@ export function createHardenedPool(
   connectionString: string,
   overrides?: Partial<HardenedPoolOptions>,
   ssl?: PoolConfig["ssl"],
+  postgresOptions?: PoolConfig["options"],
 ): Pool {
   const options = resolveHardenedPoolOptions(overrides);
 
@@ -133,6 +134,7 @@ export function createHardenedPool(
     keepAliveInitialDelayMillis: options.keepAliveInitialDelayMillis,
     max: options.max,
     ...(ssl !== undefined ? { ssl } : {}),
+    ...(postgresOptions !== undefined ? { options: postgresOptions } : {}),
   };
 
   const pool = new Pool(poolConfig);

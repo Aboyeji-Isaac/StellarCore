@@ -40,7 +40,8 @@ export type RateHistoryApiErrorCode =
   | "invalid_corridor"
   | "invalid_days"
   | "corridor_not_found"
-  | "internal_error";
+  | "internal_error"
+  | "service_unavailable";
 
 export type RateHistoryApiErrorResponse = Readonly<{
   error: Readonly<{
@@ -52,6 +53,6 @@ export type RateHistoryApiErrorResponse = Readonly<{
 export type RateHistoryApiResult =
   | Readonly<{ status: 200; body: PublicRateHistoryResponse; degraded?: StaleEvidenceMetadata }>
   | Readonly<{
-      status: 400 | 404 | 500;
+      status: 400 | 404 | 500 | 503;
       body: RateHistoryApiErrorResponse;
     }>;

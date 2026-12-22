@@ -10,7 +10,7 @@ import {
 
 test("all four API domains are covered by canonical fixtures", () => {
   const fixtures = loadAllFixtures();
-  assert.equal(fixtures.length, 31);
+  assert.equal(fixtures.length, 39);
 
   const domains = new Set(fixtures.map((f) => f.domain));
   assert.deepEqual(Array.from(domains).sort(), [
@@ -25,15 +25,15 @@ test("all four API domains are covered by canonical fixtures", () => {
   const ratesFixtures = fixtures.filter((f) => f.domain === "rates");
   const reputationFixtures = fixtures.filter((f) => f.domain === "reputation");
 
-  assert.equal(anchorsFixtures.length, 7);
-  assert.equal(corridorsFixtures.length, 8);
-  assert.equal(ratesFixtures.length, 7);
-  assert.equal(reputationFixtures.length, 9);
+  assert.equal(anchorsFixtures.length, 9);
+  assert.equal(corridorsFixtures.length, 10);
+  assert.equal(ratesFixtures.length, 9);
+  assert.equal(reputationFixtures.length, 11);
 });
 
 test("all fixtures define valid HTTP contracts with status codes and non-empty bodies", () => {
   const fixtures = loadAllFixtures();
-  const validStatuses = new Set([200, 400, 404, 500]);
+  const validStatuses = new Set([200, 400, 404, 500, 503]);
 
   for (const fixture of fixtures) {
     assert.equal(typeof fixture.name, "string");
@@ -54,8 +54,8 @@ test("manifest integrity verification passes for checked-in fixtures", () => {
 
   const manifest = loadContractManifest();
   assert.equal(manifest.contractVersion, "v1");
-  assert.equal(manifest.totalFixtures, 31);
-  assert.equal(manifest.fixtures.length, 31);
+  assert.equal(manifest.totalFixtures, 39);
+  assert.equal(manifest.fixtures.length, 39);
 });
 
 test("full compatibility audit against current serializers passes with zero breaking changes", async () => {
@@ -63,8 +63,8 @@ test("full compatibility audit against current serializers passes with zero brea
 
   assert.equal(audit.ok, true);
   assert.equal(audit.contractVersion, "v1");
-  assert.equal(audit.totalFixtures, 31);
-  assert.equal(audit.passedFixtures, 31);
+  assert.equal(audit.totalFixtures, 39);
+  assert.equal(audit.passedFixtures, 39);
   assert.equal(audit.breakingCount, 0);
   assert.equal(audit.additiveCount, 0);
 });

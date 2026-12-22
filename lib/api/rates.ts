@@ -62,6 +62,11 @@ export async function getRatesApiResult(
           degraded: stale.metadata,
         });
       }
+      reportError(dependencies, error, "rates.read", "service_unavailable");
+      return publicApiErrorResult(
+        "service_unavailable",
+        "The service is temporarily unavailable. Please try again shortly.",
+      );
     }
     reportError(dependencies, error, "rates.read");
     return publicApiErrorResult("internal_error", "Unable to read rates.");
@@ -84,6 +89,10 @@ export async function getRatesApiResult(
           degraded: stale.metadata,
         });
       }
+      return publicApiErrorResult(
+        "service_unavailable",
+        "The service is temporarily unavailable. Please try again shortly.",
+      );
     }
     return publicApiErrorResult("internal_error", "Unable to read rates.");
   }
@@ -190,9 +199,10 @@ function reportError(
   dependencies: RatesApiDependencies,
   error: unknown,
   operation: string,
+  code: "internal_error" | "service_unavailable" = "internal_error",
 ): void {
   (dependencies.reportError ?? consolePublicApiErrorReporter)(error, {
     operation,
-    code: "internal_error",
+    code,
   });
 }

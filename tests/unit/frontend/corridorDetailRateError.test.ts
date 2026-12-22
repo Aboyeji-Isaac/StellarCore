@@ -10,6 +10,7 @@ import {
 import type { CorridorApiResult } from "@/types/api/corridors";
 import type { RatesApiResult } from "@/types/api/rates";
 import type { RateHistoryApiResult } from "@/types/api/rateHistory";
+import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
 import {
   exposeReactForClassicJsx,
   withTestAppRouter,
@@ -68,10 +69,22 @@ const historyFailure: RateHistoryApiResult = {
   body: { error: { code: "internal_error", message: "Unable to read rate history." } },
 };
 
-function render(ratesResult: RatesApiResult, historyResult: RateHistoryApiResult): string {
+const STALE: StaleEvidenceMetadata = {
+  state: "stale",
+  generatedAt: "2026-08-28T12:00:00.000Z",
+  expiresAt: "2026-08-28T12:05:00.000Z",
+  sourceTimes: [],
+  snapshotAgeMs: 1_000,
+};
+
+function render(
+  ratesResult: RatesApiResult,
+  historyResult: RateHistoryApiResult,
+  degraded?: StaleEvidenceMetadata,
+): string {
   return renderToStaticMarkup(
     withTestAppRouter(
-      React.createElement(CorridorDetailView, { corridor, ratesResult, historyResult }),
+      React.createElement(CorridorDetailView, { corridor, degraded, ratesResult, historyResult }),
     ),
   );
 }
@@ -99,6 +112,18 @@ test("successful rate retrieval renders rate evidence inside the single main", (
   assertCorridorContext(html);
   assert.match(html, /Latest rate evidence/);
   assert.doesNotMatch(html, /role="alert"/);
+});
+
+test("retained corridor details are labelled without disturbing the page landmark", () => {
+  const html = render(
+    fixture<RatesApiResult>("rates", "healthy-success"),
+    historySuccess,
+    STALE,
+  );
+  assertSingleMain(html);
+  assert.match(html, /Stale fallback/);
+  assert.match(html, /directory details/);
+  assert.match(html, /1 second/);
 });
 
 for (const name of ["error-internal-500", "error-corridor-not-found-404"]) {

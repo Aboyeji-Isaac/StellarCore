@@ -3,14 +3,18 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { AnchorsSectionView } from "@/components/dashboard/AnchorsSection";
+import { CorridorsSectionView } from "@/components/dashboard/CorridorsSection";
 import { RatePanelView } from "@/components/dashboard/RatePanel";
 import { ReputationSectionView } from "@/components/dashboard/ReputationSection";
 import {
   formatSnapshotAge,
   readDegradedMetadata,
-} from "@/components/dashboard/StaleEvidenceNotice";
+} from "@/components/ui/StaleEvidenceNotice";
 import type { RatesApiResult } from "@/types/api/rates";
 import type { ReputationApiListResult } from "@/types/api/reputation";
+import type { AnchorsApiResult } from "@/types/api/anchors";
+import type { CorridorsApiResult } from "@/types/api/corridors";
 import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
 import {
   exposeReactForClassicJsx,
@@ -38,6 +42,8 @@ function fixture<T>(domain: string, name: string): T {
 const rateFixture = (name: string) => fixture<RatesApiResult>("rates", name);
 const reputationFixture = (name: string) =>
   fixture<ReputationApiListResult>("reputation", name);
+const anchorsFixture = (name: string) => fixture<AnchorsApiResult>("anchors", name);
+const corridorsFixture = (name: string) => fixture<CorridorsApiResult>("corridors", name);
 
 // Synthetic metadata: generated well before any test run, so a passing test
 // proves the view never substitutes the current time.
@@ -72,6 +78,10 @@ const renderReputation = (result: ReputationApiListResult) =>
   renderToStaticMarkup(
     withTestAppRouter(React.createElement(ReputationSectionView, { result })),
   );
+const renderAnchors = (result: AnchorsApiResult) =>
+  renderToStaticMarkup(withTestAppRouter(React.createElement(AnchorsSectionView, { result })));
+const renderCorridors = (result: CorridorsApiResult) =>
+  renderToStaticMarkup(withTestAppRouter(React.createElement(CorridorsSectionView, { result })));
 
 function assertStaleNotice(html: string): void {
   assert.match(html, /data-testid="stale-evidence-notice"/);
@@ -223,4 +233,39 @@ test("reputation: error results render unavailable, never a stale notice", () =>
   const html = renderReputation(reputationFixture("list-error-500"));
   assert.match(html, /data-evidence-state="unavailable"/);
   assert.doesNotMatch(html, /stale-evidence-notice/);
+});
+
+test("anchor directory: retained lists are explicitly labelled, including empty lists", () => {
+  const success = anchorsFixture("list-success");
+  assert.equal(success.status, 200);
+  if (success.status !== 200) return;
+  const retained = renderAnchors({
+    status: 200,
+    body: { ...success.body, degraded: STALE },
+  });
+  assertStaleNotice(retained);
+  assert.match(retained, /anchor directory/);
+
+  const empty = anchorsFixture("list-empty");
+  assert.equal(empty.status, 200);
+  if (empty.status !== 200) return;
+  const retainedEmpty = renderAnchors({
+    status: 200,
+    body: { ...empty.body, degraded: STALE },
+  });
+  assertStaleNotice(retainedEmpty);
+  assert.match(retainedEmpty, /data-evidence-state="empty"/);
+});
+
+test("corridor directory: retained lists are labelled as old reads", () => {
+  const success = corridorsFixture("list-success");
+  assert.equal(success.status, 200);
+  if (success.status !== 200) return;
+  const html = renderCorridors({
+    status: 200,
+    body: { ...success.body, degraded: STALE },
+  });
+  assertStaleNotice(html);
+  assert.match(html, /corridor directory/);
+  assert.match(html, /not re-read/);
 });

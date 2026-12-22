@@ -41,7 +41,8 @@ export function rateHistoryQuery(
 
 export const PRISMA_RATE_HISTORY_REPOSITORY: RateHistoryRepository = Object.freeze({
   async findCorridorBySlug(slug) {
-    const { db } = await import("@/lib/dbClient");
+    const { getPublicReadDatabase } = await import("@/lib/dbClient");
+    const db = getPublicReadDatabase();
     return db.corridor.findUnique({
       where: { slug },
       select: {
@@ -56,7 +57,8 @@ export const PRISMA_RATE_HISTORY_REPOSITORY: RateHistoryRepository = Object.free
   },
 
   async findHistoryObservations(corridorId, fromDate, toDate) {
-    const { db } = await import("@/lib/dbClient");
+    const { getPublicReadDatabase } = await import("@/lib/dbClient");
+    const db = getPublicReadDatabase();
     const rows = await db.$queryRaw<PrismaRateHistoryRow[]>(
       rateHistoryQuery(corridorId, fromDate, toDate),
     );

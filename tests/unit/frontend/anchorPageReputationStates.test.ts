@@ -8,6 +8,7 @@ import type {
   PublicReputation,
   ReputationApiDetailResult,
 } from "@/types/api/reputation";
+import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
 import {
   exposeReactForClassicJsx,
   withTestAppRouter,
@@ -27,27 +28,28 @@ type StubState = Readonly<{
 
 const globals = globalThis as typeof globalThis & { __anchorPageStub?: StubState };
 
-globals.__anchorPageStub = {
-  anchorResult: {
-    status: 200,
-    body: {
-      anchor: {
-        slug: "anchor-one",
-        name: "Anchor One",
-        homeDomain: "one.example",
-        status: "LIVE",
-        seps: [],
-        isTransferCapable: false,
-        corridors: [{
-          slug: "usdc-us-br",
-          sourceAsset: "USDC",
-          sourceCountry: "US",
-          destinationAsset: "BRL",
-          destinationCountry: "BR",
-        }],
-      },
+const ANCHOR_RESULT = {
+  status: 200,
+  body: {
+    anchor: {
+      slug: "anchor-one",
+      name: "Anchor One",
+      homeDomain: "one.example",
+      status: "LIVE",
+      seps: [],
+      isTransferCapable: false,
+      corridors: [{
+        slug: "usdc-us-br",
+        sourceAsset: "USDC",
+        sourceCountry: "US",
+        destinationAsset: "BRL",
+        destinationCountry: "BR",
+      }],
     },
   },
+} as const;
+globals.__anchorPageStub = {
+  anchorResult: ANCHOR_RESULT,
   reputationResult: null,
 };
 
@@ -89,8 +91,11 @@ before(async () => {
   ) as AnchorPageFn;
 });
 
-async function renderPage(result: ReputationApiDetailResult): Promise<string> {
-  globals.__anchorPageStub = { ...globals.__anchorPageStub!, reputationResult: result };
+async function renderPage(
+  result: ReputationApiDetailResult,
+  anchorResult: unknown = ANCHOR_RESULT,
+): Promise<string> {
+  globals.__anchorPageStub = { anchorResult, reputationResult: result };
   const node = await AnchorPage({ params: Promise.resolve({ slug: "anchor-one" }) });
   return renderToStaticMarkup(withTestAppRouter(node));
 }
@@ -127,6 +132,13 @@ const ESTABLISHED: PublicReputation = {
     slippageP95: 0.04,
   },
   computedAt: "2026-11-20T12:00:00.000Z",
+};
+const STALE: StaleEvidenceMetadata = {
+  state: "stale",
+  generatedAt: "2026-11-20T12:00:00.000Z",
+  expiresAt: "2026-11-20T12:05:00.000Z",
+  sourceTimes: [],
+  snapshotAgeMs: 1_000,
 };
 
 test("a failed reputation read stays distinct from missing evidence and keeps anchor details", async () => {
@@ -184,6 +196,26 @@ test("an established result still renders its score, outcomes and metrics", asyn
   assert.match(html, />41</);
   assert.match(html, /Fill rate 7d/);
   assert.doesNotMatch(html, /role="alert"|Unable to load reputation evidence/);
+});
+
+test("saved anchor and reputation copies are clearly labelled as stale", async () => {
+  const staleAnchor = {
+    status: 200,
+    body: { ...ANCHOR_RESULT.body, degraded: STALE },
+    degraded: STALE,
+  };
+  const staleReputation: ReputationApiDetailResult = {
+    status: 200,
+    body: { reputation: ESTABLISHED, degraded: STALE },
+    degraded: STALE,
+  };
+  const html = await renderPage(staleReputation, staleAnchor);
+
+  assert.equal((html.match(/data-testid="stale-evidence-notice"/g) ?? []).length, 2);
+  assert.match(html, /directory details/);
+  assert.match(html, /reputation evaluation/);
+  assert.match(html, /1 second/);
+  assert.match(html, /not re-read\s+or re-verified now/);
 });
 
 test("the page consumes the reputation result without discarding its status", () => {

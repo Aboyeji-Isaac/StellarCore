@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getCorridorApiResult } from "@/lib/api/corridors";
 import { getRatesApiResult } from "@/lib/api/rates";
 import { getRateHistoryApiResult } from "@/lib/api/rateHistory";
+import { readDegradedMetadata } from "@/components/ui/StaleEvidenceNotice";
 import { CorridorDetailView, CorridorPageError } from "./CorridorDetailView";
 
 type Props = Readonly<{ params: Promise<Readonly<{ slug: string }>> }>;
@@ -40,6 +41,7 @@ export default async function CorridorPage({ params }: Props) {
   return (
     <CorridorDetailView
       corridor={corridor}
+      degraded={readDegradedMetadata(corridorResult) ?? undefined}
       ratesResult={ratesResult}
       historyResult={historyResult}
     />

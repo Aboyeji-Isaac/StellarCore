@@ -61,6 +61,11 @@ export async function getReputationApiResult(
           degraded: stale.metadata,
         });
       }
+      reportError(dependencies, error, "reputation.list", "service_unavailable");
+      return publicApiErrorResult(
+        "service_unavailable",
+        "The service is temporarily unavailable. Please try again shortly.",
+      );
     }
     reportError(dependencies, error, "reputation.list");
     return publicApiErrorResult("internal_error", "Unable to load reputation.");
@@ -109,6 +114,11 @@ export async function getAnchorReputationApiResult(
           degraded: stale.metadata,
         });
       }
+      reportError(dependencies, error, "reputation.detail", "service_unavailable");
+      return publicApiErrorResult(
+        "service_unavailable",
+        "The service is temporarily unavailable. Please try again shortly.",
+      );
     }
     reportError(dependencies, error, "reputation.detail");
     return publicApiErrorResult("internal_error", "Unable to load reputation.");
@@ -193,9 +203,10 @@ function reportError(
   dependencies: ReputationApiDependencies,
   error: unknown,
   operation: string,
+  code: "internal_error" | "service_unavailable" = "internal_error",
 ): void {
   (dependencies.reportError ?? consolePublicApiErrorReporter)(error, {
     operation,
-    code: "internal_error",
+    code,
   });
 }

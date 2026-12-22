@@ -74,6 +74,11 @@ export async function getRateHistoryApiResult(
           degraded: stale.metadata,
         });
       }
+      reportError(dependencies, error, "rate-history.read", "service_unavailable");
+      return publicApiErrorResult(
+        "service_unavailable",
+        "The service is temporarily unavailable. Please try again shortly.",
+      );
     }
     reportError(dependencies, error, "rate-history.read");
     return publicApiErrorResult("internal_error", "Unable to read rate history.");
@@ -102,6 +107,10 @@ export async function getRateHistoryApiResult(
           degraded: stale.metadata,
         });
       }
+      return publicApiErrorResult(
+        "service_unavailable",
+        "The service is temporarily unavailable. Please try again shortly.",
+      );
     }
     return publicApiErrorResult("internal_error", "Unable to read rate history.");
   }
@@ -250,9 +259,10 @@ function reportError(
   dependencies: RateHistoryApiDependencies,
   error: unknown,
   operation: string,
+  code: "internal_error" | "service_unavailable" = "internal_error",
 ): void {
   (dependencies.reportError ?? consolePublicApiErrorReporter)(error, {
     operation,
-    code: "internal_error",
+    code,
   });
 }

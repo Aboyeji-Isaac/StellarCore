@@ -10,6 +10,13 @@ import {
   parsePagination,
   type PaginationQuery,
 } from "@/lib/api/pagination";
+import { isTransientDatabaseFailure } from "@/lib/databaseErrors";
+import {
+  FILE_STALE_EVIDENCE_STORE,
+  restoreStaleEvidence,
+  saveLastKnownGoodEvidence,
+  type StaleEvidenceStore,
+} from "@/lib/api/staleEvidence";
 import { transferCapable } from "@/lib/stellar/anchors";
 import {
   consolePublicApiErrorReporter,
@@ -21,6 +28,7 @@ import type {
   AnchorsApiResult,
   PublicAnchorCorridor,
   PublicAnchorDetail,
+  PublicAnchorResponse,
   PublicAnchorSummary,
   PublicAnchorsResponse,
 } from "@/types/api/anchors";
@@ -30,6 +38,8 @@ const MAX_ANCHOR_SLUG_LENGTH = 100;
 
 export type AnchorsApiDependencies = Readonly<{
   repository?: AnchorDirectoryRepository;
+  staleEvidenceStore?: StaleEvidenceStore;
+  now?: () => Date;
   reportError?: PublicApiErrorReporter;
 }>;
 
@@ -48,16 +58,39 @@ export async function getAnchorsApiResult(
     return publicApiErrorResult("invalid_pagination", parsed.message);
   }
 
+  const evaluatedAt = dependencies.now?.() ?? new Date();
+  const store = dependencies.staleEvidenceStore ?? FILE_STALE_EVIDENCE_STORE;
+  const snapshotKey = `anchors:v1:${JSON.stringify(parsed.pagination)}`;
   try {
     const repository = dependencies.repository
       ?? PRISMA_ANCHOR_DIRECTORY_REPOSITORY;
     const body = serializeAnchors(await repository.findAll());
     const anchors = paginate(body.anchors, parsed.pagination);
+    const response = Object.freeze({
+      anchors,
+      count: anchors.length,
+    });
+    await saveLastKnownGoodEvidence(store, snapshotKey, response, [], evaluatedAt);
     return Object.freeze({
       status: 200,
-      body: Object.freeze({ anchors, count: anchors.length }),
+      body: response,
     });
   } catch (error) {
+    if (isTransientDatabaseFailure(error)) {
+      const stale = await restoreStaleEvidence(store, snapshotKey, evaluatedAt);
+      if (stale) {
+        return Object.freeze({
+          status: 200,
+          body: stale.body as unknown as PublicAnchorsResponse,
+          degraded: stale.metadata,
+        });
+      }
+      reportError(dependencies, error, "anchors.list", "service_unavailable");
+      return publicApiErrorResult(
+        "service_unavailable",
+        "The service is temporarily unavailable. Please try again shortly.",
+      );
+    }
     reportError(dependencies, error, "anchors.list");
     return publicApiErrorResult("internal_error", "Unable to load anchors.");
   }
@@ -74,6 +107,9 @@ export async function getAnchorApiResult(
     );
   }
 
+  const evaluatedAt = dependencies.now?.() ?? new Date();
+  const store = dependencies.staleEvidenceStore ?? FILE_STALE_EVIDENCE_STORE;
+  const snapshotKey = `anchor-detail:v1:${slug}`;
   try {
     const repository = dependencies.repository
       ?? PRISMA_ANCHOR_DIRECTORY_REPOSITORY;
@@ -82,11 +118,28 @@ export async function getAnchorApiResult(
       return publicApiErrorResult("anchor_not_found", "Anchor not found.");
     }
 
+    const body = Object.freeze({ anchor: serializeAnchorDetail(anchor) });
+    await saveLastKnownGoodEvidence(store, snapshotKey, body, [], evaluatedAt);
     return Object.freeze({
       status: 200,
-      body: Object.freeze({ anchor: serializeAnchorDetail(anchor) }),
+      body,
     });
   } catch (error) {
+    if (isTransientDatabaseFailure(error)) {
+      const stale = await restoreStaleEvidence(store, snapshotKey, evaluatedAt);
+      if (stale) {
+        return Object.freeze({
+          status: 200,
+          body: stale.body as unknown as PublicAnchorResponse,
+          degraded: stale.metadata,
+        });
+      }
+      reportError(dependencies, error, "anchors.detail", "service_unavailable");
+      return publicApiErrorResult(
+        "service_unavailable",
+        "The service is temporarily unavailable. Please try again shortly.",
+      );
+    }
     reportError(dependencies, error, "anchors.detail");
     return publicApiErrorResult("internal_error", "Unable to load anchors.");
   }
@@ -146,9 +199,10 @@ function reportError(
   dependencies: AnchorsApiDependencies,
   error: unknown,
   operation: string,
+  code: "internal_error" | "service_unavailable" = "internal_error",
 ): void {
   (dependencies.reportError ?? consolePublicApiErrorReporter)(error, {
     operation,
-    code: "internal_error",
+    code,
   });
 }

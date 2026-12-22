@@ -14,7 +14,7 @@ import { EvidenceTimestamp, formatEvidenceTimestamp } from "@/components/ui/Evid
 import {
   StaleEvidenceNotice,
   readDegradedMetadata,
-} from "@/components/dashboard/StaleEvidenceNotice";
+} from "@/components/ui/StaleEvidenceNotice";
 
 const FEATURED_CORRIDOR_SLUG = "usdc-us-brl-br";
 const FEATURED_CORRIDOR_HREF = `/corridors/${encodeURIComponent(FEATURED_CORRIDOR_SLUG)}`;

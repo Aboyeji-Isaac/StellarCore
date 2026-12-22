@@ -21,7 +21,7 @@ import {
 import {
   StaleEvidenceNotice,
   readDegradedMetadata,
-} from "@/components/dashboard/StaleEvidenceNotice";
+} from "@/components/ui/StaleEvidenceNotice";
 import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
 
 function stateCopy(state: PublicReputationState): string {

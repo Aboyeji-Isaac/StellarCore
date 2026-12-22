@@ -8,7 +8,7 @@ Runnable, zero-dependency Node.js examples demonstrating how to consume StellarC
 - **Read-Only GET Routes Only**: Calls only documented public GET endpoints; no mutation methods (`POST`, `PUT`, `DELETE`), no private credentials or signing keys.
 - **Input Validation**: Validates corridor/anchor slugs and history-day bounds before sending HTTP requests.
 - **Honest Evidence Handling**: Does not mask missing or degraded evidence. Null medians, zero samples, and unrated scores are displayed transparently rather than claiming false success.
-- **Error & Rate-Limit Resilience**: Properly handles HTTP 400, 404, 429 (`Retry-After`), and 5xx responses with typed `ApiError` instances.
+- **Error & Rate-Limit Resilience**: Properly handles HTTP 400, 404, 429, and temporary 503 (`Retry-After`) responses with typed `ApiError` instances.
 
 ---
 
@@ -129,4 +129,10 @@ Retrieved 0 history point(s):
 ```text
 [ERROR] Failed to fetch rate history: Rate limit exceeded (429) on http://localhost:3000/api/rates/history?corridor=usdc-brl&days=30. Retry after: 60s
   Status code: 429 (RATE_LIMITED)
+```
+
+### Sample: Temporary Service Unavailability (503)
+```text
+[ERROR] Request temporarily unavailable. Retry after: 5s
+  Status code: 503 (service_unavailable)
 ```

@@ -30,11 +30,13 @@ export async function handleAnchorsRequest(
   const decision = await getRateLimiter().check(request, Date.now());
   if (!decision.allowed) return decision.response;
 
+  const result = await getAnchorsApiResult(
+    dependencies,
+    readPaginationQuery(new URL(request.url).searchParams),
+  );
   return publicApiJsonResponse(
-    await getAnchorsApiResult(
-      dependencies,
-      readPaginationQuery(new URL(request.url).searchParams),
-    ),
+    result,
+    staleEvidenceHeaders("degraded" in result ? result.degraded : undefined),
   );
 }
 
@@ -45,11 +47,13 @@ export async function handleCorridorsRequest(
   const decision = await getRateLimiter().check(request, Date.now());
   if (!decision.allowed) return decision.response;
 
+  const result = await getCorridorsApiResult(
+    dependencies,
+    readPaginationQuery(new URL(request.url).searchParams),
+  );
   return publicApiJsonResponse(
-    await getCorridorsApiResult(
-      dependencies,
-      readPaginationQuery(new URL(request.url).searchParams),
-    ),
+    result,
+    staleEvidenceHeaders("degraded" in result ? result.degraded : undefined),
   );
 }
 

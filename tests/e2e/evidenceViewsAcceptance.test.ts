@@ -93,8 +93,8 @@ test("end-to-end acceptance: all four public evidence views operate consistently
       const ratesReq = new Request("http://localhost/api/rates?corridor=usdc-us-brl-br");
 
       const [anchorsRes, corridorsRes, ratesRes, repResult] = await Promise.all([
-        handleAnchorsRequest(anchorsReq, { repository: anchorRepo }),
-        handleCorridorsRequest(corridorsReq, { repository: corridorRepo }),
+        handleAnchorsRequest(anchorsReq, { repository: anchorRepo, staleEvidenceStore }),
+        handleCorridorsRequest(corridorsReq, { repository: corridorRepo, staleEvidenceStore }),
         handleRatesRequest(ratesReq, {
           now: () => evalTime,
           staleEvidenceStore,
@@ -121,8 +121,8 @@ test("end-to-end acceptance: all four public evidence views operate consistently
       ]);
 
       const [anchorsUi, corridorsUi, ratesUi, repUi] = await Promise.all([
-        AnchorsSection({ dependencies: { repository: anchorRepo } }),
-        CorridorsSection({ dependencies: { repository: corridorRepo } }),
+        AnchorsSection({ dependencies: { repository: anchorRepo, staleEvidenceStore } }),
+        CorridorsSection({ dependencies: { repository: corridorRepo, staleEvidenceStore } }),
         RatePanel({
           dependencies: {
             now: () => evalTime,
@@ -275,7 +275,7 @@ test("end-to-end acceptance: all four public evidence views operate consistently
       }),
     ]);
 
-    const refreshed = await runViewFlow(timestamp);
+    const refreshed = await runViewFlow(new Date(timestamp.getTime() + 1_000));
 
     assert.equal(refreshed.responses.anchors.status, 200, "View: Anchors (refreshed status)");
     assert.equal(refreshed.responses.anchors.body.count, 2, "View: Anchors (refreshed count)");
@@ -325,10 +325,14 @@ test("end-to-end acceptance: all four public evidence views operate consistently
     assert.equal(stale.responses.reputation.body.degraded?.state, "stale", "View: Reputation (body degraded state)");
     assert.equal(stale.responses.reputation.body.reputation[1].score, 94, "View: Reputation (retains verified score during outage)");
 
-    assert.equal(stale.responses.anchors.status, 500, "View: Anchors (fails closed on outage)");
-    assert.equal(stale.responses.corridors.status, 500, "View: Corridors (fails closed on outage)");
-    assert.match(stale.markup.anchors, /data-evidence-state="unavailable"/, "View: Anchors (unavailable on failure)");
-    assert.match(stale.markup.corridors, /data-evidence-state="unavailable"/, "View: Corridors (unavailable on failure)");
+    assert.equal(stale.responses.anchors.status, 200, "View: Anchors (stale fallback HTTP 200)");
+    assert.equal(stale.responses.anchors.headers.get("x-evidence-state"), "stale");
+    assert.equal(stale.responses.anchors.body.degraded?.state, "stale");
+    assert.match(stale.markup.anchors, /Stale fallback/, "View: Anchors (stale label)");
+    assert.equal(stale.responses.corridors.status, 200, "View: Corridors (stale fallback HTTP 200)");
+    assert.equal(stale.responses.corridors.headers.get("x-evidence-state"), "stale");
+    assert.equal(stale.responses.corridors.body.degraded?.state, "stale");
+    assert.match(stale.markup.corridors, /Stale fallback/, "View: Corridors (stale label)");
 
     const serializedAll = JSON.stringify({
       empty: empty.responses,

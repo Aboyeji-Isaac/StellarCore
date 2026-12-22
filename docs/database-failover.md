@@ -8,7 +8,7 @@ StellarCore connects to PostgreSQL using `@prisma/adapter-pg` backed by a harden
 
 ## Key Invariants
 
-1. **No Hanging Requests**: Network or database partitions must not cause requests to block indefinitely. Every connection acquisition and query is bounded by `connectionTimeoutMillis` and explicit request deadlines.
+1. **No Hanging Requests**: Network or database partitions must not cause requests to block indefinitely. Connection acquisition is bounded by `connectionTimeoutMillis`; public API reads are canceled by PostgreSQL's `statement_timeout`.
 2. **Commit Integrity**: Interrupted transactions never report success without positive commit confirmation from PostgreSQL. If a disconnection happens mid-commit, the operation is rejected with `TransactionCommitUnconfirmedError`.
 3. **Stale Connection Eviction**: When a primary failure or termination is detected, idle connections in the pool are proactively evicted so subsequent requests do not sequentially fail against dead sockets.
 4. **Storm Prevention**: The connection pool (`DB_POOL_MAX`) strictly bounds concurrent connections, preventing thundering herds from overwhelming a newly promoted primary.
@@ -50,7 +50,7 @@ StellarCore strictly distinguishes connection/failover failures from normal quer
 
 ## Pool Configuration & Tuning
 
-The pool is configured in `lib/db/poolManager.ts` with environment variable overrides:
+The normal pool is configured in `lib/db/poolManager.ts` with environment variable overrides. Public API directory, rate, history, and reputation reads use a separate, bounded read pool; PostgreSQL enforces its statement timeout and can reuse the connection after cancellation. Scheduled writes, exports, and Prisma migrations continue to use their existing pool/process and are not cut off by the public-read limit.
 
 | Parameter | Environment Variable | Default | Purpose |
 |---|---|---|---|
@@ -59,6 +59,11 @@ The pool is configured in `lib/db/poolManager.ts` with environment variable over
 | `maxLifetimeSeconds` | `DB_MAX_LIFETIME_SECONDS` | `1800` | Recycles connections after 30 minutes to pick up DNS rotations. |
 | `keepAliveInitialDelayMillis` | `DB_KEEP_ALIVE_INITIAL_DELAY_MS` | `10000` | Enables TCP keepalive probes every 10s to detect dead peers. |
 | `max` | `DB_POOL_MAX` | `10` | Caps concurrent database connections to avoid connection storms. |
+| Public read `statement_timeout` | `DB_PUBLIC_QUERY_TIMEOUT_MS` | `5000` | Cancels an overlong public query in PostgreSQL; must be a positive integer no greater than `2147483647`. |
+
+`DB_PUBLIC_QUERY_TIMEOUT_MS` is validated when the database client module loads. An empty, non-integer, zero, negative, or out-of-range value fails closed rather than silently reverting to the default. The `pg` connection startup option sets `statement_timeout` on the public-read sessions, so the server stops the query instead of only abandoning its result in the application. PostgreSQL returns SQLSTATE `57014`; the public API may serve a verified last-known-good copy or return `503 service_unavailable`.
+
+The public-read pool is capped at five connections (or the configured `DB_POOL_MAX`, if lower) and shares the normal pool's connection timeout, keepalive, and recycling settings.
 
 ---
 

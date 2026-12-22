@@ -67,7 +67,8 @@ export function latestObservationsQuery(corridorId: string): Prisma.Sql {
 
 export const PRISMA_LATEST_RATE_REPOSITORY: LatestRateRepository = Object.freeze({
   async findCorridorBySlug(slug) {
-    const { db } = await import("@/lib/dbClient");
+    const { getPublicReadDatabase } = await import("@/lib/dbClient");
+    const db = getPublicReadDatabase();
     return db.corridor.findUnique({
       where: { slug },
       select: {
@@ -82,7 +83,8 @@ export const PRISMA_LATEST_RATE_REPOSITORY: LatestRateRepository = Object.freeze
   },
 
   async findLatestObservations(corridorId) {
-    const { db } = await import("@/lib/dbClient");
+    const { getPublicReadDatabase } = await import("@/lib/dbClient");
+    const db = getPublicReadDatabase();
     const rows = await db.$queryRaw<PrismaLatestRateRow[]>(latestObservationsQuery(corridorId));
 
     return Object.freeze(rows.map(toRepositoryObservation));

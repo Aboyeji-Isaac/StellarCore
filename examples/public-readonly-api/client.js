@@ -12,12 +12,13 @@
 const DEFAULT_BASE_URL = process.env.STELLARCORE_API_BASE_URL || 'http://localhost:3000';
 
 class ApiError extends Error {
-  constructor(message, { status, code, data } = {}) {
+  constructor(message, { status, code, data, retryAfter } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.data = data;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -68,9 +69,7 @@ async function safePublicGet(path, { baseUrl = DEFAULT_BASE_URL, fetchFn = fetch
     });
   }
 
-  const isDegraded =
-    response.headers?.get('x-stale-evidence') === 'true' ||
-    response.headers?.get('x-evidence-degraded') === 'true';
+  const isDegraded = response.headers?.get('x-evidence-state') === 'stale';
 
   let body = null;
   const contentType = response.headers?.get('content-type') || '';
@@ -93,6 +92,20 @@ async function safePublicGet(path, { baseUrl = DEFAULT_BASE_URL, fetchFn = fetch
         status: 429,
         code: 'RATE_LIMITED',
         data: body,
+        retryAfter,
+      },
+    );
+  }
+
+  if (response.status === 503) {
+    const retryAfter = response.headers?.get('retry-after');
+    throw new ApiError(
+      `Service temporarily unavailable on ${url}. Retry after: ${retryAfter || 'unspecified'}s`,
+      {
+        status: 503,
+        code: body?.error?.code || 'service_unavailable',
+        data: body,
+        retryAfter,
       },
     );
   }
@@ -110,7 +123,7 @@ async function safePublicGet(path, { baseUrl = DEFAULT_BASE_URL, fetchFn = fetch
   return {
     data: body,
     status: response.status,
-    degraded: isDegraded,
+    degraded: isDegraded || body?.degraded?.state === 'stale',
   };
 }
 

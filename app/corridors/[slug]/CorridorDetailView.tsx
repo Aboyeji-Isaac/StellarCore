@@ -2,12 +2,17 @@ import Link from "next/link";
 import { CorridorRateEvidence } from "@/components/corridors/CorridorRateEvidence";
 import { CorridorRateHistoryChart } from "@/components/corridors/CorridorRateHistoryChart";
 import { ProductHeader } from "@/components/ui/ProductHeader";
+import {
+  StaleEvidenceNotice,
+} from "@/components/ui/StaleEvidenceNotice";
+import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
 import type { PublicCorridorDetail } from "@/types/api/corridors";
 import type { RatesApiResult } from "@/types/api/rates";
 import type { RateHistoryApiResult } from "@/types/api/rateHistory";
 
 type Props = Readonly<{
   corridor: PublicCorridorDetail;
+  degraded?: StaleEvidenceMetadata;
   ratesResult: RatesApiResult;
   historyResult: RateHistoryApiResult;
 }>;
@@ -20,12 +25,17 @@ type Props = Readonly<{
  * heading, associated anchors and (if it succeeded) history stay visible, and
  * a rate failure is never presented as a missing corridor.
  */
-export function CorridorDetailView({ corridor, ratesResult, historyResult }: Props) {
+export function CorridorDetailView({ corridor, degraded, ratesResult, historyResult }: Props) {
   return (
     <>
       <ProductHeader current="detail" />
       <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 sm:py-10 lg:px-12">
         <div className="mx-auto max-w-6xl">
+          {degraded ? (
+            <div className="mb-6">
+              <StaleEvidenceNotice metadata={degraded} subject="this corridor's directory details" />
+            </div>
+          ) : null}
           <nav aria-label="Breadcrumb" className="text-xs text-[var(--muted)]">
             <Link href="/dashboard" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">Dashboard</Link>
             <span aria-hidden="true" className="px-2">/</span>

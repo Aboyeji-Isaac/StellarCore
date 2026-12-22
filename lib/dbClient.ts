@@ -11,13 +11,22 @@ import {
   evictStalePoolConnections,
   handleConnectionError,
   handlePoolError,
+  resolveHardenedPoolOptions,
 } from "@/lib/db/poolManager";
+import {
+  postgresStatementTimeoutOption,
+  resolvePublicQueryTimeoutMs,
+} from "@/lib/db/publicQueryTimeout";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
   pool: Pool | undefined;
+  publicReadPrisma: PrismaClient | undefined;
+  publicReadPool: Pool | undefined;
   prismaEnvironmentVerified: Promise<void> | undefined;
 };
+
+const publicQueryTimeoutMs = resolvePublicQueryTimeoutMs();
 
 export function validateDatabaseUrl(connectionString: string | undefined): string {
   if (!connectionString) {
@@ -45,7 +54,7 @@ export function validateDatabaseUrl(connectionString: string | undefined): strin
   return connectionString;
 }
 
-function initializeDatabaseInstance(): {
+function initializeDatabaseInstance(postgresOptions?: string): {
   prisma: PrismaClient;
   pool: Pool;
 } {
@@ -68,8 +77,11 @@ function initializeDatabaseInstance(): {
 
   const pool = createHardenedPool(
     tls.sanitizedConnectionString,
-    undefined,
+    postgresOptions === undefined
+      ? undefined
+      : { max: Math.min(5, resolveHardenedPoolOptions().max) },
     tls.resolution.mode === "DISABLED" ? undefined : tls.resolution.sslConfig,
+    postgresOptions,
   );
 
   const adapter = new PrismaPg(pool, {
@@ -102,6 +114,38 @@ export function evictStaleConnections(): number {
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = activeInstance.prisma;
   globalForPrisma.pool = activeInstance.pool;
+}
+
+let publicReadInstance:
+  | Readonly<{ prisma: PrismaClient; pool: Pool }>
+  | undefined =
+  globalForPrisma.publicReadPrisma && globalForPrisma.publicReadPool
+    ? {
+        prisma: globalForPrisma.publicReadPrisma,
+        pool: globalForPrisma.publicReadPool,
+      }
+    : undefined;
+
+/**
+ * Returns a separate read pool whose PostgreSQL sessions enforce a server-side
+ * statement timeout. Scheduled writes, exports, and migrations keep using db.
+ */
+export function getPublicReadDatabase(): PrismaClient {
+  publicReadInstance ??= initializeDatabaseInstance(
+    postgresStatementTimeoutOption(publicQueryTimeoutMs),
+  );
+
+  if (process.env.NODE_ENV !== "production") {
+    globalForPrisma.publicReadPrisma = publicReadInstance.prisma;
+    globalForPrisma.publicReadPool = publicReadInstance.pool;
+  }
+
+  return publicReadInstance.prisma;
+}
+
+export function getPublicReadDatabasePool(): Pool {
+  getPublicReadDatabase();
+  return publicReadInstance!.pool;
 }
 
 /**

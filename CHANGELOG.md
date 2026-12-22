@@ -11,6 +11,7 @@ with your pull request.
 
 ### Added
 
+- PostgreSQL-side timeouts for public reads, five-minute verified fallback snapshots for anchor/corridor directories, empty rate/history snapshots, and consistent temporary-unavailability responses across all public GET routes (#831, #832, #833, #834).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
 - Pull-request malware detection for payloads hidden in configuration files, long whitespace runs, and newer PolinRider markers.
 - End-to-end evidence provenance walkthrough documenting the journey from reviewed registry configuration to dashboard-rendered rate observation (#597).
@@ -43,6 +44,7 @@ with your pull request.
 
 ### Fixed
 
+- Kept anchor, corridor, rate, history, and reputation views useful during brief database outages without presenting retained data as a fresh read; documented the timeout and `503` retry contract (#831, #832, #833, #834).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
 - Made the reputation metric availability page load the public reputation list and report stale, empty and failed reads separately (#768).
 - Showed anchors in the settlement percentile inspector, which previously always reported no data.

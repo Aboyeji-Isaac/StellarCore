@@ -1,0 +1,14 @@
+{
+  "name": "rates.error_503",
+  "domain": "rates",
+  "endpoint": "GET /api/rates?corridor=:slug",
+  "method": "GET",
+  "expectedStatus": 503,
+  "description": "Safe temporary-unavailability response when no retained rates are available",
+  "body": {
+    "error": {
+      "code": "service_unavailable",
+      "message": "The service is temporarily unavailable. Please try again shortly."
+    }
+  }
+}

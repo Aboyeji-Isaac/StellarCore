@@ -1,0 +1,14 @@
+{
+  "name": "rates.history.error_503",
+  "domain": "rates",
+  "endpoint": "GET /api/rates/history?corridor=:slug&days=30",
+  "method": "GET",
+  "expectedStatus": 503,
+  "description": "Safe temporary-unavailability response when no retained rate history is available",
+  "body": {
+    "error": {
+      "code": "service_unavailable",
+      "message": "The service is temporarily unavailable. Please try again shortly."
+    }
+  }
+}
