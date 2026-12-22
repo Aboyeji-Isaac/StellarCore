@@ -13,7 +13,7 @@ import {
 exposeReactForClassicJsx();
 
 const ratePanelSource = readFileSync(
-  new URL("../../../components/dashboard/RatePanel.tsx", import.meta.url),
+  new URL("../../../components/dashboard/RatePanelView.tsx", import.meta.url),
   "utf8",
 );
 

@@ -11,6 +11,9 @@ with your pull request.
 
 ### Added
 
+- URL `corridor` and `days` query-state persistence, browser history (`pushState`/`popstate`), parameter validation, and sequenced request cancellation on `/insights/rate-history-coverage` and `/insights/rate-source-coverage` (#868).
+- Shared `ProductFooter` across all public pages with dynamic server-rendered UTC year, read-only disclaimer, dashboard and API reference links, and accessible external GitHub link (#865).
+- Reviewed corridor selector on the dashboard rate panel synced with `?corridor=` URL state, browser history (`pushState`/`popstate`), corridor detail links, and safe unknown/empty corridor handling without reloading sibling panels (#867).
 - Store anchor and corridor comparison choices in the page address, with validation, history support, and a copy-link control (#802).
 - Read-only Atom feed of a corridor's recorded rate observations at `/corridors/<slug>/feed.xml`, linked from the corridor page, rate limited, and marked when served from a saved older copy (#792).
 - Anchor pages show the service addresses, listed assets with issuers, and network each anchor publishes in its `stellar.toml`, saved from the last successful sync with an additive migration and one optional `publishedDetails` field on the anchor detail response (#791).
@@ -52,6 +55,7 @@ with your pull request.
 
 ### Fixed
 
+- Returned HTTP 5xx server error status via route error boundaries when primary anchor or corridor detail records fail to load, while keeping 404 responses for unknown slugs, 200 responses for secondary panel failures, and accessible retry/dashboard navigation (#866).
 - Anchor sync marks an anchor as failed when its domain cannot be found, instead of reporting a policy block and keeping the old status (#824).
 - A `stellar.toml` with an empty or invalid optional field, an `http://` organization website, or a currency given by `code_template` or a linked file is no longer rejected; the valid parts are kept and a bounded list of what was ignored is returned (#825).
 - A rate source is suppressed only after three failures in a row: a successful capture now resets its failure count (#822).

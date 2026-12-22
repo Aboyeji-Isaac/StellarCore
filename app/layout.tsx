@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { ProductFooter } from "@/components/ui/ProductFooter";
 import "./globals.css";
 import { EARLY_THEME_SCRIPT } from "@/lib/theme/themeChoice";
 
@@ -23,7 +24,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ProductFooter />
+      </body>
     </html>
   );
 }
