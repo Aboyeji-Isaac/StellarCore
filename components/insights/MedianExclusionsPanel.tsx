@@ -51,8 +51,7 @@ export function MedianExclusionsPanel({
         <p className="eyebrow">Rate evidence</p>
         <h2
           id="median-exclusions-heading"
-          className="mt-2 text-2xl"
-          style={{ fontFamily: "var(--display)" }}
+          className="mt-2 text-2xl display-font"
         >
           Median exclusion reasons
         </h2>

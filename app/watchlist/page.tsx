@@ -20,6 +20,12 @@ export default function WatchlistPage() {
 
   useEffect(() => {
     setWatchlist(createWatchlistStore());
+    const syncBookmarks = (event: StorageEvent) => {
+      if (event.key === "stellarcore-watchlist" || event.key === null) {
+        setWatchlist(createWatchlistStore());
+      }
+    };
+    window.addEventListener("storage", syncBookmarks);
     const controller = new AbortController();
 
     void loadPublicAnchors(controller.signal).then((result) => {
@@ -34,7 +40,10 @@ export default function WatchlistPage() {
       else setCorridorsError(result.message);
       setCorridorsLoading(false);
     });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      window.removeEventListener("storage", syncBookmarks);
+    };
   }, []);
 
   const add = (item: WatchlistItem) => {
@@ -82,13 +91,14 @@ export default function WatchlistPage() {
           {anchors.length ? (
             <div className="overflow-x-auto" role="region" aria-label="Reviewed anchors" tabIndex={0}>
               <table className="w-full min-w-[440px] text-left text-sm">
+                <caption className="sr-only">Reviewed anchors available to bookmark</caption>
                 <thead><tr className="border-b border-[var(--ghost)]">
                   <th scope="col" className="p-3">Name</th><th scope="col" className="p-3">Home domain</th><th scope="col" className="p-3">Action</th>
                 </tr></thead>
                 <tbody>{anchors.map((anchor) => {
                   const id = `anchor-${anchor.slug}`;
                   return <tr key={id} className="border-b border-[var(--ghost)]">
-                    <td className="p-3"><Link href={`/anchors/${anchor.slug}`} className="underline underline-offset-4">{anchor.name}</Link></td>
+                    <th scope="row" className="p-3 font-normal"><Link href={`/anchors/${anchor.slug}`} className="underline underline-offset-4">{anchor.name}</Link></th>
                     <td className="break-all p-3 text-[var(--muted)]">{anchor.homeDomain}</td>
                     <td className="p-3"><button type="button" disabled={!watchlist || isSaved(id)} onClick={() => add({ id, type: "anchor", slug: anchor.slug, name: anchor.name })}
                       className="rounded border border-[var(--ghost)] px-3 py-2 focus-visible:outline-2 disabled:opacity-50" aria-label={`Add ${anchor.name} to watchlist`}>
@@ -110,6 +120,7 @@ export default function WatchlistPage() {
           {corridors.length ? (
             <div className="overflow-x-auto" role="region" aria-label="Reviewed corridors" tabIndex={0}>
               <table className="w-full min-w-[440px] text-left text-sm">
+                <caption className="sr-only">Reviewed corridors available to bookmark</caption>
                 <thead><tr className="border-b border-[var(--ghost)]">
                   <th scope="col" className="p-3">Source</th><th scope="col" className="p-3">Destination</th><th scope="col" className="p-3">Action</th>
                 </tr></thead>
@@ -117,7 +128,7 @@ export default function WatchlistPage() {
                   const id = `corridor-${corridor.slug}`;
                   const label = `${corridor.sourceAsset} (${corridor.sourceCountry}) → ${corridor.destinationAsset} (${corridor.destinationCountry})`;
                   return <tr key={id} className="border-b border-[var(--ghost)]">
-                    <td className="p-3"><Link href={`/corridors/${corridor.slug}`} className="underline underline-offset-4">{corridor.sourceAsset} · {corridor.sourceCountry}</Link></td>
+                    <th scope="row" className="p-3 font-normal"><Link href={`/corridors/${corridor.slug}`} className="underline underline-offset-4">{corridor.sourceAsset} · {corridor.sourceCountry}</Link></th>
                     <td className="p-3">{corridor.destinationAsset} · {corridor.destinationCountry}</td>
                     <td className="p-3"><button type="button" disabled={!watchlist || isSaved(id)} onClick={() => add({ id, type: "corridor", slug: corridor.slug, name: label })}
                       className="rounded border border-[var(--ghost)] px-3 py-2 focus-visible:outline-2 disabled:opacity-50" aria-label={`Add ${label} to watchlist`}>

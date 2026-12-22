@@ -1,6 +1,21 @@
 
 import { publicApiErrorResult } from "@/lib/api/errors";
+import { API_SECURITY_HEADERS } from "@/lib/security/browserHeaders";
 import type { PublicApiErrorCode } from "@/types/api/errors";
+
+export const PUBLIC_API_EXPOSED_HEADERS = Object.freeze([
+  "X-Evidence-State",
+  "X-Evidence-Generated-At",
+  "X-Evidence-Expires-At",
+  "X-Evidence-Source-Time",
+  "Warning",
+] as const);
+
+export const PUBLIC_API_CORS_HEADERS: Readonly<Record<string, string>> =
+  Object.freeze({
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Expose-Headers": PUBLIC_API_EXPOSED_HEADERS.join(", "),
+  });
 
 export type PublicApiHttpResult = Readonly<{
   status: number;
@@ -10,7 +25,10 @@ export type PublicApiHttpResult = Readonly<{
 export function clientDisconnectedResponse(): Response {
   return new Response(null, {
     status: 499,
-    headers: { "Cache-Control": "no-store" },
+    headers: {
+      ...PUBLIC_API_CORS_HEADERS,
+      "Cache-Control": "no-store",
+    },
   });
 }
 
@@ -45,12 +63,22 @@ export function publicApiJsonResponse(
   const mergedHeaders: Record<string, string> = {};
 
   for (const [key, value] of Object.entries(headers)) {
-    if (isError && key.toLowerCase() === "cache-control") {
+    const lowerKey = key.toLowerCase();
+    if (isError && lowerKey === "cache-control") {
+      continue;
+    }
+    if (
+      lowerKey === "access-control-allow-origin" ||
+      lowerKey === "access-control-expose-headers" ||
+      lowerKey === "access-control-allow-credentials"
+    ) {
       continue;
     }
 
     mergedHeaders[key] = value;
   }
+
+  Object.assign(mergedHeaders, PUBLIC_API_CORS_HEADERS);
 
   const hasCacheControl = Object.keys(mergedHeaders).some(
     (key) => key.toLowerCase() === "cache-control",
@@ -58,6 +86,10 @@ export function publicApiJsonResponse(
 
   if (isError || !hasCacheControl) {
     mergedHeaders["Cache-Control"] = "no-store";
+  }
+
+  for (const [key, value] of Object.entries(API_SECURITY_HEADERS)) {
+    mergedHeaders[key] = value;
   }
 
   return Response.json(result.body, {
