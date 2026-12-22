@@ -5,6 +5,9 @@ import type { RateEngineFailure } from "@/types/rates";
 export type ScheduledRateFailure = RateEngineFailure | RatePreparationFailure | Readonly<{
   phase: "PREPARATION";
   code: "LIVE_RATE_PREPARATION_FAILURE";
+}> | Readonly<{
+  phase: "FAILURE_TRACKING";
+  code: "FAILURE_TRACKING_FAILURE";
 }>;
 
 export type ScheduledReputationFailure = Readonly<{

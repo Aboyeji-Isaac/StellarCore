@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import type { CorridorRegistryEntry } from "@/types/corridor";
+import { EvidenceTicker } from "./EvidenceTicker";
 import { LandingAnimationGate } from "./LandingAnimationGate";
 import { NetworkMap } from "./NetworkMap";
 export { NetworkMap } from "./NetworkMap";
@@ -10,29 +11,6 @@ type ReviewedCorridor = Pick<
   CorridorRegistryEntry,
   "slug" | "assetCodeFrom" | "countryFrom" | "assetCodeTo" | "countryTo"
 >;
-
-const INSPECTION_AREAS = Object.freeze([
-  Object.freeze({
-    area: "Anchors",
-    title: "Reviewed identities",
-    detail: "Advertised interfaces",
-  }),
-  Object.freeze({
-    area: "Corridors",
-    title: "Persisted associations",
-    detail: "Anchor relationships",
-  }),
-  Object.freeze({
-    area: "Rate evidence",
-    title: "Stored observations",
-    detail: "Freshness and eligibility",
-  }),
-  Object.freeze({
-    area: "Reputation",
-    title: "Evidence-aware evaluation",
-    detail: "Null when unsupported",
-  }),
-]);
 
 const EVIDENCE_PRINCIPLES = Object.freeze([
   Object.freeze({
@@ -121,37 +99,6 @@ function Hero({ reviewedCorridors }: { reviewedCorridors: readonly ReviewedCorri
         <span>Inspect the model</span>
         <i />
       </a>
-    </section>
-  );
-}
-
-function EvidenceTicker() {
-  return (
-    <section className="rate-section" id="evidence-model" aria-label="StellarCore evidence model">
-      <div className="section-intro">
-        <span className="eyebrow">What you can inspect</span>
-        <p>Four read-only views of persisted Stellar network evidence.</p>
-      </div>
-      <div className="ticker-window">
-        <div className="ticker-track">
-          {INSPECTION_AREAS.map((item, index) => (
-            <article className="rate-item" key={`${item.area}-${index}`}>
-              <span>{item.area}</span>
-              <strong>{item.title}</strong>
-              <small>{item.detail}</small>
-            </article>
-          ))}
-          <div aria-hidden="true" className="contents">
-            {INSPECTION_AREAS.map((item, index) => (
-              <article className="rate-item" key={`${item.area}-dup-${index}`}>
-                <span>{item.area}</span>
-                <strong>{item.title}</strong>
-                <small>{item.detail}</small>
-              </article>
-            ))}
-          </div>
-        </div>
-      </div>
     </section>
   );
 }

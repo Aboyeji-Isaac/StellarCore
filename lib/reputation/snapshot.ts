@@ -37,6 +37,13 @@ export const REPUTATION_SNAPSHOT_MAX_ATTEMPTS = 3;
 /** Bounded interactive-transaction lifetime for the evidence snapshot read. */
 const SNAPSHOT_TRANSACTION_TIMEOUT_MS = 10_000;
 const SNAPSHOT_TRANSACTION_MAX_WAIT_MS = 2_000;
+const MAX_NESTED_ERROR_DEPTH = 8;
+const TRANSIENT_SNAPSHOT_ERROR_CODES = new Set([
+  "40001",
+  "40P01",
+  "55P03",
+  "P2034",
+]);
 
 export type ReputationSnapshotErrorCode =
   | "EVIDENCE_READ_FAILURE"
@@ -54,6 +61,8 @@ export type ReputationSnapshotRead<T> =
   | Readonly<{
       ok: true;
       value: T;
+      /** Number of complete snapshot attempts made before success. */
+      attempts: number;
       /** Snapshot identity available to #134's evidence-manifest persistence. */
       snapshot: ReputationSnapshotContext;
     }>
@@ -102,6 +111,7 @@ export async function readInReputationSnapshot<T>(
       return Object.freeze({
         ok: true,
         value: result.value,
+        attempts: attempt,
         snapshot: Object.freeze({
           snapshotId: result.identity.snapshotId,
           readAt: result.identity.readAt,
@@ -174,12 +184,37 @@ export function isReputationSnapshotAbort(error: unknown): boolean {
  * fails immediately so callers never silently reread a different snapshot.
  */
 export function isTransientSnapshotError(error: unknown): boolean {
-  const sqlState = readSqlState(error);
-  return sqlState === "40001" || sqlState === "40P01" || sqlState === "55P03";
+  const visited = new Set<object>();
+  const pending: Array<{ value: unknown; depth: number }> = [{ value: error, depth: 0 }];
+
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (!current || current.depth >= MAX_NESTED_ERROR_DEPTH) continue;
+
+    const { value, depth } = current;
+    if (typeof value !== "object" || value === null || visited.has(value)) continue;
+    visited.add(value);
+
+    if (hasTransientCode(value)) return true;
+
+    const nested = value as Readonly<Record<string, unknown>>;
+    for (const key of ["cause", "originalError", "driverError", "driverAdapterError", "meta"]) {
+      if (nested[key] !== undefined && nested[key] !== null) {
+        pending.push({ value: nested[key], depth: depth + 1 });
+      }
+    }
+  }
+
+  return false;
 }
 
-function readSqlState(error: unknown): string | null {
-  if (typeof error !== "object" || error === null) return null;
-  const code = (error as { code?: unknown }).code;
-  return typeof code === "string" ? code : null;
+function hasTransientCode(value: object): boolean {
+  const nested = value as Readonly<Record<string, unknown>>;
+  for (const key of ["code", "originalCode", "sqlState"]) {
+    const code = nested[key];
+    if (typeof code === "string" && TRANSIENT_SNAPSHOT_ERROR_CODES.has(code)) {
+      return true;
+    }
+  }
+  return false;
 }
