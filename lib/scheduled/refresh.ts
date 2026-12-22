@@ -36,13 +36,21 @@ export async function runScheduledRefresh(
   const runId = dependencies.runId ?? randomUUID();
   const attempt = dependencies.attempt ?? 1;
   let rates: ScheduledRefreshResult["rates"];
+  let failureTrackingFailed = false;
 
   try {
     const summary = await dependencies.snapshotRates();
     const suppressions = dependencies.suppressions ?? PRISMA_SUPPRESSION_REPOSITORY;
-    await recordPermanentFailures(summary, suppressions, startedAt);
-    await clearFailureCountsAfterSuccess(summary, suppressions);
     rates = toScheduledRates(summary);
+
+    try {
+      await recordPermanentFailures(summary, suppressions, startedAt);
+    } catch {
+      failureTrackingFailed = true;
+      rates = withFailureTrackingFailure(rates);
+    }
+
+    await clearFailureCountsAfterSuccess(summary, suppressions);
   } catch {
     rates = preparationFailure();
   }
@@ -51,7 +59,7 @@ export async function runScheduledRefresh(
   const completedAt = dependencies.now();
 
   return Object.freeze({
-    ok: rates.failed === 0 && reputation.failed === 0,
+    ok: !failureTrackingFailed && rates.failed === 0 && reputation.failed === 0,
     runId,
     startedAt: startedAt.toISOString(),
     completedAt: completedAt.toISOString(),
@@ -144,6 +152,19 @@ async function clearFailureCountsAfterSuccess(
       // reset is retried on the source's next successful capture.
     }
   }
+}
+
+function withFailureTrackingFailure(
+  rates: ScheduledRefreshResult["rates"],
+): ScheduledRefreshResult["rates"] {
+  const failure: ScheduledRateFailure = Object.freeze({
+    phase: "FAILURE_TRACKING",
+    code: "FAILURE_TRACKING_FAILURE",
+  });
+  return Object.freeze({
+    ...rates,
+    failures: Object.freeze([...rates.failures, failure]),
+  });
 }
 
 function preparationFailure(): ScheduledRefreshResult["rates"] {

@@ -89,10 +89,20 @@ main { position: relative; width: 100%; overflow: clip; }
 .scroll-cue i { width: 1px; height: 38px; background: linear-gradient(var(--accent), transparent); }
 
 .rate-section { padding: 125px 0 145px; border-top: 1px solid var(--ghost); }
-.section-intro { padding: 0 3vw 4rem; display: grid; grid-template-columns: 1fr 1fr; }
+.section-intro { padding: 0 3vw 2rem; display: grid; grid-template-columns: 1fr 1fr; }
 .section-intro p { margin: 0; max-width: 560px; font-family: var(--display); font-size: clamp(1.8rem, 2.55vw, 3rem); line-height: 1.08; letter-spacing: -.035em; }
 .ticker-window { overflow: hidden; border-top: 1px solid var(--ghost); border-bottom: 1px solid var(--ghost); }
-.ticker-track { display: flex; width: max-content; will-change: transform; }
+.ticker-controls { display: flex; justify-content: flex-end; padding: 0 3vw 1rem; }
+.ticker-controls button { border: 1px solid var(--ghost); border-radius: 999px; padding: .55rem 1rem; color: var(--white); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+.ticker-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ticker-track { display: flex; width: max-content; will-change: transform; animation: evidence-ticker-scroll 25s linear infinite; }
+.ticker-window:hover .ticker-track,
+.ticker-window:focus-within .ticker-track,
+.rate-section[data-manually-paused="true"] .ticker-track { animation-play-state: paused; }
+.ticker-window:hover,
+.ticker-window:focus-within,
+.rate-section[data-manually-paused="true"] .ticker-window { overflow-x: auto; scrollbar-width: thin; }
+@keyframes evidence-ticker-scroll { to { transform: translateX(-50%); } }
 .rate-item { width: clamp(280px, 26vw, 410px); padding: 2.1rem 2.4rem; display: grid; gap: .7rem; border-right: 1px solid var(--ghost); }
 .rate-item span { color: var(--muted); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; }
 .rate-item strong { font: 400 clamp(1.65rem, 2.35vw, 2.7rem)/1 var(--display); letter-spacing: -.04em; }
@@ -219,6 +229,8 @@ main { position: relative; width: 100%; overflow: clip; }
   .route-readout { right: 0; bottom: 7%; max-width: 190px; }
   .route-readout strong { font-size: .9rem; }
   .rate-section { padding-block: 110px; }
+  .ticker-window { overflow-x: auto; }
+  .ticker-controls { padding-inline: 5vw; }
   .section-intro { padding-inline: 5vw; }
   .system-section { padding-inline: 5vw; }
   .step-orbit { right: -25%; }
@@ -237,7 +249,8 @@ main { position: relative; width: 100%; overflow: clip; }
   html { scroll-behavior: auto; }
   .landing-page, .landing-page a { cursor: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .ticker-track { transform: none !important; }
+  .ticker-controls { display: none; }
+  .ticker-track { animation: none !important; transform: none !important; }
   .ticker-window { overflow-x: auto; }
 }
 

@@ -805,7 +805,12 @@ Body mirrors `ScheduledRefreshResult` (`types/scheduled.ts`), bounded JSON:
 ```
 
 Partial failures keep `ok: false` and report per-phase counts and failure
-lists.
+lists. A failure to persist deterministic-source failure tracking is reported
+as an additional rate failure with
+`{ "phase": "FAILURE_TRACKING", "code": "FAILURE_TRACKING_FAILURE" }`;
+it does not replace the capture counts or source failures. This tracking
+failure is a separate report entry and does not increase the captured-rate
+`failed` count.
 
 ### 500 Internal Server Error
 

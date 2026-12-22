@@ -6,6 +6,10 @@ const landingPageSource = readFileSync(
   new URL("../../../components/landing/LandingPage.tsx", import.meta.url),
   "utf8",
 );
+const evidenceTickerSource = readFileSync(
+  new URL("../../../components/landing/EvidenceTicker.tsx", import.meta.url),
+  "utf8",
+);
 const networkMapSource = readFileSync(
   new URL("../../../components/landing/NetworkMap.tsx", import.meta.url),
   "utf8",
@@ -18,7 +22,7 @@ const landingGateSource = readFileSync(
   new URL("../../../components/landing/LandingAnimationGate.tsx", import.meta.url),
   "utf8",
 );
-const landingSource = [landingPageSource, networkMapSource, landingAnimationSource].join("\n");
+const landingSource = [landingPageSource, evidenceTickerSource, networkMapSource, landingAnimationSource].join("\n");
 const worldMapGeometrySource = readFileSync(
   new URL("../../../components/landing/worldMapGeometry.ts", import.meta.url),
   "utf8",
@@ -181,8 +185,6 @@ test("evidence ticker hides duplicate loop items from screen readers with aria-h
   assert.doesNotMatch(landingSource, /const stream = \[\.\.\.INSPECTION_AREAS/);
 });
 
-
-
 test("landing content and map are server rendered while animation stays deferred", () => {
   assert.doesNotMatch(landingPageSource, /^(?:\"use client\"|import \{[^}]*useRef)/m);
   assert.doesNotMatch(landingPageSource, /from [\"']@\/lib\/gsap/);
@@ -192,4 +194,18 @@ test("landing content and map are server rendered while animation stays deferred
   assert.match(landingGateSource, /setTimeout\(\(\) =>/);
   assert.match(landingGateSource, /import\(\"\.\/landing-animation\"\)/);
   assert.match(landingAnimationSource, /gsap\.registerPlugin\(ScrollTrigger\)/);
+});
+
+test("evidence ticker can be manually paused, pauses on hover or focus, and remains readable without motion", () => {
+  assert.match(landingSource, /useState\(false\)/);
+  assert.match(landingSource, /setManuallyPaused\(\(paused\) => !paused\)/);
+  assert.match(landingSource, /aria-label=\{manuallyPaused \? "Play evidence strip" : "Pause evidence strip"\}/);
+  assert.match(landingSource, /data-manually-paused=\{manuallyPaused\}/);
+  assert.match(landingSource, /role="region"[\s\S]*?tabIndex=\{0\}/);
+  assert.match(globalStyles, /\.ticker-window:hover \.ticker-track/);
+  assert.match(globalStyles, /\.ticker-window:focus-within \.ticker-track/);
+  assert.match(globalStyles, /animation-play-state: paused/);
+  assert.match(globalStyles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.ticker-controls \{ display: none; \}/);
+  assert.match(globalStyles, /@media \(max-width: 560px\)[\s\S]*?\.ticker-window \{ overflow-x: auto; \}/);
+  assert.match(landingSource, /aria-hidden="true"[^>]*>[\s\S]*?INSPECTION_AREAS\.map\(/);
 });
