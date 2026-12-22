@@ -11,6 +11,7 @@ with your pull request.
 
 ### Added
 
+- Corridor pages compare every reviewed anchor side by side, listed alphabetically with no ranking: indicative rate with its unit, freshness and capture time, last recorded sync status and advertised SEPs. Anchors without a rate show "No evidence", and rates show "Unavailable" when they fail to load (#774).
 - Read-only Atom feed of a corridor's recorded rate observations at `/corridors/<slug>/feed.xml`, linked from the corridor page, rate limited, and marked when served from a saved older copy (#792).
 - Anchor pages show the service addresses, listed assets with issuers, and network each anchor publishes in its `stellar.toml`, saved from the last successful sync with an additive migration and one optional `publishedDetails` field on the anchor detail response (#791).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
