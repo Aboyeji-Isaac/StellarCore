@@ -101,6 +101,7 @@ export type PublicAnchorDetail = Readonly<{
 export type PublicAnchorsResponse = Readonly<{
   anchors: readonly PublicAnchorSummary[];
   count: number;
+  total?: number;
 }>;
 
 export type PublicAnchorResponse = Readonly<{

@@ -16,7 +16,6 @@ export function animateLanding(root: HTMLElement) {
         desktop: boolean;
       };
       if (!motion) return;
-      if (desktop) root.classList.add("landing-animations-ready");
 
       const introText = gsap.utils.toArray<HTMLElement>(
         ".hero h1, .hero-kicker span, .hero-bottom p, .hero-bottom a, .evidence-note",
@@ -24,10 +23,10 @@ export function animateLanding(root: HTMLElement) {
       );
       const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
       intro
-        .from(introText, { y: 16, autoAlpha: 0, duration: 0.8, stagger: 0.06 })
-        .from(".network-map", { scale: 0.92, autoAlpha: 0, duration: 1.2 }, "-=0.55")
-        .from(".reveal-item", { y: 18, autoAlpha: 0, duration: 0.7, stagger: 0.08 }, "-=0.65")
-        .from("[data-nav]", { y: -20, autoAlpha: 0, duration: 0.7 }, "-=0.5");
+        .from(introText, { y: 16, opacity: 0, duration: 0.8, stagger: 0.06 })
+        .from(".network-map", { scale: 0.92, opacity: 0, duration: 1.2 }, "-=0.55")
+        .from(".reveal-item", { y: 18, opacity: 0, duration: 0.7, stagger: 0.08 }, "-=0.65")
+        .from("[data-nav]", { y: -20, opacity: 0, duration: 0.7 }, "-=0.5");
 
       const scrollText = gsap.utils.toArray<HTMLElement>(
         [
@@ -57,7 +56,7 @@ export function animateLanding(root: HTMLElement) {
       scrollText.forEach((element) => {
         gsap.from(element, {
           y: 16,
-          autoAlpha: 0,
+          opacity: 0,
           duration: 0.7,
           ease: "power3.out",
           scrollTrigger: { trigger: element, start: "top 88%", once: true },
@@ -66,8 +65,8 @@ export function animateLanding(root: HTMLElement) {
 
       const mapIntro = gsap.timeline({ delay: 0.35 });
       mapIntro
-        .from(".map-graticule path", { autoAlpha: 0, duration: 0.8, ease: "power2.out" })
-        .from(".world-land path", { y: 4, autoAlpha: 0, duration: 0.9, ease: "power2.out" }, "-=0.5")
+        .from(".map-graticule path", { opacity: 0, duration: 0.8, ease: "power2.out" })
+        .from(".world-land path", { y: 4, opacity: 0, duration: 0.9, ease: "power2.out" }, "-=0.5")
         .from(
           ".configuration-country circle, .configuration-country line",
           {
@@ -98,17 +97,14 @@ export function animateLanding(root: HTMLElement) {
         )
         .from(
           ".map-country-label, .map-evidence-key, .map-corridor-list, .route-readout",
-          { y: 5, autoAlpha: 0, duration: 0.55, stagger: 0.04, ease: "power2.out" },
+          { y: 5, opacity: 0, duration: 0.55, stagger: 0.04, ease: "power2.out" },
           "-=0.45",
         );
-
-      const ticker = root.querySelector<HTMLElement>(".ticker-track");
-      if (ticker) gsap.to(ticker, { xPercent: -50, duration: 25, repeat: -1, ease: "none" });
 
       root.querySelectorAll<HTMLElement>(".system-step").forEach((step) => {
         gsap.from(step.children, {
           y: 44,
-          autoAlpha: 0,
+          opacity: 0,
           stagger: 0.08,
           duration: 0.8,
           ease: "power3.out",
@@ -135,42 +131,9 @@ export function animateLanding(root: HTMLElement) {
           });
         }
 
-        const cursor = root.querySelector<HTMLElement>(".cursor");
-        let removeCursorListeners = () => {};
-        if (cursor) {
-          const xTo = gsap.quickTo(cursor, "x", { duration: 0.35, ease: "power3.out" });
-          const yTo = gsap.quickTo(cursor, "y", { duration: 0.35, ease: "power3.out" });
-          const move = (event: PointerEvent) => {
-            xTo(event.clientX);
-            yTo(event.clientY);
-          };
-          window.addEventListener("pointermove", move);
-          const interactive = gsap.utils.toArray<HTMLElement>("a, .anchor-card", root);
-          const enter = () => cursor.classList.add("is-active");
-          const leave = () => cursor.classList.remove("is-active");
-          interactive.forEach((item) => {
-            item.addEventListener("pointerenter", enter);
-            item.addEventListener("pointerleave", leave);
-          });
-          removeCursorListeners = () => {
-            window.removeEventListener("pointermove", move);
-            interactive.forEach((item) => {
-              item.removeEventListener("pointerenter", enter);
-              item.removeEventListener("pointerleave", leave);
-            });
-          };
-        }
-        return () => {
-          root.classList.remove("landing-animations-ready");
-          removeCursorListeners();
-        };
       }
-      return () => root.classList.remove("landing-animations-ready");
     },
   );
 
-  return () => {
-    mm.revert();
-    root.classList.remove("landing-animations-ready");
-  };
+  return () => mm.revert();
 }
