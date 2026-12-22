@@ -68,7 +68,7 @@ export async function getCorridorsApiResult(
 
   const evaluatedAt = dependencies.now?.() ?? new Date();
   const store = dependencies.staleEvidenceStore ?? FILE_STALE_EVIDENCE_STORE;
-  const snapshotKey = `corridors:v1:${JSON.stringify(parsed.pagination)}`;
+  const snapshotKey = `corridors:v2:${JSON.stringify(parsed.pagination)}`;
   try {
     const repository = dependencies.repository
       ?? PRISMA_CORRIDOR_DIRECTORY_REPOSITORY;
@@ -77,6 +77,7 @@ export async function getCorridorsApiResult(
     const response = Object.freeze({
       corridors,
       count: corridors.length,
+      total: body.total,
     });
     await saveLastKnownGoodEvidence(store, snapshotKey, response, [], evaluatedAt);
     return Object.freeze({
@@ -168,7 +169,11 @@ export function serializeCorridors(
       anchorCount: record.anchorCount,
     }) satisfies PublicCorridor));
 
-  return Object.freeze({ corridors, count: corridors.length });
+  return Object.freeze({
+    corridors,
+    count: corridors.length,
+    total: corridors.length,
+  });
 }
 
 export function serializeCorridorDetail(

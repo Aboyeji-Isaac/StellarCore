@@ -27,6 +27,7 @@ export type PublicCorridorsResponse = Readonly<{
   degraded?: StaleEvidenceMetadata;
   corridors: readonly PublicCorridor[];
   count: number;
+  total?: number;
 }>;
 
 export type PublicCorridorResponse = Readonly<{

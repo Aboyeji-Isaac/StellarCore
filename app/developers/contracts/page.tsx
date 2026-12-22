@@ -149,7 +149,7 @@ export default function ContractsBrowserPage() {
         </div>
 
         {/* Filter Toolbar */}
-        <section aria-label="Fixture filters" className="mt-6 flex flex-wrap items-center gap-4 border-b border-[var(--border)] pb-6">
+        <section aria-label="Fixture filters" className="mt-6 flex flex-wrap items-center gap-4 border-b border-[var(--ghost)] pb-6">
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor={domainFilterId} className="text-xs font-medium text-[var(--muted)]">
               Domain:
@@ -159,7 +159,7 @@ export default function ContractsBrowserPage() {
               value={selectedDomain}
               onChange={(e) => setSelectedDomain(e.target.value as ContractDomain | "all")}
               aria-label="Filter fixtures by domain"
-              className="rounded-md border border-[var(--border)] bg-zinc-900 px-3 py-1.5 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="rounded-md border border-[var(--ghost)] bg-zinc-900 px-3 py-1.5 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <option value="all">All Domains ({ALLOWLISTED_FIXTURES.length})</option>
               {DOMAINS.map((domain) => (
@@ -180,7 +180,7 @@ export default function ContractsBrowserPage() {
               value={selectedState}
               onChange={(e) => setSelectedState(e.target.value as FixtureResponseState | "all")}
               aria-label="Filter fixtures by response state"
-              className="rounded-md border border-[var(--border)] bg-zinc-900 px-3 py-1.5 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="rounded-md border border-[var(--ghost)] bg-zinc-900 px-3 py-1.5 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <option value="all">All States</option>
               <option value="success">Success</option>
@@ -203,7 +203,7 @@ export default function ContractsBrowserPage() {
           {/* Fixture Selector Sidebar */}
           <nav
             aria-label="Contract Fixture List"
-            className="lg:col-span-5 max-h-[640px] overflow-y-auto rounded-xl border border-[var(--border)] bg-zinc-950/60 p-2"
+            className="lg:col-span-5 max-h-[640px] overflow-y-auto rounded-xl border border-[var(--ghost)] bg-zinc-950/60 p-2"
           >
             {filteredFixtures.length === 0 ? (
               <p className="p-4 text-center text-xs text-[var(--muted)]">
@@ -258,11 +258,11 @@ export default function ContractsBrowserPage() {
           {/* Fixture Detail Viewer */}
           <section
             aria-labelledby="fixture-detail-heading"
-            className="lg:col-span-7 flex flex-col rounded-xl border border-[var(--border)] bg-zinc-950/80 p-5"
+            className="lg:col-span-7 flex flex-col rounded-xl border border-[var(--ghost)] bg-zinc-950/80 p-5"
           >
             {currentFixture ? (
               <>
-                <header className="border-b border-[var(--border)] pb-4">
+                <header className="border-b border-[var(--ghost)] pb-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2
                       id="fixture-detail-heading"

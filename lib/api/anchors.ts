@@ -62,7 +62,7 @@ export async function getAnchorsApiResult(
 
   const evaluatedAt = dependencies.now?.() ?? new Date();
   const store = dependencies.staleEvidenceStore ?? FILE_STALE_EVIDENCE_STORE;
-  const snapshotKey = `anchors:v1:${JSON.stringify(parsed.pagination)}`;
+  const snapshotKey = `anchors:v2:${JSON.stringify(parsed.pagination)}`;
   try {
     const repository = dependencies.repository
       ?? PRISMA_ANCHOR_DIRECTORY_REPOSITORY;
@@ -71,6 +71,7 @@ export async function getAnchorsApiResult(
     const response = Object.freeze({
       anchors,
       count: anchors.length,
+      total: body.total,
     });
     await saveLastKnownGoodEvidence(store, snapshotKey, response, [], evaluatedAt);
     return Object.freeze({
@@ -165,7 +166,11 @@ export function serializeAnchors(
       }) satisfies PublicAnchorSummary;
     }));
 
-  return Object.freeze({ anchors, count: anchors.length });
+  return Object.freeze({
+    anchors,
+    count: anchors.length,
+    total: anchors.length,
+  });
 }
 
 export function serializeAnchorDetail(

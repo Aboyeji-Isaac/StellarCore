@@ -123,7 +123,8 @@ Derived from `serializeAnchors` in `lib/api/anchors.ts` and its unit tests.
       "corridorCount": 1
     }
   ],
-  "count": 1
+  "count": 1,
+  "total": 1
 }
 ```
 
@@ -133,10 +134,13 @@ Notes on the fields:
 - `seps` is sorted ascending and deduplicated.
 - `isTransferCapable` is derived from the persisted SEP numbers
   (`SEP-6`, `SEP-24`, or `SEP-31`), never stored.
+- `count` is the number of anchors in this response. `total` (additive) is the
+  number of anchors in the whole directory, before `limit` and `offset`, so a
+  client can tell how many pages there are. Without pagination they are equal.
 - The empty directory is still a `200`:
 
 ```json
-{ "anchors": [], "count": 0 }
+{ "anchors": [], "count": 0, "total": 0 }
 ```
 
 ### 500 Internal Server Error
@@ -275,14 +279,18 @@ Derived from `serializeCorridors` in `lib/api/corridors.ts`.
       "anchorCount": 1
     }
   ],
-  "count": 1
+  "count": 1,
+  "total": 1
 }
 ```
+
+`count` is the number of corridors in this response; `total` (additive) is the
+number in the whole directory before `limit` and `offset`.
 
 Empty directory:
 
 ```json
-{ "corridors": [], "count": 0 }
+{ "corridors": [], "count": 0, "total": 0 }
 ```
 
 ### 500 Internal Server Error
@@ -808,7 +816,12 @@ Body mirrors `ScheduledRefreshResult` (`types/scheduled.ts`), bounded JSON:
 ```
 
 Partial failures keep `ok: false` and report per-phase counts and failure
-lists.
+lists. A failure to persist deterministic-source failure tracking is reported
+as an additional rate failure with
+`{ "phase": "FAILURE_TRACKING", "code": "FAILURE_TRACKING_FAILURE" }`;
+it does not replace the capture counts or source failures. This tracking
+failure is a separate report entry and does not increase the captured-rate
+`failed` count.
 
 ### 500 Internal Server Error
 

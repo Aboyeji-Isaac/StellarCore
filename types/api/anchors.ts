@@ -104,6 +104,7 @@ export type PublicAnchorsResponse = Readonly<{
   degraded?: StaleEvidenceMetadata;
   anchors: readonly PublicAnchorSummary[];
   count: number;
+  total?: number;
 }>;
 
 export type PublicAnchorResponse = Readonly<{
