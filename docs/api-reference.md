@@ -1,6 +1,6 @@
 # Public API Reference
 
-**Machine-readable OpenAPI specification:** [`public/openapi.json`](../public/openapi.json), served at `/openapi.json`. `npm run audit:openapi` (also run by the unit tests) checks it against every contract fixture.
+**Machine-readable OpenAPI specification:** [`public/openapi.json`](../public/openapi.json), served at `/openapi.json`. The unit tests (and `node --import tsx scripts/audit-openapi.ts`) check it against every contract fixture.
 
 The OpenAPI 3.1 specification can be imported into Swagger UI, Postman, Insomnia,
 and other OpenAPI-compatible tools for interactive exploration and client generation.

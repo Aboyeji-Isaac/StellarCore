@@ -17,7 +17,6 @@
     "test:faults": "node --import tsx --test tests/faults/rateEngineFaults.test.ts tests/faults/reputationFaults.test.ts tests/faults/scheduledCycleFaults.test.ts",
     "audit:config": "node --import tsx scripts/audit-configuration.ts",
     "audit:compatibility": "node --import tsx scripts/audit-compatibility.ts",
-    "audit:openapi": "node --import tsx scripts/audit-openapi.ts",
     "audit:integrity": "node --import tsx scripts/audit-integrity.ts",
     "audit:sql": "node --import tsx scripts/audit-raw-sql.ts",
     "audit:docs": "node --import tsx scripts/audit-docs.ts",
