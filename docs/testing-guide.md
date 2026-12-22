@@ -138,3 +138,165 @@ Use explicit status codes, headers, and bodies to model timeout, malformed
 JSON, and upstream errors. Do not weaken production validation just to make a
 test pass. Live integrations belong in an explicitly configured integration
 environment and must not run as part of the default unit suite.
+
+## Commands
+
+> Moved from the project README (#898) so the README stays short.
+#### Running Sync Jobs Locally
+
+```bash
+# Bootstrap the reviewed anchor and corridor registry
+npm run bootstrap:registry
+
+# Manually verify reviewed live SEP-38 sources and append snapshots
+npm run snapshot:rates
+
+# Read the latest persisted rate per independent anchor without writing
+npm run verify:latest-rates
+
+# Recompute current reputation rows from the local database
+npm run verify:reputation
+
+# Fill a local development database with deterministic made-up evidence
+npm run sample:data
+
+# Print a human-readable summary of the checked-in registries
+npm run registry:print
+```
+
+`sample:data` is for local development only. It refuses non-development
+runtimes, non-development database stamps, remote database hosts, and databases
+containing evidence not created by the command. The filled rates and reputation
+records are made up and must never be used as evidence or for operational
+decisions. Stamp the database before the first run:
+
+```bash
+STELLARCORE_STAMP_ENVIRONMENT=development STELLARCORE_ENVIRONMENT=development npm run stamp:environment
+npm run sample:data
+```
+
+#### Running Tests
+
+See [docs/testing-guide.md](testing-guide.md) for test suite organization, environment isolation, and runner conventions.
+
+```bash
+# Unit and integration tests
+npm test
+
+# Pure offline audit of reviewed registry relationships
+npm run audit:config
+
+# Public API compatibility contract gate
+npm run audit:compatibility
+
+# Read-only persisted evidence integrity audit
+npm run audit:integrity
+
+# Inventory reviewed Prisma raw-SQL boundaries
+npm run audit:sql
+
+# Check Markdown links for missing files and headings
+npm run audit:docs
+
+# Update canonical API contract fixtures (intentional reviewed changes only)
+npm run contract:update
+
+# Human-readable inspection of the checked-in anchor/corridor registry
+npm run registry:print
+
+# Type check only
+npx tsc --noEmit
+
+# Opt-in live SEP-10 verification against the official Stellar test anchor
+npm run verify:sep10
+
+# Opt-in: latest-observation queries against a throwaway PostgreSQL database
+RUN_LATEST_OBSERVATION_DATABASE_INTEGRATION=1 DATABASE_URL=postgresql://... \
+  npm test -- tests/integration/rates/latestObservationsDifferential.database.integration.test.ts
+
+# Opt-in: reproducible latest-observation benchmark (throwaway database only)
+BENCHMARK_DATABASE_URL=postgresql://... npm run benchmark:latest-observations
+```
+
+`snapshot:rates` is an opt-in network-backed check; it discovers only reviewed
+registry sources, verifies their advertised SEP-38 pair, and appends individual
+rate snapshots. It is not run by tests, builds, postinstall, or dev startup.
+
+`audit:config` performs a pure, deterministic check of the checked-in anchor,
+corridor, membership, and reviewed rate-source relationships. It requires no
+database, network, or environment secrets. Registry bootstrap and reviewed rate
+snapshot preparation run the same preflight before operational work begins.
+Passing this audit means only that repository-controlled configuration is
+internally coherent; it does not establish current anchor reachability, SEP
+advertisement, quote availability, fresh observations, or transfer support.
+Live discovery, rate-engine validation, and persisted-association checks remain
+independent defense-in-depth boundaries.
+
+`audit:compatibility` verifies that StellarCore's public API serializers and error
+envelopes conform to versioned compatibility contracts (`contracts/api/v1/`). It
+detects accidental breaking changes such as field removals, renames, type or
+nullability regressions, status-code changes, and ordering changes. Compatible
+additive fields are reported separately. Intentional contract changes must use
+`npm run contract:update` and the reviewed manifest workflow documented in
+[`docs/api-compatibility.md`](api-compatibility.md).
+
+`audit:docs` checks every repository Markdown file for relative links to missing
+files and missing headings. It ignores code blocks, does not contact external
+sites, and reports the file, line, and link for each problem. It requires no
+database, network, or environment secrets.
+
+`registry:print` is a read-only companion to `audit:config`. It prints the
+checked-in anchors with their home domains, the corridors mapped to each anchor,
+and which corridors have a reviewed live rate source. It requires no database,
+network, or environment secrets and writes nothing. The registry does not store
+SEP support — that is discovered from each anchor's `stellar.toml` during
+`bootstrap:registry` — so the script says so rather than guessing.
+
+`verify:latest-rates` is an opt-in local database read. It selects the latest
+snapshot per independent anchor, evaluates freshness at read time, computes the
+exact median when enough sources exist, and verifies the snapshot count is
+unchanged. It performs no SEP-38 request or database write.
+
+`verify:reputation` is a local-database-only calculation for Cowrie,
+MoneyGram, and Zeam. It uses one evaluation timestamp, performs no live network
+request, upserts each anchor's single current `ReputationScore`, and prints only
+safe structured evidence and results.
+
+The latest-observation reads behind `GET /api/rates` and reputation evidence
+take the newest snapshot per anchor (or per corridor) with a bounded lateral
+lookup instead of walking each group's history. The database-backed test
+compares them against the previous `DISTINCT ON` queries, kept verbatim in
+`tests/support/legacyLatestObservationQueries.ts`, on empty groups, uneven
+histories, tied timestamps, stale-only anchors and historically associated
+anchors, then compares the complete public rate and reputation outputs at a
+fixed evaluation time. It also asserts that rows visited do not grow with
+history depth (a row count, never a wall-clock time). It is skipped unless
+`RUN_LATEST_OBSERVATION_DATABASE_INTEGRATION=1`, and it creates and removes its
+own uniquely named rows, so run it only against a database you can afford to
+write to.
+
+`benchmark:latest-observations` seeds deterministic synthetic snapshots and
+records `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` for both forms of each query
+across a history-depth sweep and a group-count sweep. It reads
+`BENCHMARK_DATABASE_URL`, never `DATABASE_URL`, refuses a database that holds
+any anchor or corridor it did not create, and deletes only its own rows. Set
+`BENCHMARK_COLD_RESTART_COMMAND` (for example `podman restart my-postgres`) to
+add a cold-`shared_buffers` measurement. Flags: `--scenario <name>`,
+`--runs <n>`, `--out <file>`, `--plans-dir <dir>`. Results, method and caveats
+are in [docs/benchmarks/latest-observations.md](benchmarks/latest-observations.md).
+It is not run by `npm test`, builds, or `postinstall`, and must never be pointed
+at production.
+
+`verify:sep10` generates an unfunded ephemeral authentication key in memory,
+prints safe verification metadata only, and never prints or persists the secret
+seed, challenge XDR, JWT, or Authorization header. It is not run by `npm test`,
+the production build, or `postinstall`.
+
+SEP-10 contract notes: the signer callback must return the challenge it was
+given with signatures added; StellarCore compares the SDK transaction hash of
+the returned body with the original challenge before any token POST. When a
+client domain was requested, the returned token's `client_domain` claim must be
+present, well formed, and equal to it; otherwise no such claim is required.
+Token claims are decoded, not cryptographically verified: decoding is not JWT
+signature verification, and the SEP-10 signing key is not assumed to be the JWT
+verification key.

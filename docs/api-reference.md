@@ -832,3 +832,202 @@ call the limiter.
   send no CORS headers.
 - **`Cache-Control: no-store`** is set on all success and error responses,
   including the 429 rate-limit response.
+
+## Endpoint notes
+
+> Moved from the project README (#898). These notes explain what each field
+> means and what each route does not do; the sections above show full
+> request and response examples.
+
+
+All public endpoints return JSON and are read-only.
+
+### Public API error contract
+
+All public API failures use one bounded envelope:
+
+The top level contains only `error`; the error object contains only stable
+`code` and bounded human-readable `message`. Successful payload shapes are
+unchanged. Unknown exceptions are reported through a server-side reporter seam
+and never serialized to clients.
+
+| HTTP | Codes |
+|---|---|
+| 400 | `missing_corridor`, `invalid_corridor`, `invalid_days`, `invalid_corridor_slug`, `invalid_anchor_slug` |
+| 404 | `anchor_not_found`, `corridor_not_found` |
+| 429 | `rate_limited` (reserved for throttling) |
+| 500 | `internal_error` |
+| 503 | `upstream_unavailable` (reserved for bounded dependency failures) |
+
+Responses never expose stack traces, ORM/database messages, raw upstream
+responses, credentials, JWTs, or private endpoint details. Dynamic evidence
+routes retain their stale-evidence response headers when serving a verified
+last-known-good payload.
+
+### `GET /api/anchors`
+
+Returns the public directory of anchors currently persisted by StellarCore,
+ordered by slug ascending. The static anchor registry is synchronization input
+only; a registry entry that has never been synchronized does not appear here.
+
+`status` is the stored result of the last synchronization/discovery condition;
+it is not a guarantee of current quote health. GET requests do not refresh it.
+`seps` contains only stored discovered SEP numbers, sorted numerically.
+`isTransferCapable` is an advertised-interface classification derived from that
+persisted SEP list: it is true only when SEP-6, SEP-24, or SEP-31 appears in
+the list from StellarCore's last successful SEP-1 synchronization. It does not
+verify current operation, authorize StellarCore to use an interface, or provide
+transfer-outcome evidence. `corridorCount` counts persisted `AnchorCorridor`
+associations, not live quotes or fresh rate sources.
+
+An empty database returns HTTP 200 with `{"anchors":[],"count":0}`.
+
+### `GET /api/anchors/[slug]`
+
+Returns one persisted anchor by its stable slug, with its synchronized corridor
+relationships ordered by corridor slug. The bounded query does not load rate
+snapshots, transfer outcomes, reputation history, or registry-only mappings.
+
+Anchor slugs must be 1–100 characters of lowercase ASCII letters or digits,
+with single hyphens as separators. Malformed slugs return HTTP 400 with
+`invalid_anchor_slug`; valid unknown slugs return HTTP 404 with
+`anchor_not_found`. Unexpected reads return HTTP 500 with `internal_error` and
+no database details. Both anchor routes are dynamic and send
+`Cache-Control: no-store`. They are GET-only and perform no synchronization,
+live SEP calls, authentication, or writes.
+
+### `GET /api/rates?corridor=<slug>`
+
+Returns the latest persisted rate observation per independent anchor for the
+requested stable corridor slug. The endpoint reads existing snapshots only and
+never performs live SEP-38 requests.
+
+Corridor labels and observation anchor identity come from the persisted
+`Corridor` and `Anchor` rows related to that evidence. Current reviewed
+candidate counts remain independently derived from static reviewed rate-source
+configuration, while freshness, eligibility, counts, and the median are
+evaluated from persisted observations at request time.
+
+When two or more fresh independent observations are persisted, a healthy
+aggregation returns HTTP 200. The following is illustrative, not current
+production state:
+
+A valid corridor with fewer than two fresh independent sources also returns
+HTTP 200, with `state: "insufficient_fresh_sources"` and `medianRate: null`.
+`reviewedCandidateConfiguration` describes only reviewed static configuration
+for the requested corridor: `candidateCount` is the number of matching reviewed
+entries, while `uniqueAnchorCount` counts the distinct anchor slugs represented
+by those entries. It is not evidence that a source is operational, has returned
+a price, or is eligible for a median. `medianRequirement` reports the
+architectural minimum fresh independent observations required for a median.
+
+The response distinguishes reviewed configuration from persisted observations:
+`sourceCount` is the number of anchors represented by the latest persisted
+observations, `freshSourceCount` is the number of those observations currently
+eligible for the median, and `state` / `medianRate` are calculated exclusively
+from that persisted freshness evidence. The current reviewed USDC/US → BRL/BR
+configuration contains one Zeam candidate, so it cannot produce a median even
+when that observation is fresh.
+
+Freshness is evaluated dynamically on every request. Responses include
+`Cache-Control: no-store` so changing source age cannot be hidden by caching.
+
+The latest rates, rate history, and reputation GETs may serve a bounded
+last-known-good response only for recognized transient PostgreSQL connectivity
+or connection-pool errors. Such responses preserve their original
+`evaluatedAt`, `computedAt`, and `capturedAt` values and include a `degraded`
+object with `state: "stale"`, the snapshot `generatedAt`, source evidence
+times, expiry, and snapshot age. They also send `X-Evidence-State: stale` and an HTTP
+`Warning: 110` header. All responses remain `no-store`. Fallback snapshots are
+never read by rate aggregation or reputation evaluation code.
+
+Errors use stable codes:
+
+| HTTP | Code | Meaning |
+|---|---|---|
+| 400 | `missing_corridor` | The corridor query parameter is absent or empty. |
+| 400 | `invalid_corridor` | The corridor slug is malformed or too long. |
+| 400 | `invalid_query` | A query parameter is repeated or unsupported. |
+| 404 | `corridor_not_found` | No persisted corridor matches the slug. |
+| 500 | `internal_error` | The persisted-rate read failed safely. |
+
+### `GET /api/rates/history?corridor=<slug>&days=<1..365>`
+
+Returns persisted rate observation history for the requested corridor over the
+selected time window (default: 30 days, 1–365 supported). The endpoint performs
+no live network or quote requests and preserves exact decimal rates, anchor
+identities, and median states (null median when insufficient fresh sources).
+Detailed response contracts and examples are documented in
+[the history route above](#get-apirateshistorycorridorslugdays1365).
+
+### `GET /api/reputation`
+
+Returns every persisted anchor in slug order with its latest persisted
+reputation evaluation, if one exists. This is a read model over `Anchor` and
+optional `ReputationScore` only: GET requests do not run the engine, inspect
+rate or transfer history, synchronize anchors, or make network calls.
+
+### `GET /api/reputation/[slug]`
+
+Returns the same bounded reputation representation for one persisted anchor.
+A valid unknown anchor returns HTTP 404 with `anchor_not_found`; a malformed
+slug returns HTTP 400 with `invalid_anchor_slug`.
+
+Public states map persisted data explicitly:
+
+| Public state | Meaning |
+|---|---|
+| `not_evaluated` | The anchor exists but has no persisted `ReputationScore`; all score, evidence, metrics, and `computedAt` fields are null. |
+| `insufficient_evidence` | The latest persisted evaluation is sparse (`INSUFFICIENT_DATA`); `score` and `scoreBand` remain null. |
+| `established` | The latest persisted evaluation is `OK`; the persisted score, band, outcome count, and metrics are returned. |
+
+`scoreBand` is lower-case `green`, `amber`, or `red`; it is mapped from the
+persisted engine result rather than recalculated. `evidence.outcomeCount` is the
+persisted score sample size. The metric fields are persisted explanatory values,
+not request-time recomputations. Component scores and corridor/freshness counts
+are not exposed because the current schema does not persist them.
+
+`computedAt` is the timestamp of the latest completed reputation evaluation, not
+a live-health timestamp. Both routes are dynamic, use `Cache-Control: no-store`,
+and return safe HTTP 500 `internal_error` responses for repository failures.
+They never expose UUIDs, database enums, raw errors, or environment values.
+
+### `GET /api/corridors`
+
+Returns the public directory of corridors currently persisted in StellarCore,
+ordered by slug ascending. This is database-backed discovery: the reviewed
+registry supplies synchronization input, while only synchronized `Corridor`
+rows appear in this response.
+
+`anchorCount` is the number of synchronized `AnchorCorridor` associations. It
+does not represent fresh rate sources, a healthy median, or anchors currently
+available for live quotes. This endpoint performs no rate reads or live Stellar
+requests.
+
+An empty database is a successful state and returns HTTP 200 with
+`{"corridors":[],"count":0}`. Unexpected database failures return HTTP 500
+with `{"error":{"code":"internal_error","message":"Unable to load corridors."}}`.
+The route is dynamic and sends `Cache-Control: no-store`, so directory changes
+are visible without relying on accidental Next.js caching.
+
+### `GET /api/corridors/[slug]`
+
+Returns one persisted corridor and the anchors linked to it through
+StellarCore's persisted reviewed configuration. The bounded read uses only the
+persisted `Corridor`, `AnchorCorridor`, and `Anchor` relationships.
+
+Associated anchors are persisted reviewed relationships, not evidence that an
+anchor is currently reachable, quoting, operational for the corridor, or able
+to provide a firm quote or transfer. `status` is persisted synchronization and
+discovery state. `seps` are persisted synchronized SEP metadata, and
+`isTransferCapable` is derived from that SEP list using SEP-6, SEP-24, or
+SEP-31; it is not current transfer availability or verified transfer success.
+
+The detail route accepts corridor slugs of 1–100 lowercase alphanumeric
+characters and single-hyphen separators. Malformed slugs return HTTP 400 with
+`invalid_corridor_slug`; valid unknown persisted corridors return HTTP 404 with
+`corridor_not_found`; unexpected reads return HTTP 500 with `internal_error`.
+A persisted corridor with no associated anchors remains a successful response
+with `anchorCount: 0` and `anchors: []`. The endpoint is GET-only, dynamic,
+uses `Cache-Control: no-store`, and performs no rate, reputation, transfer,
+authentication, or live Stellar reads.
