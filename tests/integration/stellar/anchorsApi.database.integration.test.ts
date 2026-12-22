@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 
 import { getAnchorApiResult, getAnchorsApiResult } from "@/lib/api/anchors";
+import { createPrismaAnchorDirectoryRepository } from "@/lib/api/anchorRepository";
 
 const DATABASE_INTEGRATION_ENABLED = process.env.RUN_DATABASE_INTEGRATION === "1";
 
@@ -42,9 +43,24 @@ test("persisted anchors and AnchorCorridor relations are read from the database 
       data: { anchorId: anchor.id, corridorId: corridor.id },
     });
 
-    const list = await getAnchorsApiResult();
-    const detail = await getAnchorApiResult(anchorSlug);
-    const registryOnly = await getAnchorApiResult(registryOnlySlug);
+    // The fixture is not in the real reviewed registry, so the default
+    // repository hides it (#845) ...
+    const hidden = await getAnchorApiResult(anchorSlug);
+    assert.equal(hidden.status, 404);
+    const defaultList = await getAnchorsApiResult();
+    assert.equal(defaultList.status, 200);
+    if (defaultList.status === 200) {
+      assert.equal(defaultList.body.anchors.some(({ slug }) => slug === anchorSlug), false);
+    }
+
+    // ... and a repository given the fixture as its reviewed list reads it.
+    const repository = createPrismaAnchorDirectoryRepository({
+      anchors: [anchorSlug, registryOnlySlug],
+      corridors: [corridorSlug],
+    });
+    const list = await getAnchorsApiResult({ repository });
+    const detail = await getAnchorApiResult(anchorSlug, { repository });
+    const registryOnly = await getAnchorApiResult(registryOnlySlug, { repository });
 
     assert.equal(list.status, 200);
     assert.equal(detail.status, 200);

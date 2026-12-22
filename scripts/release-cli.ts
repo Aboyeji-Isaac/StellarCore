@@ -73,14 +73,6 @@ async function generate(): Promise<void> {
       runtimeEnvironment === "test" ? undefined : "configured",
     cronSecret:
       runtimeEnvironment === "production" ? "configured" : undefined,
-    rateFreshnessThresholdMs: readPositiveInteger(
-      process.env.RATE_FRESHNESS_THRESHOLD_MS,
-      120_000,
-    ),
-    minFreshSources: readPositiveInteger(
-      process.env.MIN_FRESH_SOURCES,
-      2,
-    ),
   });
 
   const runtimeConfigFingerprint = computeRuntimeConfigFingerprint(
@@ -203,21 +195,6 @@ const SECRET_PATTERNS: readonly { label: string; regex: RegExp }[] = [
 
 function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
-}
-
-function readPositiveInteger(
-  raw: string | undefined,
-  fallback: number,
-): number {
-  if (raw === undefined || raw.trim() === "") return fallback;
-  if (!/^[1-9]\d*$/.test(raw)) {
-    throw new Error("release runtime policy values must be positive integers");
-  }
-  const parsed = Number(raw);
-  if (!Number.isSafeInteger(parsed)) {
-    throw new Error("release runtime policy values must be safe integers");
-  }
-  return parsed;
 }
 
 function reportFailure(failures: readonly string[]): never {

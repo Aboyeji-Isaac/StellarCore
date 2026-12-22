@@ -63,6 +63,7 @@ with your pull request.
 - Anchor sync marks an anchor as failed when its domain cannot be found, instead of reporting a policy block and keeping the old status (#824).
 - A `stellar.toml` with an empty or invalid optional field, an `http://` organization website, or a currency given by `code_template` or a linked file is no longer rejected; the valid parts are kept and a bounded list of what was ignored is returned (#825).
 - A rate source is suppressed only after three failures in a row: a successful capture now resets its failure count (#822).
+- Added the missing `/insights/reverse-corridor-lookup` page, which links a selected reviewed corridor to a separate reviewed corridor only when its assets and countries are exactly opposite (#766).
 - Added the missing `/insights/anchor-sync-status-groups` page, which groups anchors by the `status` field the public anchors API returns instead of a non-existent `syncStatus`, and shows any other value as unexpected (#765).
 - Showed the unit with every rate and median on the dashboard, corridor page and history chart, for example "0.18 USDC per 1 BRL", documented the direction, and corrected the sample rates in the API contract fixtures (#772).
 - Showed the recorded source amount, destination amount, and destination-currency fee alongside each rate on corridor pages, with a note when rates were recorded for different source amounts (#848).

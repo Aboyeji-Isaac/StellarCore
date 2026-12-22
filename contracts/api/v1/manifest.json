@@ -1,9 +1,9 @@
 {
   "version": "1.0.0",
   "contractVersion": "v1",
-  "updatedAt": "2026-12-22T16:58:28.533Z",
+  "updatedAt": "2026-12-22T16:47:46.307Z",
   "reviewedBy": "StellarCore Core Team",
-  "reviewReason": "Correct the USDC to BRL sample rates to the SEP-38 direction, source asset per one destination asset (#772)",
+  "reviewReason": "Add additive suppressedSourceCount to rates responses (#842)",
   "breakingChangesApproved": false,
   "totalFixtures": 39,
   "fixtures": [
@@ -105,7 +105,7 @@
     {
       "name": "rates.empty.success",
       "path": "fixtures/rates/empty-success.json",
-      "sha256": "4f8949a9a284cd2f1d74bf8aa624910fdaa0f6748880f602996465dd7e5fb887"
+      "sha256": "c7e85c59e95a025e16431674fcb7d088eaac61a0608a3d89cf124e8e2bd8fd6e"
     },
     {
       "name": "rates.error_400_invalid",
@@ -135,7 +135,7 @@
     {
       "name": "rates.healthy.success",
       "path": "fixtures/rates/healthy-success.json",
-      "sha256": "a39364762fdf318b802ed090fc7318e6f9747fd5c0529fd851ad782c91b7c828"
+      "sha256": "d1e27b4e14bd6229fc503919e8a2dcc79e6f1d24fbb1b78c69bc85ccfb0e8fda"
     },
     {
       "name": "rates.history.error_503",
@@ -145,7 +145,7 @@
     {
       "name": "rates.insufficient.success",
       "path": "fixtures/rates/insufficient-success.json",
-      "sha256": "a7b9b58f57f8e660758e1b9fc5c4edb710b5671ef27397968182ad3656bfd196"
+      "sha256": "552c96ae3d020c13e82b8c09320c1c7d19dc629add4ac1aca180be6ea5f776f8"
     },
     {
       "name": "reputation.detail.error_400",

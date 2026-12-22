@@ -1,113 +1,110 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { CorridorSummaryInput, findReverseCorridorAssociations } from './logic';
+import { useState } from "react";
+import Link from "next/link";
+import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";
+import type { CorridorsApiResult, PublicCorridor } from "@/types/api/corridors";
+import { corridorLabel, findOppositeCorridors } from "./logic";
 
-interface Props {
-  corridors: CorridorSummaryInput[];
-  hasMorePages: boolean;
-  failedPageFetch: boolean;
-  isStale: boolean;
-  errorMessage: string | null;
-  sourceEndpoint: string;
-  evaluatedAt: string;
+type Props = Readonly<{
+  result: CorridorsApiResult;
+  initialSlug?: string;
+}>;
+
+export function ReverseCorridorLookupClient({ result, initialSlug }: Props) {
+  return (
+    <div className="mt-8 space-y-6">
+      <p
+        role="note"
+        className="max-w-3xl rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-4 text-sm leading-relaxed text-[var(--muted)]"
+      >
+        A match means only that{" "}
+        <strong className="text-[var(--white)]">two separate corridors are both listed</strong> in the
+        reviewed directory. It does not mean that either corridor is reversible, or that a transfer can
+        be made in either direction.
+      </p>
+
+      {result.status !== 200 ? (
+        <SectionError message={result.body.error.message} />
+      ) : result.body.corridors.length === 0 ? (
+        <SectionEmpty message="No reviewed corridors are recorded in the public corridor directory." />
+      ) : (
+        <Lookup corridors={result.body.corridors} initialSlug={initialSlug} />
+      )}
+    </div>
+  );
 }
 
-export function ReverseCorridorLookupClient({
+function Lookup({
   corridors,
-  hasMorePages,
-  failedPageFetch,
-  isStale,
-  errorMessage,
-  sourceEndpoint,
-  evaluatedAt,
-}: Props) {
-  const [selectedSlug, setSelectedSlug] = useState<string>(corridors[0]?.slug ?? '');
-
-  const result = useMemo(
-    () =>
-      findReverseCorridorAssociations({
-        corridors,
-        selectedSlug: selectedSlug || null,
-        hasMorePages,
-        failedPageFetch,
-      }),
-    [corridors, selectedSlug, hasMorePages, failedPageFetch],
-  );
+  initialSlug,
+}: Readonly<{ corridors: readonly PublicCorridor[]; initialSlug?: string }>) {
+  const [selectedSlug, setSelectedSlug] = useState(initialSlug);
+  // Falls back to the first corridor when a refresh no longer returns the selected one.
+  const selected = corridors.find((corridor) => corridor.slug === selectedSlug) ?? corridors[0];
+  if (!selected) return null;
+  const matches = findOppositeCorridors(corridors, selected);
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 p-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">Reverse-Direction Corridor Lookup</h1>
-        <p className="text-sm text-neutral-600">
-          Checks whether the returned corridor directory contains a separately reviewed reverse-direction
-          corridor using exact asset and country identifiers. Does not imply transfer execution or reversibility.
-        </p>
-        <dl className="flex flex-wrap gap-4 text-xs text-neutral-500">
-          <div><dt className="inline font-medium">Source: </dt><dd className="inline">{sourceEndpoint}</dd></div>
-          <div><dt className="inline font-medium">Evaluated at: </dt><dd className="inline">{evaluatedAt}</dd></div>
-          <div><dt className="inline font-medium">Directory status: </dt><dd className="inline">{result.directoryIncomplete ? 'Incomplete / Partial pagination' : 'Complete'}</dd></div>
-          {isStale && <div><dt className="inline font-medium">Freshness: </dt><dd className="inline">Stale fallback</dd></div>}
-        </dl>
-      </header>
+    <>
+      <div className="rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-4">
+        <label
+          htmlFor="reverse-lookup-corridor"
+          className="block text-xs uppercase tracking-wide text-[var(--muted)]"
+        >
+          Reviewed corridor
+        </label>
+        <select
+          id="reverse-lookup-corridor"
+          value={selected.slug}
+          onChange={(event) => setSelectedSlug(event.target.value)}
+          className="mt-1 max-w-full rounded border border-[var(--ghost)] bg-[var(--black)] px-3 py-1.5 text-sm text-[var(--white)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+        >
+          {corridors.map((corridor) => (
+            <option key={corridor.slug} value={corridor.slug}>
+              {corridorLabel(corridor)}
+            </option>
+          ))}
+        </select>
+      </div>
 
-      {errorMessage && (
-        <div role="alert" className="rounded border border-red-300 bg-red-50 p-4 text-sm text-red-900">
-          API Error: {errorMessage}
-        </div>
-      )}
-
-      {!errorMessage && corridors.length === 0 && (
-        <p role="status" className="rounded border p-4 text-sm">
-          Empty corridor directory returned.
-        </p>
-      )}
-
-      {!errorMessage && corridors.length > 0 && (
-        <>
-          <div className="space-y-2">
-            <label htmlFor="corridor-select" className="block text-sm font-medium">
-              Select reviewed corridor
-            </label>
-            <select
-              id="corridor-select"
-              value={selectedSlug}
-              onChange={(e) => setSelectedSlug(e.target.value)}
-              className="w-full rounded border p-2 text-sm"
-            >
-              {corridors.map((c, idx) => (
-                <option key={`${c.slug}-${idx}`} value={c.slug}>
-                  {c.sourceAsset} ({c.sourceCountry}) → {c.destinationAsset} ({c.destinationCountry}) [{c.slug}]
-                </option>
+      <section
+        aria-labelledby="reverse-lookup-result"
+        aria-live="polite"
+        data-lookup-result={matches.length > 0 ? "match" : "no-match"}
+        className={`rounded-lg border bg-[var(--surface)] p-5 ${
+          matches.length > 0 ? "border-[var(--accent)]" : "border-[var(--ghost)]"
+        }`}
+      >
+        <h2 id="reverse-lookup-result" className="text-lg">
+          {matches.length > 0 ? "Opposite corridor listed" : "No opposite corridor listed"}
+        </h2>
+        {matches.length > 0 ? (
+          <>
+            <p className="mt-2 text-sm text-[var(--muted)]">
+              Listed separately, with the exact opposite assets and countries of{" "}
+              {corridorLabel(selected)}:
+            </p>
+            <ul className="mt-4 space-y-2 text-sm">
+              {matches.map((match) => (
+                <li key={match.slug}>
+                  <Link
+                    href={`/corridors/${encodeURIComponent(match.slug)}`}
+                    className="underline! underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+                  >
+                    {corridorLabel(match)}
+                  </Link>
+                </li>
               ))}
-            </select>
-          </div>
-
-          <section aria-live="polite" className="space-y-3 rounded border p-4">
-            <h2 className="text-base font-medium">Lookup Result</h2>
-            <p className="text-sm">{result.message}</p>
-
-            {result.matches.length > 0 && (
-              <ul className="list-disc space-y-1 pl-5 text-sm">
-                {result.matches.map((match) => (
-                  <li key={match.slug}>
-                    <Link href={`/corridors/${encodeURIComponent(match.slug)}`} className="underline">
-                      {match.sourceAsset} ({match.sourceCountry}) → {match.destinationAsset} ({match.destinationCountry})
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {result.duplicateSlugWarnings.length > 0 && (
-              <p role="status" className="text-xs text-amber-800">
-                Duplicate slug(s) detected and deduplicated: {result.duplicateSlugWarnings.join(', ')}
-              </p>
-            )}
-          </section>
-        </>
-      )}
-    </main>
+            </ul>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            The reviewed directory has no separate corridor with the exact opposite assets and
+            countries of {corridorLabel(selected)}.
+          </p>
+        )}
+      </section>
+    </>
   );
 }

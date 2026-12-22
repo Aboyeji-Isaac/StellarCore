@@ -40,6 +40,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
       { href: "/insights/anchor-asset-pairs", title: "Anchor asset pairs", description: "Inspect reviewed anchor asset combinations." },
       { href: "/insights/anchor-sync-status-groups", title: "Anchor sync status groups", description: "Group anchors by their last recorded sync status." },
       { href: "/insights/anchor-corridor-matrix", title: "Anchor corridor matrix", description: "Review configured relationships between anchors and corridors." },
+      { href: "/insights/reverse-corridor-lookup", title: "Reverse corridor lookup", description: "Check whether a corridor in the opposite direction is also reviewed." },
       { href: "/insights/corridor-evidence-coverage", title: "Corridor evidence coverage", description: "Inspect which reviewed corridors have stored evidence." },
       { href: "/insights/reviewed-corridor-membership-counts", title: "Corridor membership counts", description: "Review membership counts for configured corridors." },
       { href: "/insights/reviewed-geography", title: "Reviewed geography", description: "Explore country names and reviewed corridor directions." },

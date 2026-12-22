@@ -40,12 +40,14 @@ export async function readLatestCorridorRate(
         `${anchorSlug}\0${corridorSlug}`),
     );
 
-    const latest = selectLatestPerAnchor(
+    const allLatest = selectLatestPerAnchor(
       await repository.findLatestObservations(corridor.id),
-    ).filter(
+    );
+    const latest = allLatest.filter(
       ({ anchorSlug }) =>
         !suppressedKeys.has(`${anchorSlug}\0${corridor.slug}`),
     );
+    const suppressedSourceCount = allLatest.length - latest.length;
     const median = computeFreshMedian(latest.map((observation) => ({
       anchorSlug: observation.anchorSlug,
       corridorSlug: corridor.slug,
@@ -88,6 +90,7 @@ export async function readLatestCorridorRate(
       median: median.median,
       totalIndependentSources: observations.length,
       freshSourceCount: median.freshSourceCount,
+      suppressedSourceCount,
       observations,
       exclusions: Object.freeze(observations.filter(({ included }) => !included)),
     });

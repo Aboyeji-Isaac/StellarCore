@@ -18,6 +18,7 @@
     "medianRate": null,
     "sourceCount": 0,
     "freshSourceCount": 0,
+    "suppressedSourceCount": 0,
     "reviewedCandidateConfiguration": {
       "candidateCount": 1,
       "uniqueAnchorCount": 1

@@ -18,10 +18,6 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE"
 # Required in production; never expose to the client.
 CRON_SECRET="replace-with-a-random-server-only-secret"
 
-# Optional rate-engine settings.
-RATE_FRESHNESS_THRESHOLD_MS="120000"
-MIN_FRESH_SOURCES="2"
-
 # Optional writable directory for bounded last-known-good public evidence snapshots.
 STALE_EVIDENCE_DIRECTORY="/path/to/writable/stale-evidence"
 ```
@@ -40,8 +36,12 @@ Actions `DATABASE_URL` secret. Neither credential belongs in client code,
 repository files, or logs. The URL must use `postgres://` or `postgresql://`.
 
 `CRON_SECRET` is required in production and optional in non-production
-environments. `RATE_FRESHNESS_THRESHOLD_MS` and `MIN_FRESH_SOURCES` are
-optional positive integers with defaults of 120000 and 2 respectively.
+environments.
+
+The rate freshness threshold (120 seconds) and the minimum of two fresh
+independent sources for a median are fixed in `constants/rates.ts`, not
+environment settings. The `RATE_FRESHNESS_THRESHOLD_MS` and
+`MIN_FRESH_SOURCES` variables are no longer read (#761).
 
 `STALE_EVIDENCE_DIRECTORY` is optional. By default, the Node.js runtime stores
 verified public read snapshots in its temporary directory under

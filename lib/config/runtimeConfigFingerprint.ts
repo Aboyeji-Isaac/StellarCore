@@ -17,8 +17,6 @@ export type RuntimeConfigFingerprintMaterial = Readonly<{
   revision: string;
   runtime: Readonly<{
     environment: RuntimeConfig["environment"];
-    rateFreshnessThresholdMs: number;
-    minFreshSources: number;
     secretPresence: Readonly<{
       databaseUrl: boolean;
       cronSecret: boolean;
@@ -77,8 +75,6 @@ export function buildRuntimeConfigFingerprintMaterial(
     revision: normalizedRevision,
     runtime: Object.freeze({
       environment: config.environment,
-      rateFreshnessThresholdMs: config.rateFreshnessThresholdMs,
-      minFreshSources: config.minFreshSources,
       secretPresence: Object.freeze({
         databaseUrl: Boolean(config.databaseUrl),
         cronSecret: Boolean(config.cronSecret),
