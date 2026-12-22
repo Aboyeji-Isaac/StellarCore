@@ -48,6 +48,7 @@ with your pull request.
 - Database deadline and transaction-safety helpers for failover windows, including explicit ambiguous-commit reporting (#209).
 - Isolated PostgreSQL wire-level failover tests covering outage, recovery, interrupted transactions, deadlines, and pool storm bounds (#209).
 - Operational failover behavior and tuning guidance in `docs/database-failover.md` (#209).
+- Two-day evidence on whether Zeam's USDC→BRL SEP-38 responses are usable: `/price` returns one fixed placeholder body that fails the arithmetic check, so with #825 letting discovery pass, the source is suppressed after three runs (#773).
 
 ### Changed
 
@@ -59,6 +60,7 @@ with your pull request.
 - Anchor sync marks an anchor as failed when its domain cannot be found, instead of reporting a policy block and keeping the old status (#824).
 - A `stellar.toml` with an empty or invalid optional field, an `http://` organization website, or a currency given by `code_template` or a linked file is no longer rejected; the valid parts are kept and a bounded list of what was ignored is returned (#825).
 - A rate source is suppressed only after three failures in a row: a successful capture now resets its failure count (#822).
+- Added the missing `/insights/anchor-sync-status-groups` page, which groups anchors by the `status` field the public anchors API returns instead of a non-existent `syncStatus`, and shows any other value as unexpected (#765).
 - Showed the recorded source amount, destination amount, and destination-currency fee alongside each rate on corridor pages, with a note when rates were recorded for different source amounts (#848).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
 - Anchor detail pages now say when their reputation evidence is a saved older copy, with its times, instead of showing it like a new read (#793).
