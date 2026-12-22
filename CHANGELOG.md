@@ -42,6 +42,7 @@ with your pull request.
 - Database deadline and transaction-safety helpers for failover windows, including explicit ambiguous-commit reporting (#209).
 - Isolated PostgreSQL wire-level failover tests covering outage, recovery, interrupted transactions, deadlines, and pool storm bounds (#209).
 - Operational failover behavior and tuning guidance in `docs/database-failover.md` (#209).
+- Two-day evidence on whether Zeam's USDC→BRL SEP-38 responses are usable: `/price` returns one fixed placeholder body that fails the arithmetic check, so with #825 letting discovery pass, the source is suppressed after three runs (#773).
 
 ### Fixed
 
