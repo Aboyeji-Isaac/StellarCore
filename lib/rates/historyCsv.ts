@@ -1,72 +1,109 @@
-import type { PublicRateHistoryPoint, PublicRateHistoryResponse } from "@/types/api/rateHistory";
+import type { PublicRateHistoryResponse } from "@/types/api/rateHistory";
+import { escapeCsvCell } from "@/lib/directoryCsv/csvEscaping";
 
-/**
- * Escapes a string for safe inclusion in a CSV field.
- * Handles quotes, commas, and newlines by wrapping in quotes and
- * doubling any internal quotes.
- */
-function csvEscape(value: string): string {
-  if (value.includes(",") || value.includes("\n") || value.includes('"')) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
-}
-
-/**
- * Formats a rate history point into a CSV row.
- * - corridorSlug: the corridor identifier
- * - timestamp: ISO UTC timestamp from the point
- * - medianRate: the median rate if available, otherwise "—"
- * - sourceCount: total source count
- * - freshSourceCount: fresh source count
- * - observationsCount: number of observations
- */
-function pointToCsvRow(
-  corridorSlug: string,
-  point: PublicRateHistoryPoint,
-): string {
-  const timestamp = new Date(point.timestamp).toISOString();
-  const medianRate = point.medianRate !== null ? point.medianRate : "—";
-  const sourceCount = point.sourceCount;
-  const freshSourceCount = point.freshSourceCount;
-  const observationsCount = point.observations.length;
-
-  return [
-    csvEscape(corridorSlug),
-    csvEscape(timestamp),
-    csvEscape(medianRate),
-    csvEscape(String(sourceCount)),
-    csvEscape(String(freshSourceCount)),
-    csvEscape(String(observationsCount)),
-  ].join(",");
-}
+export const HISTORY_CSV_HEADER: readonly string[] = [
+  "Corridor",
+  "Snapshot Time (UTC)",
+  "Anchor",
+  "Rate",
+  "Unit",
+  "Source Amount",
+  "Destination Amount",
+  "Fee",
+  "Capture Time (UTC)",
+  "Snapshot Median",
+  "Source Count",
+  "Fresh Source Count",
+  "Window Days",
+  "Evaluated At (UTC)",
+  "Saved Older Copy",
+];
 
 /**
  * Converts a rate history response into a CSV string.
- * Includes a header row and one row per valid data point.
- * Null median/rate and insufficient-evidence states are represented as "—".
- * Empty or gracefully degraded responses produce a labeled empty outcome.
+ *
+ * The header is always the first row, followed by one row per observation.
+ * Rates and amounts keep their exact stored digits. A missing median is left
+ * empty. Text is escaped with the shared directory CSV escaper, which also
+ * neutralizes spreadsheet formula injection.
+ *
+ * The window, evaluation time and whether the response is a saved older copy
+ * are written as columns on every row, so the file stays a plain table. With
+ * no observations, only the header row is written.
  */
 export function historyToCsv(
   corridorSlug: string,
   response: PublicRateHistoryResponse,
 ): string {
-  const { corridor, points, windowDays, evaluatedAt } = response;
+  const { corridor, points, windowDays, evaluatedAt, degraded } = response;
 
-  // Header row
-  const header = "Corridor,Timestamp (UTC),Median Rate,Source Count,Fresh Source Count,Observations";
+  const unit = `${corridor.sourceAsset} per 1 ${corridor.destinationAsset}`;
+  const evaluatedAtIso = new Date(evaluatedAt).toISOString();
+  const savedOlderCopy = degraded ? "yes" : "no";
 
-  if (points.length === 0) {
-    return `Corridor Rate History CSV (${windowDays}-day window)\n${corridor.slug},,,,,${windowDays}-day window\nNo rate data available for the selected window.`;
+  const rows: string[][] = [];
+
+  for (const point of points) {
+    const snapshotTime = new Date(point.timestamp).toISOString();
+    const median = point.medianRate === null ? "" : point.medianRate;
+
+    for (const observation of point.observations) {
+      rows.push([
+        corridor.slug || corridorSlug,
+        snapshotTime,
+        observation.anchor.name,
+        observation.rate,
+        unit,
+        observation.sourceAmount,
+        observation.destinationAmount,
+        observation.fee,
+        new Date(observation.capturedAt).toISOString(),
+        median,
+        String(point.sourceCount),
+        String(point.freshSourceCount),
+        String(windowDays),
+        evaluatedAtIso,
+        savedOlderCopy,
+      ]);
+    }
   }
 
-  const rows = points.map((point) => pointToCsvRow(corridorSlug, point));
+  return [HISTORY_CSV_HEADER, ...rows]
+    .map((row) => row.map((cell) => escapeCsvCell(cell)).join(","))
+    .join("\n");
+}
 
-  return [
-    `Corridor Rate History CSV (${windowDays}-day window evaluated at ${new Date(
-      evaluatedAt,
-    ).toISOString()})`,
-    header,
-    ...rows,
-  ].join("\n");
+/** File name for a corridor history export, marked when it is a saved older copy. */
+export function historyCsvFilename(
+  corridorSlug: string,
+  days: number,
+  savedOlderCopy: boolean,
+): string {
+  return `${corridorSlug}-${days}-day-history${savedOlderCopy ? "-saved-copy" : ""}.csv`;
+}
+
+type DownloadDocument = Pick<Document, "createElement"> & {
+  body: Pick<HTMLElement, "appendChild" | "removeChild">;
+};
+type DownloadUrlApi = Pick<typeof URL, "createObjectURL" | "revokeObjectURL">;
+
+/** Starts a browser download of a CSV text file. */
+export function downloadCsvFile(
+  filename: string,
+  csv: string,
+  doc: DownloadDocument = document,
+  urlApi: DownloadUrlApi = URL,
+): void {
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = urlApi.createObjectURL(blob);
+  const link = doc.createElement("a");
+  link.href = url;
+  link.setAttribute("download", filename);
+  doc.body.appendChild(link);
+  try {
+    link.click();
+  } finally {
+    doc.body.removeChild(link);
+    urlApi.revokeObjectURL(url);
+  }
 }
