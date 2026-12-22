@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
   "contractVersion": "v1",
-  "updatedAt": "2026-12-22T16:08:17.136Z",
+  "updatedAt": "2026-12-22T11:28:14.957Z",
   "reviewedBy": "StellarCore Core Team",
-  "reviewReason": "Add temporary database-unavailable responses for public read routes",
+  "reviewReason": "Correct the USDC to BRL sample rates to the SEP-38 direction, source asset per one destination asset (#772)",
   "breakingChangesApproved": false,
-  "totalFixtures": 39,
+  "totalFixtures": 31,
   "fixtures": [
     {
       "name": "anchors.detail.error_400",
@@ -23,19 +23,14 @@
       "sha256": "fd8a2a6eea08d03aa8bb538d50c489252b39f5b05c4ff7ce08c43a8d628e4f04"
     },
     {
-      "name": "anchors.detail.error_503",
-      "path": "fixtures/anchors/detail-error-503.json",
-      "sha256": "8a39897761dc621f98769ea1a0d97d7d41f30198ab1cb8fc6c17cbe550e66436"
-    },
-    {
       "name": "anchors.detail.success",
       "path": "fixtures/anchors/detail-success.json",
-      "sha256": "86bf174c1c48997bc9203ba84c7ba71b7e92e2eebf5e2a4b7e0c71d34a2b86ff"
+      "sha256": "03af680f4b38ce07107309a97046d3622e1ae622a6a2fe6fe3b16e478ad3fa18"
     },
     {
       "name": "anchors.list.empty",
       "path": "fixtures/anchors/list-empty.json",
-      "sha256": "961b07d54df11c70d364c200f553d831fc6583c194b0fe5984be881451f3315a"
+      "sha256": "64304bdfedd3e0135e82e725474856e5b24b80e6e53e61584a47765627c77a67"
     },
     {
       "name": "anchors.list.error_500",
@@ -43,14 +38,9 @@
       "sha256": "512c629984c79833249a1d6f4ce19c11c95f21742f3dd9af2cfa52d6d013609a"
     },
     {
-      "name": "anchors.list.error_503",
-      "path": "fixtures/anchors/list-error-503.json",
-      "sha256": "8c7174d3c473902c83a2e6041042573c2bea601852490b5bc0d26c7154437673"
-    },
-    {
       "name": "anchors.list.success",
       "path": "fixtures/anchors/list-success.json",
-      "sha256": "fabbb8c344b958da31ad8009580c46e53d4068696a622e058aba6ad9119d042b"
+      "sha256": "2b27757a7a1b7a0e0a5257a81ea3b624e52ae8f687fb2f3fe791c307950b224a"
     },
     {
       "name": "corridors.detail.empty_anchors",
@@ -73,11 +63,6 @@
       "sha256": "b683af5ce0059ea07a28aab4a2d36f4aeeb06cc91ebdb91c94a97bcecae28fbf"
     },
     {
-      "name": "corridors.detail.error_503",
-      "path": "fixtures/corridors/detail-error-503.json",
-      "sha256": "cd208cec077afba0b6886479a2bcf2a41c9015d4d52d8302e496726b6eb47780"
-    },
-    {
       "name": "corridors.detail.success",
       "path": "fixtures/corridors/detail-success.json",
       "sha256": "a8da6bb7437e03b781d0c397a81939da2863a21e95dfd611ea35ae687ec358b1"
@@ -85,7 +70,7 @@
     {
       "name": "corridors.list.empty",
       "path": "fixtures/corridors/list-empty.json",
-      "sha256": "bc425a8824d26f8b66425c1e56cbb176359e6d97a3a9d120f68491883a77d7be"
+      "sha256": "496ca47b0139e9230649eb04113a25cb3f5cd446755f63a6d81e59df3f3f4c2a"
     },
     {
       "name": "corridors.list.error_500",
@@ -93,14 +78,9 @@
       "sha256": "a366f69bf50305f647490b516a97cd7793a45fe83e6f6ba5a7cb43271cab1473"
     },
     {
-      "name": "corridors.list.error_503",
-      "path": "fixtures/corridors/list-error-503.json",
-      "sha256": "36d5c492071f1bba662cc49ecafcb9426b92fd170cf00494565d17f1c3f4f4ac"
-    },
-    {
       "name": "corridors.list.success",
       "path": "fixtures/corridors/list-success.json",
-      "sha256": "f0639f78f7bd27013b0ba22ec8061fd399ce615f338a44d715843ac7db1d0751"
+      "sha256": "9c17cc84c7e5672113a42ce3b21363b6660af55b44ac49060b18062775e3f52a"
     },
     {
       "name": "rates.empty.success",
@@ -128,24 +108,14 @@
       "sha256": "2050429a3df1ad3011f33387fbad0c26469b008278c4c1d2ae88f77cdb4e74c8"
     },
     {
-      "name": "rates.error_503",
-      "path": "fixtures/rates/error-service-unavailable-503.json",
-      "sha256": "2652f22c0009dcf3df33acbc120b65c38e6a54b7de9aced9b4d974384cea40bd"
-    },
-    {
       "name": "rates.healthy.success",
       "path": "fixtures/rates/healthy-success.json",
-      "sha256": "7d7579ba6fdac3477befd4d8171eae496b1412b135cdb013367756a9468e1bd9"
-    },
-    {
-      "name": "rates.history.error_503",
-      "path": "fixtures/rates/history-error-service-unavailable-503.json",
-      "sha256": "0f7471431d32c919a31dd467b5d1699953b02e06bb5ab5e0150a790d2dafa72b"
+      "sha256": "a39364762fdf318b802ed090fc7318e6f9747fd5c0529fd851ad782c91b7c828"
     },
     {
       "name": "rates.insufficient.success",
       "path": "fixtures/rates/insufficient-success.json",
-      "sha256": "cd18b072d75dca67660f3537a80030781c343005b97135f43468d084f367c34b"
+      "sha256": "a7b9b58f57f8e660758e1b9fc5c4edb710b5671ef27397968182ad3656bfd196"
     },
     {
       "name": "reputation.detail.error_400",
@@ -161,11 +131,6 @@
       "name": "reputation.detail.error_500",
       "path": "fixtures/reputation/detail-error-500.json",
       "sha256": "2023b675ffc69b8a6f038e7c6c0f72ba186c202f73d37efef33b4a47a7395fc8"
-    },
-    {
-      "name": "reputation.detail.error_503",
-      "path": "fixtures/reputation/detail-error-503.json",
-      "sha256": "84beee7baac9c9a9ff58913bd0fe2db53f931e9d7756d322f1e3f850e33b4435"
     },
     {
       "name": "reputation.detail.established_200",
@@ -191,11 +156,6 @@
       "name": "reputation.list.error_500",
       "path": "fixtures/reputation/list-error-500.json",
       "sha256": "028e4004bf8a6d9975fdecd74fecb2c8ed45e6dba8d2b444ebb57fea94276f0c"
-    },
-    {
-      "name": "reputation.list.error_503",
-      "path": "fixtures/reputation/list-error-503.json",
-      "sha256": "8b05ebbc716cdd972daa0a02c5f849deac8c09d1338ea3ed97a2230679f6d7dc"
     },
     {
       "name": "reputation.list.success",

@@ -160,7 +160,7 @@ test("successful persisted anchor synchronization is presented as synced, not li
 });
 
 test("a null median remains unavailable and explains the existing evidence requirement", () => {
-  assert.match(ratePanelSource, /medianRate === null \? "Median unavailable" : medianRate/);
+  assert.match(ratePanelSource, /medianRate === null \? "Median unavailable" : <RateValue rate=\{medianRate\} corridor=\{corridor\} \/>/);
   assert.match(ratePanelSource, /fresh independent/);
   assert.match(ratePanelSource, /medianRequirement\.minimumFreshIndependentSources/);
   assert.doesNotMatch(ratePanelSource, /medianRate \?\? "—"/);
