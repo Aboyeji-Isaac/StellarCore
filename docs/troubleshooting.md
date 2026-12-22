@@ -23,15 +23,7 @@ fix; see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## `npm install` fails with `Cannot resolve environment variable: DATABASE_URL`
 
-**Status.** Fixed (#815). `prisma.config.ts` no longer requires `DATABASE_URL`
-to load for commands that do not use the database, so `npm install` and
-`npm ci` succeed on a fresh copy with no environment file. Commands that do
-use the database, such as `npx prisma migrate deploy`, stop with a clear error
-when `DATABASE_URL` is missing.
-
-**On an older revision.** The `postinstall` script runs `prisma generate`, and
-the old `prisma.config.ts` required `DATABASE_URL` to load even though
-generating the client never connects to a database. If you still see:
+**Symptom.** On a fresh clone, `npm install` (or `npm ci`) exits with code 1:
 
 ```text
 > prisma generate
@@ -42,27 +34,32 @@ npm error code 1
 npm error command sh -c prisma generate
 ```
 
-then update your checkout. If you cannot update, provide any syntactically
-valid URL for the install. It is not used to connect, so a placeholder is
-enough:
+**Why.** The `postinstall` script runs `prisma generate`, and
+`prisma.config.ts` requires `DATABASE_URL` to be set just to load the config,
+even though generating the client never connects to a database. The README lists
+`npm install` before the step that creates the environment file, so a new
+contributor hits this first.
 
-```bash
-DATABASE_URL="postgresql://user:pass@localhost:5432/stellarcore" npm install
-```
-
-**Side effect of an old failed install.** The failed install still leaves
-`node_modules` in place but never generates the Prisma client
-(`app/generated/prisma`). Later commands then fail with a confusing error, for
-example `npm test`:
+**Side effect.** The failed install still leaves `node_modules` in place but
+never generates the Prisma client (`app/generated/prisma`). Later commands then
+fail with a confusing error, for example `npm test`:
 
 ```text
 Error: Cannot find module '@/app/generated/prisma/client'
 ```
 
-On the current revision, `npx prisma generate` works without `DATABASE_URL`:
+**Fix.** Provide any syntactically valid URL for the install. It is not used to
+connect, so a placeholder is enough:
 
 ```bash
-npx prisma generate
+DATABASE_URL="postgresql://user:pass@localhost:5432/stellarcore" npm install
+```
+
+If you already ran a bare `npm install`, you do not need to reinstall. Generate
+the client and continue:
+
+```bash
+DATABASE_URL="postgresql://user:pass@localhost:5432/stellarcore" npx prisma generate
 npm test   # runs offline; no live database needed
 ```
 
@@ -71,9 +68,9 @@ real `DATABASE_URL` before installing.
 
 ## Prisma and the `tsx` scripts do not read `.env.local`
 
-**Symptom.** You put `DATABASE_URL` in `.env.local` as the older README
-instructed, but Prisma commands and the maintenance scripts act as if it is
-unset. The current README uses `.env` for this reason.
+**Symptom.** You followed the README (`cp .env.example .env.local`, then filled
+in `DATABASE_URL`), but Prisma commands and the maintenance scripts act as if it
+is unset.
 
 `npx prisma generate` (and any other Prisma CLI command):
 
@@ -137,10 +134,7 @@ DATABASE_URL="postgresql://user:pass@localhost:5432/stellarcore" \
 # 3. Apply migrations with `migrate deploy` (not `migrate dev`, see below)
 npx prisma migrate deploy
 
-# 4. Stamp the fresh database identity once
-STELLARCORE_STAMP_ENVIRONMENT=development npm run stamp:environment
-
-# 5. Continue with the README: bootstrap the registry, start the dev server
+# 4. Continue with the README: bootstrap the registry, start the dev server
 npm run bootstrap:registry
 npm run dev
 ```
@@ -153,26 +147,24 @@ dev`.
 
 ### `prisma dev` fails before it starts
 
-**Symptom.** `npx prisma dev` refuses to start when `DATABASE_URL` is unset:
+**Symptom.** Even `npx prisma dev --help` fails when `DATABASE_URL` is unset:
 
 ```text
 Failed to load config file "…/StellarCore" as a TypeScript/JavaScript module.
-Error: Error: DATABASE_URL is required for `prisma dev`. Set DATABASE_URL in .env or the environment before running database commands. Client generation (`prisma generate`) does not need it.
+Error: PrismaConfigEnvError: Cannot resolve environment variable: DATABASE_URL.
 ```
 
-**Why.** Prisma Dev is a database command, and `prisma.config.ts` requires
-`DATABASE_URL` for database commands rather than falling back to a made-up
-address. This is circular because Prisma Dev exists to give you a
-`DATABASE_URL`.
+**Why.** It is the same config-loading requirement as in the first entry, which
+is circular here: Prisma Dev exists to give you a `DATABASE_URL`, but the CLI
+will not run without one.
 
 **Fix.** Set a placeholder just for this command, as in step 1 above. The real
-URL comes from the command's output. (On older revisions the same command
-failed with `PrismaConfigEnvError`; the same workaround applies.)
+URL comes from the command's output.
 
 ### `prisma migrate dev` fails with `P3005` on Prisma Dev
 
-**Symptom.** Running `npx prisma migrate dev` (the older README migration step)
-fails on a brand-new Prisma Dev server:
+**Symptom.** The README's migration step (`npx prisma migrate dev`) fails on a
+brand-new Prisma Dev server:
 
 ```text
 Error: P3005

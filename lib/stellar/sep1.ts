@@ -2,7 +2,11 @@ import { SEPS, type StellarSep } from "@/constants/seps";
 import { transferCapable } from "@/lib/stellar/anchors";
 import { isValidHomeDomain } from "@/lib/stellar/anchorRegistry";
 import { canonicalizeHostname } from "@/lib/stellar/hostnameCanonicalization";
-import { createEgressFetch, EgressPolicyError } from "@/lib/stellar/outboundEgress";
+import {
+  createEgressFetch,
+  EgressPolicyError,
+  isDomainLookupFailure,
+} from "@/lib/stellar/outboundEgress";
 import type {
   AnchorRegistryEntry,
   DiscoveredAnchor,
@@ -23,6 +27,7 @@ export type Sep1ErrorCode =
   | "INVALID_HOME_DOMAIN"
   | "TIMEOUT"
   | "NETWORK_FAILURE"
+  | "DOMAIN_LOOKUP_FAILURE"
   | "EGRESS_POLICY"
   | "HTTP_FAILURE"
   | "RESPONSE_TOO_LARGE"
@@ -200,6 +205,14 @@ export async function fetchSep1Toml(
   } catch (cause) {
     if (cause instanceof Sep1DiscoveryError) throw cause;
     if (cause instanceof EgressPolicyError) {
+      if (isDomainLookupFailure(cause)) {
+        throw new Sep1DiscoveryError(
+          "DOMAIN_LOOKUP_FAILURE",
+          `SEP-1 domain could not be found: ${tomlUrl}`,
+          tomlUrl,
+          { cause },
+        );
+      }
       throw new Sep1DiscoveryError(
         "EGRESS_POLICY",
         "SEP-1 request blocked by outbound network policy",

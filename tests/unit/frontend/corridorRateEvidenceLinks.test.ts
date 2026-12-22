@@ -81,7 +81,7 @@ test("links keep keyboard focus visible and the table remains scrollable", () =>
   assert.match(html, /role="region" aria-label="Persisted rate observations"/);
   assert.match(html, /aria-describedby="rate-observations-scroll-hint"/);
   assert.match(html, /tabindex="0"/);
-  assert.match(html, /min-w-\[680px\]/);
+  assert.match(html, /min-w-\[960px\]/);
   assert.match(html, /Freshness/);
   assert.match(html, /Included/);
   assert.match(html, /fresh/);

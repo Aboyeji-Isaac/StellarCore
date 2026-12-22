@@ -77,7 +77,7 @@ export function RateObservationBreakdownView({
           role="alert"
           data-evidence-state="unavailable"
           data-breakdown-state="rates-unavailable"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-5 text-sm text-[var(--danger)]"
         >
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">
             Unavailable<span className="sr-only">: </span>
@@ -117,7 +117,7 @@ export function RateObservationBreakdownView({
             <p
               role="status"
               data-evidence-state="stale"
-              className="mt-4 rounded-md border border-[rgba(243,184,100,0.4)] bg-[rgba(243,184,100,0.08)] p-3 text-xs text-[#f3b864]"
+              className="mt-4 rounded-md border border-[color-mix(in_srgb,var(--warn)_40%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] p-3 text-xs text-[var(--warn)]"
             >
               The API returned its persisted last-known-good snapshot because the current read was unavailable.
             </p>

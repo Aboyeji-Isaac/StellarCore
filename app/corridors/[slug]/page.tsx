@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getCorridorApiResult } from "@/lib/api/corridors";
 import { getRatesApiResult } from "@/lib/api/rates";
 import { getRateHistoryApiResult } from "@/lib/api/rateHistory";
+import { sharingMetadata } from "@/lib/seo/sharing";
 import { CorridorDetailView, CorridorPageError } from "./CorridorDetailView";
 
 type Props = Readonly<{ params: Promise<Readonly<{ slug: string }>> }>;
@@ -14,10 +15,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const result = await getCorridorApiResult(slug);
   if (result.status === 200) {
     const { corridor } = result.body;
-    return {
+    const metadata = sharingMetadata({
       title: `${corridor.sourceAsset} → ${corridor.destinationAsset} — StellarCore`,
       description: `Read-only evidence for the ${corridor.sourceCountry} to ${corridor.destinationCountry} corridor.`,
+      path: `/corridors/${slug}`,
+    });
+    return {
+      ...metadata,
       alternates: {
+        ...metadata.alternates,
         types: {
           "application/atom+xml": `/corridors/${slug}/feed.xml`,
         },

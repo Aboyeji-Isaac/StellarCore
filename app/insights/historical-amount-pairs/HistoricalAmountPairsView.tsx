@@ -70,7 +70,7 @@ function SnapshotDrillDown({ pair }: Readonly<{ pair: HistoricalAmountPair }>) {
         </details>
       )}
       {pair.uninterpretableSnapshotCount > 0 ? (
-        <p className="text-[11px] text-[#f59e0b]">
+        <p className="text-[11px] text-[var(--caution)]">
           {describeCount(pair.uninterpretableSnapshotCount, "contributing snapshot")} had no
           interpretable timestamp.
         </p>
@@ -240,7 +240,7 @@ export function HistoricalAmountPairsView({
         <div
           role="alert"
           data-testid="historical-amount-pairs-refresh-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p className="font-semibold">
             Could not load the {failure.requestedDays}-day history: {failure.message}
@@ -253,7 +253,7 @@ export function HistoricalAmountPairsView({
           <button
             type="button"
             onClick={() => handleWindowChange(failure.requestedDays, true)}
-            className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Retry
           </button>
@@ -264,7 +264,7 @@ export function HistoricalAmountPairsView({
         <div
           role="alert"
           data-testid="historical-amount-pairs-initial-error"
-          className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-4 text-sm text-[#ee8f81]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4 text-sm text-[var(--danger)]"
         >
           <p>
             Unable to load rate history{initialError ? `: ${initialError}` : "."} No amount pairs
@@ -274,7 +274,7 @@ export function HistoricalAmountPairsView({
             <button
               type="button"
               onClick={() => handleWindowChange(initialDays, true)}
-              className="mt-2 rounded border border-[rgba(238,143,129,0.4)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="mt-2 rounded border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] px-2.5 py-1 text-xs text-[var(--white)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               Retry request
             </button>
@@ -286,7 +286,7 @@ export function HistoricalAmountPairsView({
             <div
               role="status"
               data-testid="historical-amount-pairs-stale"
-              className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
+              className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-xs text-[var(--caution)]"
             >
               <p className="font-medium">
                 Stale fallback: these pairs come from a previously saved copy of the{" "}
@@ -311,7 +311,7 @@ export function HistoricalAmountPairsView({
             <div
               role="status"
               data-testid="historical-amount-pairs-partial"
-              className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-xs text-[#f59e0b]"
+              className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-xs text-[var(--caution)]"
             >
               <p className="font-semibold">Partial evidence in this response</p>
               <ul className="mt-1 list-inside list-disc space-y-0.5">
@@ -510,7 +510,7 @@ export function HistoricalAmountPairsView({
                         return (
                           <tr
                             key={pair.key}
-                            className="border-b border-[var(--ghost)] align-top last:border-0 hover:bg-[rgba(255,255,255,0.02)]"
+                            className="border-b border-[var(--ghost)] align-top last:border-0 hover:bg-[color-mix(in_srgb,var(--line-base)_2%,transparent)]"
                           >
                             <th scope="row" className="px-3 py-3 font-normal">
                               {pair.anchorSlug ? (
@@ -543,7 +543,7 @@ export function HistoricalAmountPairsView({
                                 <span className="italic">Not interpretable</span>
                               )}
                               {pair.uninterpretableCaptureCount > 0 ? (
-                                <span className="mt-1 block text-[11px] text-[#f59e0b]">
+                                <span className="mt-1 block text-[11px] text-[var(--caution)]">
                                   {describeCount(
                                     pair.uninterpretableCaptureCount,
                                     "capture time",

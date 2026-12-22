@@ -19,7 +19,7 @@ function CoverageError({ message }: Readonly<{ message: string }>) {
     <div
       role="alert"
       data-evidence-state="unavailable"
-      className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
+      className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-5 text-sm text-[var(--danger)]"
     >
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">Unavailable</p>
       <p className="mt-2">{message}</p>
@@ -90,7 +90,7 @@ export function RateHistoryCoverageView({
         <div
           role="status"
           data-evidence-state="stale"
-          className="rounded-md border border-[rgba(243,184,100,0.4)] bg-[rgba(243,184,100,0.08)] p-3 text-sm text-[#f3b864]"
+          className="rounded-md border border-[color-mix(in_srgb,var(--warn)_40%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] p-3 text-sm text-[var(--warn)]"
         >
           Stale snapshot
           {history.stale.generatedAt ? (
@@ -135,7 +135,7 @@ export function RateHistoryCoverageView({
         {/* Uptime non-extrapolation disclaimer */}
         <div
           data-testid="uptime-disclosure"
-          className="mt-5 rounded-md border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] p-3 text-xs leading-relaxed text-[var(--muted)]"
+          className="mt-5 rounded-md border border-[color-mix(in_srgb,var(--line-base)_8%,transparent)] bg-[color-mix(in_srgb,var(--line-base)_2%,transparent)] p-3 text-xs leading-relaxed text-[var(--muted)]"
         >
           <span className="font-medium text-[var(--white)]">Observation transparency:</span>{" "}
           StellarCore captures rate evidence on demand or according to scheduler policies. The
@@ -246,11 +246,11 @@ export function RateHistoryCoverageView({
                     <td className="py-2.5 font-mono">
                       <EvidenceTimestamp value={gap.toTimestamp} />
                     </td>
-                    <td className="py-2.5 font-medium text-[#f3b864]">
+                    <td className="py-2.5 font-medium text-[var(--warn)]">
                       {gap.durationFormatted}
                     </td>
                     <td className="py-2.5">
-                      <span className="inline-block rounded bg-[rgba(255,255,255,0.06)] px-2 py-0.5 text-[11px] text-[var(--muted)]">
+                      <span className="inline-block rounded bg-[color-mix(in_srgb,var(--line-base)_6%,transparent)] px-2 py-0.5 text-[11px] text-[var(--muted)]">
                         {gap.message}
                       </span>
                     </td>
