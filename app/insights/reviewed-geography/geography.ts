@@ -12,45 +12,10 @@
  */
 
 import type { PublicCorridor, PublicCorridorsResponse } from "@/types/api/corridors";
-
-export const CONTROLLED_COUNTRY_NAMES: Readonly<Record<string, string>> = Object.freeze({
-  AE: "United Arab Emirates",
-  AR: "Argentina",
-  AU: "Australia",
-  BR: "Brazil",
-  CA: "Canada",
-  CH: "Switzerland",
-  CL: "Chile",
-  CO: "Colombia",
-  DE: "Germany",
-  ES: "Spain",
-  EU: "European Union",
-  FR: "France",
-  GB: "United Kingdom",
-  GH: "Ghana",
-  IN: "India",
-  IT: "Italy",
-  JP: "Japan",
-  KE: "Kenya",
-  KR: "South Korea",
-  MX: "Mexico",
-  NG: "Nigeria",
-  NL: "Netherlands",
-  PE: "Peru",
-  PH: "Philippines",
-  RW: "Rwanda",
-  SG: "Singapore",
-  TZ: "Tanzania",
-  UG: "Uganda",
-  US: "United States",
-  ZA: "South Africa",
-});
+import { formatCountryName } from "@/lib/formatCountryName";
 
 export function getCountryDisplayName(countryCode: string): string {
-  const upper = String(countryCode || "").trim().toUpperCase();
-  if (!upper) return "Unknown";
-  const knownName = CONTROLLED_COUNTRY_NAMES[upper];
-  return knownName ? `${knownName} (${upper})` : upper;
+  return formatCountryName(countryCode);
 }
 
 export type CountryRole = "both" | "source_only" | "destination_only";

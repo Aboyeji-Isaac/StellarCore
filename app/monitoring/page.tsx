@@ -7,6 +7,7 @@ import { advertisedCapabilities } from "@/lib/stellar/advertisedCapabilities";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
 import { Badge } from "@/components/dashboard/Badge";
 import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";
+import { ProductHeader } from "@/components/ui/ProductHeader";
 
 const STATUS_LABELS: Record<PublicAnchorStatus, string> = {
   LIVE: "Last sync successful",
@@ -34,13 +35,27 @@ export default async function MonitoringPage() {
   const result = await getAnchorsApiResult();
 
   if (result.status !== 200) {
-    return <SectionError message={result.body.error.message} />;
+    return (
+      <>
+        <ProductHeader current="insights" />
+        <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-10 text-[var(--white)] sm:px-8 lg:px-12">
+          <div className="mx-auto max-w-5xl"><SectionError message={result.body.error.message} /></div>
+        </main>
+      </>
+    );
   }
 
   const { anchors, count } = result.body;
 
   if (count === 0) {
-    return <SectionEmpty message="No anchors are currently persisted." />;
+    return (
+      <>
+        <ProductHeader current="insights" />
+        <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-10 text-[var(--white)] sm:px-8 lg:px-12">
+          <div className="mx-auto max-w-5xl"><SectionEmpty message="No anchors are currently persisted." /></div>
+        </main>
+      </>
+    );
   }
 
   const statusCounts = {
@@ -55,6 +70,8 @@ export default async function MonitoringPage() {
   });
 
   return (
+    <>
+    <ProductHeader current="insights" />
     <main
       id="main-content"
       className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 sm:py-10 lg:px-12"
@@ -125,5 +142,6 @@ export default async function MonitoringPage() {
         </div>
       </div>
     </main>
+    </>
   );
 }

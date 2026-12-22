@@ -4,6 +4,7 @@ import { CorridorRateEvidence } from "@/components/corridors/CorridorRateEvidenc
 import { CorridorRateHistoryChart } from "@/components/corridors/CorridorRateHistoryChart";
 import { ProductHeader } from "@/components/ui/ProductHeader";
 import type { PublicCorridorDetail } from "@/types/api/corridors";
+import { formatCountryName } from "@/lib/formatCountryName";
 import type { RatesApiResult } from "@/types/api/rates";
 import type { RateHistoryApiResult } from "@/types/api/rateHistory";
 
@@ -36,7 +37,7 @@ export function CorridorDetailView({ corridor, ratesResult, historyResult }: Pro
           <header className="mt-8 max-w-3xl">
             <p className="eyebrow">Corridor detail</p>
             <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
-              {corridor.sourceAsset} ({corridor.sourceCountry}) → {corridor.destinationAsset} ({corridor.destinationCountry})
+              {corridor.sourceAsset} ({formatCountryName(corridor.sourceCountry)}) → {corridor.destinationAsset} ({formatCountryName(corridor.destinationCountry)})
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
               Read-only corridor evidence from StellarCore&apos;s persisted APIs. Configuration and advertised
