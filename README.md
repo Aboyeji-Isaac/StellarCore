@@ -237,7 +237,8 @@ An external scheduler invokes GET /api/internal/cron/refresh:
        → Each calculation upserts its single current ReputationScore.
   5. Return a bounded, no-store JSON run summary.
 
-Rate preparation failures are returned as a safe rate failure while reputation
+A source that cannot be prepared is returned as a safe failure with its anchor,
+corridor, and code while the other sources are still captured, and reputation
 evaluation still runs. A fatal reputation-run failure returns a safe HTTP 500;
 ```
 
@@ -441,6 +442,9 @@ BACKUP_CHECK_SERVER_URL=postgresql://... npm run backup:check -- <file>
 # Inventory reviewed Prisma raw-SQL boundaries
 npm run audit:sql
 
+# Check Markdown links for missing files and headings
+npm run audit:docs
+
 # Update canonical API contract fixtures (intentional reviewed changes only)
 npm run contract:update
 
@@ -482,6 +486,11 @@ nullability regressions, status-code changes, and ordering changes. Compatible
 additive fields are reported separately. Intentional contract changes must use
 `npm run contract:update` and the reviewed manifest workflow documented in
 [`docs/api-compatibility.md`](docs/api-compatibility.md).
+
+`audit:docs` checks every repository Markdown file for relative links to missing
+files and missing headings. It ignores code blocks, does not contact external
+sites, and reports the file, line, and link for each problem. It requires no
+database, network, or environment secrets.
 
 `registry:print` is a read-only companion to `audit:config`. It prints the
 checked-in anchors with their home domains, the corridors mapped to each anchor,

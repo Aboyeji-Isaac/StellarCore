@@ -75,6 +75,25 @@ export function getCanonicalAnchorDetailRecord(): AnchorDetailRecord {
     status: "LIVE" as const,
     seps: Object.freeze([1, 10, 24, 31, 38]),
     corridorCount: 2,
+    publishedDetails: Object.freeze({
+      sourceUrl: "https://zeam.example/.well-known/stellar.toml",
+      recordedAt: new Date("2026-09-30T12:00:00.000Z"),
+      details: Object.freeze({
+        network: "Test SDF Network ; September 2015",
+        endpoints: Object.freeze({
+          transferServerSep24: "https://zeam.example/sep24",
+          webAuthEndpoint: "https://zeam.example/auth",
+          anchorQuoteServer: "https://zeam.example/sep38",
+        }),
+        assets: Object.freeze([
+          Object.freeze({
+            code: "NGNT",
+            issuer: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+          }),
+          Object.freeze({ code: "BRL" }),
+        ]),
+      }),
+    }),
     corridors: Object.freeze([
       Object.freeze({
         slug: "ngnt-ng-ngn-ng",

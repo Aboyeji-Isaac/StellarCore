@@ -147,8 +147,8 @@ anchors, corridors, and rate sources StellarCore recognizes.
 
 [`constants/anchors.ts`](../constants/anchors.ts) exports a frozen, validated
 array of `AnchorRegistryEntry` objects. Each entry has a `slug`, `name`, and
-`homeDomain`. The current registry contains three anchors: MoneyGram, Cowrie,
-and Zeam. Validation in
+`homeDomain`. The current registry contains five anchors: MoneyGram, Cowrie,
+Zeam, LINK, and SofizPay. Validation in
 [`lib/stellar/anchorRegistry.ts`](../lib/stellar/anchorRegistry.ts) rejects
 duplicates, invalid slugs, and missing home domains before the array is
 exported.
@@ -159,7 +159,8 @@ exported.
 arrays. The `CORRIDOR_REGISTRY` defines corridors by their asset pair and
 countries (for example, `usdc-us-brl-br` maps USDC/US to BRL/BR). The
 `ANCHOR_CORRIDOR_REGISTRY` maps each anchor slug to the corridors it
-supports. Zeam is associated with `usdc-us-brl-br`. Both arrays are validated
+supports. Zeam is associated with `usdc-us-brl-br`, LINK with
+`ngnc-ng-ngn-ng`, and SofizPay with `dzt-dz-dzd-dz`. Both arrays are validated
 by [`lib/stellar/corridorRegistry.ts`](../lib/stellar/corridorRegistry.ts)
 against the anchor registry so a corridor cannot reference an unregistered
 anchor.
@@ -237,9 +238,9 @@ On successful authentication,
    persisted anchor at the shared run timestamp.
 
 Rate ingestion precedes reputation evaluation so the evaluation can use
-observations written in the same run. A rate preparation failure is isolated:
-the run summary reports it as a safe failure while reputation evaluation still
-runs. A fatal reputation-run failure surfaces as a 500 response.
+observations written in the same run. A source that cannot be prepared is
+isolated: the run summary reports it as a safe failure while the other sources
+are captured and reputation evaluation still runs. A fatal reputation-run failure surfaces as a 500 response.
 
 ### Candidate preparation
 
@@ -265,6 +266,12 @@ country, context). It captures the reviewed configuration the candidate was
 built from, never the discovered endpoint URL or any runtime value. See
 [rate-provenance.md](rate-provenance.md#configuration-fingerprint-331) for the
 full canonicalization rules.
+
+Steps 1 and 2 run for every source before any request, and an invalid source
+stops the run. After that each source is prepared separately: one that fails is
+reported in `failures` with phase `PREPARATION` and a bounded code, such as
+`DISCOVERY_TIMEOUT` or `PAIR_NOT_ADVERTISED`, and never counts toward
+suppression.
 
 ### Rate engine and snapshot persistence
 

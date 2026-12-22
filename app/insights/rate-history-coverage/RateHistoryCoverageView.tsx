@@ -108,8 +108,7 @@ export function RateHistoryCoverageView({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2
-              className="text-xl text-[var(--white)]"
-              style={{ fontFamily: "var(--display)" }}
+              className="text-xl text-[var(--white)] display-font"
             >
               {history.corridorLabel}
             </h2>

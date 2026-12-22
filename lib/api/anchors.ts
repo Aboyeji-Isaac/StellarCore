@@ -11,6 +11,7 @@ import {
   type PaginationQuery,
 } from "@/lib/api/pagination";
 import { transferCapable } from "@/lib/stellar/anchors";
+import { serializePublishedDetails } from "@/lib/stellar/anchorPublishedDetails";
 import {
   consolePublicApiErrorReporter,
   publicApiErrorResult,
@@ -127,6 +128,10 @@ export function serializeAnchorDetail(
       destinationCountry: corridor.countryTo,
     }) satisfies PublicAnchorCorridor));
 
+  const publishedDetails = record.publishedDetails
+    ? serializePublishedDetails(record.publishedDetails)
+    : null;
+
   return Object.freeze({
     slug: record.slug,
     name: record.name,
@@ -135,6 +140,7 @@ export function serializeAnchorDetail(
     seps,
     isTransferCapable: transferCapable(seps),
     corridors,
+    ...(publishedDetails ? { publishedDetails } : {}),
   });
 }
 

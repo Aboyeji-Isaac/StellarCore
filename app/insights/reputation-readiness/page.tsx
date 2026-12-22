@@ -20,7 +20,7 @@ export default function ReputationReadinessPage() {
         <div className="mx-auto max-w-6xl">
           <header className="max-w-3xl">
             <p className="eyebrow">Reputation</p>
-            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={{ fontFamily: "var(--display)" }}>
+            <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
               Reputation evidence readiness
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
