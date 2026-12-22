@@ -25,6 +25,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
       { href: "/insights/median-extrema", title: "Median extrema", description: "Review the observed bounds around median evidence." },
       { href: "/insights/observed-rate-range", title: "Observed rate range", description: "Inspect persisted rate ranges by reviewed corridor." },
       { href: "/insights/rate-changes", title: "Recorded rate changes", description: "Compare each anchor's first and last recorded rate within a reviewed corridor and window." },
+      { href: "/insights/rate-evidence", title: "Rate evidence", description: "Review the persisted rate evidence behind each reviewed corridor." },
       { href: "/insights/rate-history-coverage", title: "Rate history coverage", description: "Review the availability of stored rate history." },
       { href: "/insights/rate-history-table", title: "Rate history table", description: "Browse stored rate history rows." },
       { href: "/insights/rate-observation-breakdown", title: "Rate observation breakdown", description: "Inspect the state and coverage of rate observations." },
@@ -37,6 +38,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
     pages: [
       { href: "/dashboard", route: "/anchors/[slug]", title: "Anchor detail", description: "Open anchor details from the dashboard to review its directory record and advertised interfaces." },
       { href: "/insights/anchor-asset-pairs", title: "Anchor asset pairs", description: "Inspect reviewed anchor asset combinations." },
+      { href: "/insights/anchor-sync-status-groups", title: "Anchor sync status groups", description: "Group anchors by their last recorded sync status." },
       { href: "/insights/anchor-corridor-matrix", title: "Anchor corridor matrix", description: "Review configured relationships between anchors and corridors." },
       { href: "/insights/corridor-evidence-coverage", title: "Corridor evidence coverage", description: "Inspect which reviewed corridors have stored evidence." },
       { href: "/insights/reviewed-corridor-membership-counts", title: "Corridor membership counts", description: "Review membership counts for configured corridors." },
@@ -73,6 +75,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
   {
     title: "Learn",
     pages: [
+      { href: "/about", title: "About", description: "Read what StellarCore records, what it does not do, and where its evidence comes from." },
       { href: "/learn/evidence-states", title: "Evidence states", description: "Learn how persisted evidence states are distinguished." },
       { href: "/learn/reputation-methodology", title: "Reputation methodology", description: "Read how persisted reputation evidence is interpreted." },
       { href: "/learn/stellar-seps", title: "Stellar SEP guide", description: "Read what the six recorded Stellar SEP labels mean and what they do not establish." },
