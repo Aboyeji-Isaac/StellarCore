@@ -6,6 +6,8 @@
   --white: #f3f3ec;
   --muted: #8c918c;
   --ghost: #262927;
+  --border: var(--ghost);
+  --surface-hover: var(--surface);
   --accent: #41f5c5;
   --display: Georgia, "Times New Roman", serif;
   --sans: Arial, Helvetica, sans-serif;
@@ -14,10 +16,11 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--black); }
 body { margin: 0; background: var(--black); color: var(--white); font-family: var(--sans); overflow-x: hidden; }
-.landing-page, .landing-page a { cursor: none; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; }
 :where(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.landing-page :focus-visible,
+.landing-page :has(:focus-visible) { opacity: 1 !important; transform: none !important; }
 ::selection { color: var(--black); background: var(--accent); }
 
 main { position: relative; width: 100%; overflow: clip; }
@@ -152,13 +155,7 @@ footer p { max-width: 240px; line-height: 1.5; }
 footer > div { display: flex; gap: 1.5rem; text-transform: uppercase; letter-spacing: .08em; }
 footer > span { opacity: .58; }
 
-.cursor { position: fixed; left: -7px; top: -7px; z-index: 200; width: 14px; height: 14px; pointer-events: none; border-radius: 50%; background: var(--accent); mix-blend-mode: difference; will-change: transform; transition: width .25s, height .25s, margin .25s; }
-.cursor span { display: none; }
-.cursor.is-active { width: 46px; height: 46px; margin: -16px 0 0 -16px; }
-
 @media (max-width: 899px) {
-  .landing-page, .landing-page a { cursor: auto; }
-  .cursor { display: none; }
   .product-header { min-height: 68px; }
   .product-nav { gap: 1rem; }
   .product-header-cta { padding: .62rem .8rem .62rem 1rem; }
@@ -234,8 +231,18 @@ footer > span { opacity: .58; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .landing-page, .landing-page a { cursor: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .ticker-track { transform: none !important; }
   .ticker-window { overflow-x: auto; }
+}
+
+@media print {
+  .landing-page *,
+  .landing-page *::before,
+  .landing-page *::after {
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
+  .grain { display: none !important; }
 }

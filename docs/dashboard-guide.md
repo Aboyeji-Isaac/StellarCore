@@ -276,12 +276,16 @@ When available, the dashboard may display:
 
 | Metric | Meaning |
 | --- | --- |
-| Fill rate 7d | Completed-outcome ratio over seven days. |
-| Fill rate 30d | Completed-outcome ratio over thirty days. |
-| Fill rate 90d | Completed-outcome ratio over ninety days. |
-| Settlement p50 | Median settlement duration based on the implemented 30-day metrics window. |
-| Settlement p95 | 95th-percentile settlement duration based on the implemented 30-day metrics window. |
-| Slippage p50 | Median slippage based on completed outcomes in the 30-day metrics window. |
+| Fill rate 7d | Completed-outcome ratio over seven days, displayed as a percentage to at most two decimals. |
+| Fill rate 30d | Completed-outcome ratio over thirty days, displayed as a percentage to at most two decimals. |
+| Fill rate 90d | Completed-outcome ratio over ninety days, displayed as a percentage to at most two decimals. |
+| Settlement p50 | Median settlement duration based on the implemented 30-day metrics window, displayed in a suitable time unit. |
+| Settlement p95 | 95th-percentile settlement duration based on the implemented 30-day metrics window, displayed in a suitable time unit. |
+| Slippage p50 | Median destination-currency rate difference based on completed outcomes in the 30-day metrics window, displayed as a percentage. |
+| Slippage p95 | 95th-percentile destination-currency rate difference based on completed outcomes in the 30-day metrics window, displayed as a percentage. |
+
+These are presentation formats only: the API continues returning fill-rate and slippage fractions and
+settlement durations in milliseconds. Each displayed value exposes its exact stored number in a title.
 
 A missing metric is displayed as unavailable rather than being replaced with an invented value.
 

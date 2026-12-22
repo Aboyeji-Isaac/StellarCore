@@ -131,9 +131,10 @@ test("the pinned evidence cards pass beneath a dedicated readable glass layer", 
   assert.doesNotMatch(landingSource, /Inspect persisted evidence/);
 });
 
-test("custom cursor suppression remains scoped to the landing page", () => {
-  assert.match(globalStyles, /\.landing-page,\s*\.landing-page a\s*\{\s*cursor:\s*none;/);
-  assert.doesNotMatch(globalStyles, /(?:^|\})\s*(?:html|body|\*|a)\s*\{[^}]*cursor:\s*none;/m);
+test("the landing page preserves the system pointer and has no custom cursor", () => {
+  assert.doesNotMatch(globalStyles, /cursor:\s*none/);
+  assert.doesNotMatch(globalStyles, /\.cursor\b/);
+  assert.doesNotMatch(landingSource, /className="cursor"|quickTo\(cursor/);
 });
 
 test("hero map receives the real reviewed corridor registry at the server boundary", () => {
