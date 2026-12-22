@@ -11,6 +11,7 @@ with your pull request.
 
 ### Added
 
+- Rate history responses return at most 1,000 real stored snapshots, chosen at even time intervals and always including the first and last, so frequent capture keeps them under the 512 KB fallback limit. New additive `snapshotCount`, `thinned` and `maxPoints` fields report the full count, and the corridor chart says when it shows a selection (#889).
 - Read-only Atom feed of a corridor's recorded rate observations at `/corridors/<slug>/feed.xml`, linked from the corridor page, rate limited, and marked when served from a saved older copy (#792).
 - Anchor pages show the service addresses, listed assets with issuers, and network each anchor publishes in its `stellar.toml`, saved from the last successful sync with an additive migration and one optional `publishedDetails` field on the anchor detail response (#791).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.

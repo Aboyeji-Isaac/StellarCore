@@ -459,6 +459,9 @@ The response preserves exact decimal strings and may contain points whose
   },
   "evaluatedAt": "2026-09-30T12:00:00.000Z",
   "windowDays": 30,
+  "snapshotCount": 1,
+  "thinned": false,
+  "maxPoints": 1000,
   "points": [
     {
       "timestamp": "2026-09-30T11:00:00.000Z",
@@ -480,6 +483,34 @@ The response preserves exact decimal strings and may contain points whose
   ]
 }
 ```
+
+#### How points are chosen
+
+A response contains at most `maxPoints` (1,000) points, so that frequent
+capture cannot make it grow without bound.
+
+- `snapshotCount` is the number of stored snapshots in the window.
+- `thinned` is `true` when `points` is a selection of those snapshots, and
+  `false` when every stored snapshot is returned.
+- When `snapshotCount` is at most `maxPoints`, every snapshot is returned
+  unchanged and `thinned` is `false`.
+- Otherwise snapshots are chosen at even time intervals between the first and
+  last snapshot in the window: for each evenly spaced target time, the stored
+  snapshot nearest to it is kept. The first and last snapshots are always
+  included.
+- Each returned point is a real stored snapshot with its recorded values and
+  observations. Points are never averaged, interpolated or invented. Where
+  capture paused, targets inside the gap fall back to the snapshots around it,
+  so a gappy window returns fewer than `maxPoints` points rather than filler.
+- So that the window can be kept as a last-known-good fallback copy (512 KB at
+  most), the limit is lowered further when the selected points would not fit,
+  for example when many anchors quote at every snapshot. `thinned` is `true`
+  and `snapshotCount` still reports the full count.
+
+`snapshotCount`, `thinned` and `maxPoints` were added without changing any
+existing field; a fallback copy saved before they existed may omit them, so
+treat a missing `thinned` as `false` and a missing `snapshotCount` as
+`points.length`.
 
 On a verified last-known-good fallback, the response retains the same body shape
 and includes stale-evidence response headers.

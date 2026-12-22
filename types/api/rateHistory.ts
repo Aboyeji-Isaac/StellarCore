@@ -32,6 +32,15 @@ export type PublicRateHistoryResponse = Readonly<{
   }>;
   evaluatedAt: string;
   windowDays: number;
+  /**
+   * Stored snapshots in the window, before any thinning. Always present on
+   * fresh responses; optional so bodies saved before it existed stay valid.
+   */
+  snapshotCount?: number;
+  /** True when `points` is an evenly spaced selection of the stored snapshots. */
+  thinned?: boolean;
+  /** The most points this response can contain. */
+  maxPoints?: number;
   points: readonly PublicRateHistoryPoint[];
 }>;
 

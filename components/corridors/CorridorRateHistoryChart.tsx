@@ -129,6 +129,10 @@ export function CorridorRateHistoryChart({
     (index) => history.points[index]!,
   );
   const staleFallback = describeStaleFallback(history);
+  const storedSnapshotCount = history.snapshotCount ?? history.points.length;
+  const showsSelection =
+    history.thinned === true && storedSnapshotCount > history.points.length;
+  const selectionNoteId = `${chartId}-selection-note`;
 
   const evaluatedAtTime = new Date(history.evaluatedAt).getTime();
   const minWindowTime =
@@ -314,7 +318,19 @@ export function CorridorRateHistoryChart({
               <strong className="font-medium text-[var(--white)]">
                 {history.points.length}
               </strong>{" "}
-              {history.points.length === 1 ? "snapshot" : "snapshots"}
+              {showsSelection ? (
+                <>
+                  of{" "}
+                  <strong className="font-medium text-[var(--white)]">
+                    {storedSnapshotCount}
+                  </strong>{" "}
+                  snapshots shown
+                </>
+              ) : history.points.length === 1 ? (
+                "snapshot"
+              ) : (
+                "snapshots"
+              )}
             </span>
 
             <span>
@@ -344,6 +360,22 @@ export function CorridorRateHistoryChart({
             ) : null}
           </div>
         </div>
+
+        {showsSelection ? (
+          <p
+            id={selectionNoteId}
+            data-testid="rate-history-selection-note"
+            className="mt-4 rounded border border-[var(--ghost)] p-3 text-xs text-[var(--muted)]"
+          >
+            <span className="font-medium text-[var(--white)]">
+              Showing a selection: {history.points.length} of{" "}
+              {storedSnapshotCount} stored snapshots in this window.
+            </span>{" "}
+            Snapshots are chosen at even time intervals and always include the
+            first and last. Each point is a real stored snapshot with its
+            recorded values; nothing is averaged.
+          </p>
+        ) : null}
 
         <StaleFallbackNotice
           disclosure={staleFallback}
@@ -425,6 +457,7 @@ export function CorridorRateHistoryChart({
               <svg
                 aria-label={`Historical rate chart for ${corridorSlug} over the past ${displayedDays} days`}
                 role="img"
+                aria-describedby={showsSelection ? selectionNoteId : undefined}
                 viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
                 className="h-auto w-full overflow-visible select-none"
               >
@@ -595,7 +628,11 @@ export function CorridorRateHistoryChart({
 
               <figcaption className="sr-only">
                 Chart showing {validPoints.length} median rate snapshots for{" "}
-                {corridorSlug} over {displayedDays} days.
+                {corridorSlug} over {displayedDays} days
+                {showsSelection
+                  ? `, selected at even time intervals from ${storedSnapshotCount} stored snapshots`
+                  : ""}
+                .
               </figcaption>
             </figure>
 
