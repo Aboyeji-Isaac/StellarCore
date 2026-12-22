@@ -62,6 +62,32 @@ test("invalid slugs and non-canonical identities cannot enter the watchlist", ()
   assert.deepEqual(store.items, []);
 });
 
+test("two tabs apply each change to the latest saved watchlist", () => {
+  const saved = new Map<string, string>();
+  const previousWindow = globalThis.window;
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { localStorage: {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => { saved.set(key, value); },
+    } },
+  });
+  try {
+    const firstTab = createWatchlistStore();
+    const secondTab = createWatchlistStore();
+    assert.deepEqual(firstTab.add(anchor).items, [anchor]);
+    assert.deepEqual(secondTab.add(corridor).items, [anchor, corridor]);
+    assert.deepEqual(createWatchlistStore().items, [anchor, corridor]);
+    assert.deepEqual(firstTab.remove(anchor.id).items, [corridor]);
+    assert.deepEqual(secondTab.add(corridor).items, [corridor]);
+    assert.deepEqual(createWatchlistStore().items, [corridor]);
+    saved.set("stellarcore-watchlist", "broken json");
+    assert.deepEqual(createWatchlistStore().items, []);
+  } finally {
+    Object.defineProperty(globalThis, "window", { configurable: true, value: previousWindow });
+  }
+});
+
 test("bookmarks stay browser-local and are not monitoring or alerts", () => {
   const markup = renderToStaticMarkup(<WatchlistPage />);
   assert.match(markup, /persist only in this browser/);

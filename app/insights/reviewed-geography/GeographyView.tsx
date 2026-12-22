@@ -234,27 +234,28 @@ export function GeographyView({ state }: { state: GeographyViewState }) {
                     No reviewed corridors have {activeCountry.countryCode} configured as source.
                   </p>
                 ) : (
-                  <div className="mt-3 overflow-x-auto">
+                  <div className="mt-3 overflow-x-auto" role="region" aria-label="Sending side corridors table" tabIndex={0}>
                     <table className="w-full text-left text-xs">
+                      <caption className="sr-only">Sending side reviewed corridors</caption>
                       <thead>
                         <tr className="border-b border-[var(--border)] text-[var(--muted)]">
-                          <th className="py-2 pr-3 font-medium">Corridor Pair</th>
-                          <th className="py-2 pr-3 font-medium">Destination</th>
-                          <th className="py-2 pr-3 font-medium">Type</th>
-                          <th className="py-2 font-medium">Reviewed Anchors</th>
+                          <th scope="col" className="py-2 pr-3 font-medium">Corridor Pair</th>
+                          <th scope="col" className="py-2 pr-3 font-medium">Destination</th>
+                          <th scope="col" className="py-2 pr-3 font-medium">Type</th>
+                          <th scope="col" className="py-2 font-medium">Reviewed Anchors</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border)]">
                         {activeCountry.sourceCorridors.map((c) => (
                           <tr key={`src-${c.slug}`} className="hover:bg-[var(--surface-hover)]">
-                            <td className="py-2.5 pr-3 font-mono">
+                            <th scope="row" className="py-2.5 pr-3 font-mono font-normal">
                               <Link
                                 href={`/corridors/${encodeURIComponent(c.slug)}`}
                                 className="text-[var(--accent)] underline hover:text-[var(--white)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                               >
                                 {c.sourceAsset} → {c.destinationAsset}
                               </Link>
-                            </td>
+                            </th>
                             <td className="py-2.5 pr-3 text-[var(--muted)]">
                               {c.destinationCountry}
                             </td>
@@ -286,27 +287,28 @@ export function GeographyView({ state }: { state: GeographyViewState }) {
                     No reviewed corridors have {activeCountry.countryCode} configured as destination.
                   </p>
                 ) : (
-                  <div className="mt-3 overflow-x-auto">
+                  <div className="mt-3 overflow-x-auto" role="region" aria-label="Receiving side corridors table" tabIndex={0}>
                     <table className="w-full text-left text-xs">
+                      <caption className="sr-only">Receiving side reviewed corridors</caption>
                       <thead>
                         <tr className="border-b border-[var(--border)] text-[var(--muted)]">
-                          <th className="py-2 pr-3 font-medium">Corridor Pair</th>
-                          <th className="py-2 pr-3 font-medium">Source</th>
-                          <th className="py-2 pr-3 font-medium">Type</th>
-                          <th className="py-2 font-medium">Reviewed Anchors</th>
+                          <th scope="col" className="py-2 pr-3 font-medium">Corridor Pair</th>
+                          <th scope="col" className="py-2 pr-3 font-medium">Source</th>
+                          <th scope="col" className="py-2 pr-3 font-medium">Type</th>
+                          <th scope="col" className="py-2 font-medium">Reviewed Anchors</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border)]">
                         {activeCountry.destinationCorridors.map((c) => (
                           <tr key={`dst-${c.slug}`} className="hover:bg-[var(--surface-hover)]">
-                            <td className="py-2.5 pr-3 font-mono">
+                            <th scope="row" className="py-2.5 pr-3 font-mono font-normal">
                               <Link
                                 href={`/corridors/${encodeURIComponent(c.slug)}`}
                                 className="text-[var(--accent)] underline hover:text-[var(--white)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                               >
                                 {c.sourceAsset} → {c.destinationAsset}
                               </Link>
-                            </td>
+                            </th>
                             <td className="py-2.5 pr-3 text-[var(--muted)]">
                               {c.sourceCountry}
                             </td>
