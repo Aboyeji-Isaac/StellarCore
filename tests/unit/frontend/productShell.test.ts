@@ -47,6 +47,15 @@ const ratePanelSource = readFileSync(
   new URL("../../../components/dashboard/RatePanelView.tsx", import.meta.url),
   "utf8",
 );
+// The corridor page renders through CorridorDetailView, so read both.
+const corridorSource = [
+  "../../../app/corridors/[slug]/page.tsx",
+  "../../../app/corridors/[slug]/CorridorDetailView.tsx",
+].map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
+const coverageSource = readFileSync(
+  new URL("../../../app/insights/rate-history-coverage/page.tsx", import.meta.url),
+  "utf8",
+);
 const globalStyles = readFileSync(
   new URL("../../../app/globals.css", import.meta.url),
   "utf8",
@@ -122,11 +131,30 @@ test("dashboard shell retains the four evidence sections and avoids live metadat
 });
 
 test("successful persisted anchor synchronization is presented as synced, not live availability", () => {
+  const anchorsSource = readFileSync(
+    new URL("../../../lib/stellar/anchors.ts", import.meta.url),
+    "utf8",
+  );
   assert.match(
     anchorsSource,
     /case "LIVE":[\s\S]*?label: "Synced"/,
   );
-  assert.doesNotMatch(anchorsSource, /label=\{anchor\.status\}/);
+  assert.match(
+    anchorsSource,
+    /case "DEGRADED":[\s\S]*?label: "Sync degraded"/,
+  );
+  assert.match(
+    anchorsSource,
+    /case "DOWN":[\s\S]*?label: "Sync failed"/,
+  );
+  assert.match(
+    anchorsSource,
+    /case "UNKNOWN":[\s\S]*?label: "Sync unknown"/,
+  );
+  assert.doesNotMatch(
+    readFileSync(new URL("../../../components/dashboard/AnchorsSection.tsx", import.meta.url), "utf8"),
+    /label=\{anchor\.status\}/,
+  );
   assert.match(dashboardSource, /Status describes persisted synchronization state/);
   assert.match(dashboardSource, /not current operation or availability/);
 });
@@ -185,6 +213,25 @@ test("evidence ticker hides duplicate loop items from screen readers with aria-h
   );
   assert.doesNotMatch(landingSource, /const stream = \[\.\.\.INSPECTION_AREAS/);
 });
+
+test("corridor page renders shared anchor status wording instead of raw status values", () => {
+  assert.match(corridorSource, /anchorStatusPresentation\(anchor\.status\)/);
+  assert.doesNotMatch(corridorSource, /\{anchor\.status\}/);
+});
+
+test("corridor page never renders raw LIVE, DEGRADED, DOWN, or UNKNOWN status values", () => {
+  assert.doesNotMatch(corridorSource, /"LIVE"/);
+  assert.doesNotMatch(corridorSource, /"DEGRADED"/);
+  assert.doesNotMatch(corridorSource, /"DOWN"/);
+  assert.doesNotMatch(corridorSource, /"UNKNOWN"/);
+});
+
+test("coverage page states the active gap limit and avoids claiming anchor uptime", () => {
+  assert.match(coverageSource, /Effective gap limit/);
+  assert.match(coverageSource, /synchronization cadence, not anchor uptime/);
+  assert.match(coverageSource, /hour late/);
+});
+
 
 test("landing content and map are server rendered while animation stays deferred", () => {
   assert.doesNotMatch(landingPageSource, /^(?:\"use client\"|import \{[^}]*useRef)/m);

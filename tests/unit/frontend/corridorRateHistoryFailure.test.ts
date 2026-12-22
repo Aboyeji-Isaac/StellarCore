@@ -159,7 +159,7 @@ test("CorridorPage: history error 404 does not cause whole corridor page to 404"
   const html = render(mockRatesResult, mock404HistoryResult);
 
   // Header, breadcrumb, and anchors are preserved
-  assert.match(html, /USDC \(US\) → BRL \(BR\)/);
+  assert.match(html, /USDC \(United States \(US\)\) → BRL \(Brazil \(BR\)\)/);
   assert.match(html, /data-testid="rate-history-failure-state"/);
   assert.doesNotMatch(html, /Rate history not recorded for corridor/);
   assert.match(html, /Historical rate observations could not be loaded for this corridor/);

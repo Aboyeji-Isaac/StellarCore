@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getCorridorApiResult } from "@/lib/api/corridors";
 import { resolveDetailRecord, safeDetailPanel } from "@/lib/api/detailPageHelpers";
 import { getRatesApiResult } from "@/lib/api/rates";
@@ -12,12 +13,14 @@ import { readDegradedMetadata } from "@/components/ui/StaleEvidenceNotice";
 
 type Props = Readonly<{ params: Promise<Readonly<{ slug: string }>> }>;
 
+const getCorridorForRequest = cache((slug: string) => getCorridorApiResult(slug));
+
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const result = await getCorridorApiResult(slug);
+    const result = await getCorridorForRequest(slug);
     if (result.status === 200) {
       const { corridor } = result.body;
       const metadata = sharingMetadata({
@@ -46,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CorridorPage({ params }: Props) {
   const { slug } = await params;
-  const corridorResult = await resolveDetailRecord("corridor", () => getCorridorApiResult(slug));
+  const corridorResult = await resolveDetailRecord("corridor", () => getCorridorForRequest(slug));
   if (!corridorResult) notFound();
 
   const { corridor } = corridorResult.body;

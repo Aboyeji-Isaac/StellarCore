@@ -99,7 +99,7 @@ function assertSingleMain(html: string): void {
 }
 
 function assertCorridorContext(html: string): void {
-  assert.match(html, /<h1[^>]*>USDC \(US\) → BRL \(BR\)<\/h1>/);
+  assert.match(html, /<h1[^>]*>USDC \(United States \(US\)\) → BRL \(Brazil \(BR\)\)<\/h1>/);
   assert.match(html, /<nav aria-label="Breadcrumb"/);
   assert.match(html, /aria-current="page">usdc-us-brl-br</);
   assert.match(html, /id="anchors-heading"/);
@@ -195,7 +195,10 @@ test("top-level corridor-fetch failure keeps its own single main and alert", () 
 test("the route throws on corridor-fetch failure and delegates scoped rate failure to the view", () => {
   const page = read("app/corridors/[slug]/page.tsx");
   const view = read("app/corridors/[slug]/CorridorDetailView.tsx");
-  assert.match(page, /resolveDetailRecord\("corridor", \(\) => getCorridorApiResult\(slug\)\)/);
+  // The page reads the corridor through a per-request cache (#926) shared with
+  // generateMetadata, which wraps getCorridorApiResult.
+  assert.match(page, /resolveDetailRecord\("corridor", \(\) => getCorridorForRequest\(slug\)\)/);
+  assert.match(page, /const getCorridorForRequest = cache\(\(slug: string\) => getCorridorApiResult\(slug\)\)/);
   assert.match(page, /if \(!corridorResult\) notFound\(\)/);
   assert.doesNotMatch(view, /<CorridorPageError /);
   assert.match(view, /<CorridorRateUnavailable message=\{ratesResult\.body\.error\.message\} \/>/);

@@ -1,5 +1,7 @@
 "use client";
 
+import { ProductHeader } from "@/components/ui/ProductHeader";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { PublicAnchorSummary } from "@/types/api/anchors";
@@ -55,7 +57,9 @@ export default function WatchlistPage() {
   const isSaved = (id: string) => watchlist?.items.some((item) => item.id === id) ?? false;
 
   return (
-    <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 lg:px-12">
+    <>
+      <ProductHeader current="insights" />
+      <main id="main-content" className="min-h-screen bg-[var(--black)] px-4 py-8 text-[var(--white)] sm:px-8 lg:px-12">
       <div className="mx-auto max-w-5xl">
         <nav aria-label="Breadcrumb" className="mb-8 text-sm">
           <Link href="/dashboard" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">Dashboard</Link>
@@ -73,6 +77,16 @@ export default function WatchlistPage() {
           <h2 id="saved-bookmarks-heading" className="mb-4 text-lg">
             Saved bookmarks{watchlist ? ` (${watchlist.items.length})` : ""}
           </h2>
+          {watchlist?.lastWrite === "unavailable" ? (
+            <p role="alert" className="mb-4 text-sm text-amber-300">
+              This change could not be stored. It will be lost when this page closes. Check browser storage permissions or free space, then try again.
+            </p>
+          ) : null}
+          {watchlist?.lastWrite === "limit" ? (
+            <p role="status" className="mb-4 text-sm text-amber-300">
+              The 200 bookmark limit has been reached. Remove a bookmark before adding another.
+            </p>
+          ) : null}
           {!watchlist
             ? <p role="status" className="text-sm text-[var(--muted)]">Loading saved bookmarks…</p>
             : <SavedBookmarks items={watchlist.items} onRemove={remove} />}
@@ -141,6 +155,7 @@ export default function WatchlistPage() {
           ) : null}
         </section>
       </div>
-    </main>
+      </main>
+    </>
   );
 }

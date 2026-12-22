@@ -7,9 +7,19 @@ import {
   StaleEvidenceNotice,
 } from "@/components/ui/StaleEvidenceNotice";
 import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
+import { anchorStatusPresentation } from "@/lib/stellar/anchors";
 import type { PublicCorridorDetail } from "@/types/api/corridors";
+import { formatCountryName } from "@/lib/formatCountryName";
 import type { RatesApiResult } from "@/types/api/rates";
 import type { RateHistoryApiResult } from "@/types/api/rateHistory";
+
+/** Last recorded sync status wording (#847), coloured with theme variables. */
+const STATUS_TEXT = {
+  positive: "text-[var(--accent)]",
+  warning: "text-[var(--warn)]",
+  negative: "text-[var(--danger)]",
+  neutral: "text-[var(--muted)]",
+} as const;
 
 type Props = Readonly<{
   corridor: PublicCorridorDetail;
@@ -46,7 +56,7 @@ export function CorridorDetailView({ corridor, degraded, ratesResult, historyRes
           <header className="mt-8 max-w-3xl">
             <p className="eyebrow">Corridor detail</p>
             <h1 className="mt-2 text-3xl leading-tight sm:text-4xl display-font">
-              {corridor.sourceAsset} ({corridor.sourceCountry}) → {corridor.destinationAsset} ({corridor.destinationCountry})
+              {corridor.sourceAsset} ({formatCountryName(corridor.sourceCountry)}) → {corridor.destinationAsset} ({formatCountryName(corridor.destinationCountry)})
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
               Read-only corridor evidence from StellarCore&apos;s persisted APIs. Configuration and advertised
@@ -85,7 +95,9 @@ export function CorridorDetailView({ corridor, degraded, ratesResult, historyRes
                         <h3 className="text-lg text-[var(--white)] display-font">{anchor.name}</h3>
                         <p className="mt-1 text-xs text-[var(--muted)]">{anchor.homeDomain}</p>
                       </div>
-                      <span className="text-xs uppercase tracking-wide text-[var(--muted)]">{anchor.status}</span>
+                      <span className={`text-xs uppercase tracking-wide ${STATUS_TEXT[anchorStatusPresentation(anchor.status).tone]}`}>
+                        {anchorStatusPresentation(anchor.status).label}
+                      </span>
                     </div>
                     <p className="mt-4 text-xs text-[var(--muted)]">
                       {anchor.seps.length > 0 ? `Advertised SEPs: ${anchor.seps.join(", ")}` : "No approved SEP capabilities advertised"}

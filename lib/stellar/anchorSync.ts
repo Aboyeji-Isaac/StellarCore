@@ -9,6 +9,7 @@ import {
 import { toPublishedDetails } from "@/lib/stellar/anchorPublishedDetails";
 import { saveAnchorTransferSettings } from "@/lib/stellar/anchorTransferSettings";
 import { readSep24Info, type Sep24InfoReadResult } from "@/lib/stellar/sep24Info";
+import { EXPECTED_PUBLIC_NETWORK_PASSPHRASE } from "@/types/anchor";
 import type {
   AnchorRegistryEntry,
   DiscoveredAnchor,
@@ -29,7 +30,8 @@ export type AnchorSyncFailureCode =
   | Sep1ErrorCode
   | "PERSISTENCE_FAILURE"
   | "STALE_WRITE_REJECTED"
-  | "UNEXPECTED_ERROR";
+  | "UNEXPECTED_ERROR"
+  | "UNEXPECTED_NETWORK";
 
 export type AnchorSyncFailure = Readonly<{
   slug: string;
@@ -149,6 +151,32 @@ export async function syncAnchorRegistry(
     }
 
     const durationMs = elapsedMs(startedAtMs, nowMs());
+    const network = typeof discovered.networkPassphrase === "string"
+      ? discovered.networkPassphrase.trim()
+      : "";
+    if (network !== EXPECTED_PUBLIC_NETWORK_PASSPHRASE) {
+      // A test-network (or unknown) stellar.toml is refused before anything
+      // is saved, and recorded in the check history like any failed sync.
+      await safelyRecordCheck(dependencies.recordCheck, {
+        anchorSlug: entry.slug,
+        checkedAt,
+        outcome: "FAILED",
+        failureCode: "UNEXPECTED_NETWORK",
+        durationMs,
+      });
+      failures.push(
+        Object.freeze({
+          slug: entry.slug,
+          phase: "DISCOVERY",
+          code: "UNEXPECTED_NETWORK",
+          statusUpdate: await safelyMarkDown(entry.slug, order, dependencies.markDown),
+        }),
+      );
+      continue;
+    }
+    if (discovered.networkPassphrase !== network) {
+      discovered = Object.freeze({ ...discovered, networkPassphrase: network });
+    }
 
     try {
       const persisted = await dependencies.persist(discovered, order);
