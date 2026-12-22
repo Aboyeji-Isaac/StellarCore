@@ -25,7 +25,8 @@ const pageSource = readFileSync(
   "utf8",
 );
 
-function record(slug: string, status: string): AnchorDirectoryRecord {
+// No lastSyncedAt: the record is also spread into public summaries below.
+function record(slug: string, status: string): Omit<AnchorDirectoryRecord, "lastSyncedAt"> {
   return {
     slug,
     name: slug.toUpperCase(),

@@ -6,11 +6,13 @@ import { anchorStatusPresentation } from "@/lib/stellar/anchors";
 import type { AnchorsApiResult } from "@/types/api/anchors";
 import { SEPS } from "@/constants/seps";
 import { Badge } from "@/components/dashboard/Badge";
+import { EvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import { SectionEmpty, SectionError } from "@/components/dashboard/SectionStates";
 import {
   readDegradedMetadata,
   StaleEvidenceNotice,
 } from "@/components/ui/StaleEvidenceNotice";
+
 
 export async function AnchorsSection({
   dependencies,
@@ -96,6 +98,17 @@ export function AnchorsSectionView({
                 </dd>
               </div>
             </dl>
+
+            <div className="mt-4 border-t border-[var(--ghost)] pt-3">
+              <dl className="text-xs">
+                <dt className="uppercase tracking-wide text-[var(--muted)]">
+                  Last recorded sync
+                </dt>
+                <dd className="mt-1 text-[var(--white)]">
+                  <EvidenceTimestamp value={anchor.lastSyncedAt} />
+                </dd>
+              </dl>
+            </div>
 
             <div className="mt-4 border-t border-[var(--ghost)] pt-3 text-xs">
               <Badge

@@ -1,0 +1,2205 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "StellarCore public read-only API",
+    "version": "1.0.0",
+    "description": "Read-only Stellar anchor, corridor, rate and reputation evidence. StellarCore observes, verifies, analyzes and reports; it never executes financial transactions. Rates are indicative prices published by anchors, recorded for analysis. A rate is not an executable quote: StellarCore never executes or arranges transfers. Unknown query parameters are refused with 400 invalid_query."
+  },
+  "paths": {
+    "/api/anchors": {
+      "get": {
+        "operationId": "listAnchors",
+        "summary": "Reviewed anchor directory",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnchorsResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "X-Evidence-State": {
+                "$ref": "#/components/headers/X-Evidence-State"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "500": {
+            "description": "The read failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "description": "The database is briefly unavailable and no saved copy exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/anchors/{slug}": {
+      "get": {
+        "operationId": "getAnchor",
+        "summary": "One reviewed anchor",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnchorDetailResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "X-Evidence-State": {
+                "$ref": "#/components/headers/X-Evidence-State"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "500": {
+            "description": "The read failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "description": "The database is briefly unavailable and no saved copy exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/corridors": {
+      "get": {
+        "operationId": "listCorridors",
+        "summary": "Reviewed corridor directory",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorridorsResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "X-Evidence-State": {
+                "$ref": "#/components/headers/X-Evidence-State"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "500": {
+            "description": "The read failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "description": "The database is briefly unavailable and no saved copy exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/corridors/{slug}": {
+      "get": {
+        "operationId": "getCorridor",
+        "summary": "One reviewed corridor",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorridorDetailResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "X-Evidence-State": {
+                "$ref": "#/components/headers/X-Evidence-State"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "500": {
+            "description": "The read failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "description": "The database is briefly unavailable and no saved copy exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rates": {
+      "get": {
+        "operationId": "getRates",
+        "summary": "Latest recorded indicative rates for a corridor",
+        "parameters": [
+          {
+            "name": "corridor",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatesResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "X-Evidence-State": {
+                "$ref": "#/components/headers/X-Evidence-State"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "500": {
+            "description": "The read failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "description": "The database is briefly unavailable and no saved copy exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          }
+        },
+        "description": "Rates are indicative prices published by anchors, recorded for analysis. A rate is not an executable quote: StellarCore never executes or arranges transfers."
+      }
+    },
+    "/api/rates/history": {
+      "get": {
+        "operationId": "getRateHistory",
+        "summary": "Recorded indicative rate history for a corridor",
+        "parameters": [
+          {
+            "name": "corridor",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "description": "History window in days (default 30)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateHistoryResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "X-Evidence-State": {
+                "$ref": "#/components/headers/X-Evidence-State"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "500": {
+            "description": "The read failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "description": "The database is briefly unavailable and no saved copy exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          }
+        },
+        "description": "Rates are indicative prices published by anchors, recorded for analysis. A rate is not an executable quote: StellarCore never executes or arranges transfers."
+      }
+    },
+    "/api/reputation": {
+      "get": {
+        "operationId": "listReputation",
+        "summary": "Reputation evidence for every reviewed anchor",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationListResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "X-Evidence-State": {
+                "$ref": "#/components/headers/X-Evidence-State"
+              }
+            }
+          },
+          "500": {
+            "description": "The read failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "description": "The database is briefly unavailable and no saved copy exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reputation/{slug}": {
+      "get": {
+        "operationId": "getReputation",
+        "summary": "Reputation evidence for one anchor",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationDetailResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "X-Evidence-State": {
+                "$ref": "#/components/headers/X-Evidence-State"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "500": {
+            "description": "The read failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "description": "The database is briefly unavailable and no saved copy exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Database reachability for uptime monitors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The database answered within 2 seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "description": "The database did not answer in time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "missing_corridor",
+                  "invalid_corridor",
+                  "invalid_days",
+                  "invalid_corridor_slug",
+                  "invalid_anchor_slug",
+                  "anchor_not_found",
+                  "corridor_not_found",
+                  "route_not_found",
+                  "invalid_pagination",
+                  "invalid_query",
+                  "rate_limited",
+                  "internal_error",
+                  "upstream_unavailable",
+                  "service_unavailable"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "description": "Safe, human-readable message. Never contains internal details."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "description": "Every error response uses this envelope."
+      },
+      "StaleEvidence": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "const": "stale"
+          },
+          "generatedAt": {
+            "type": "string",
+            "description": "UTC timestamp in ISO 8601 format."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "UTC timestamp in ISO 8601 format."
+          },
+          "sourceTimes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "UTC timestamp in ISO 8601 format."
+            }
+          },
+          "snapshotAgeMs": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "state",
+          "generatedAt",
+          "expiresAt",
+          "sourceTimes",
+          "snapshotAgeMs"
+        ],
+        "description": "Present only when a verified saved copy (at most five minutes old) is served because the database was briefly unavailable. The values were not re-read now."
+      },
+      "AnchorStatus": {
+        "type": "string",
+        "enum": [
+          "LIVE",
+          "DEGRADED",
+          "DOWN",
+          "UNKNOWN"
+        ],
+        "description": "Last recorded sync result, not live uptime."
+      },
+      "Seps": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": "Advertised SEP numbers, ascending."
+      },
+      "AnchorSummary": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string"
+          },
+          "homeDomain": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnchorStatus"
+          },
+          "seps": {
+            "$ref": "#/components/schemas/Seps"
+          },
+          "isTransferCapable": {
+            "type": "boolean"
+          },
+          "corridorCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "description": "When the status was last recorded by a sync (UTC). Not live uptime."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "name",
+          "homeDomain",
+          "status",
+          "seps",
+          "isTransferCapable",
+          "corridorCount"
+        ]
+      },
+      "AnchorCorridor": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 100
+          },
+          "sourceAsset": {
+            "type": "string"
+          },
+          "sourceCountry": {
+            "type": "string"
+          },
+          "destinationAsset": {
+            "type": "string"
+          },
+          "destinationCountry": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "sourceAsset",
+          "sourceCountry",
+          "destinationAsset",
+          "destinationCountry"
+        ]
+      },
+      "PublishedDetails": {
+        "type": "object",
+        "properties": {
+          "sourceUrl": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "description": "UTC timestamp in ISO 8601 format."
+          },
+          "network": {
+            "type": "string"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "enum": [
+                    "TRANSFER_SERVER",
+                    "TRANSFER_SERVER_SEP0024",
+                    "WEB_AUTH_ENDPOINT",
+                    "KYC_SERVER",
+                    "DIRECT_PAYMENT_SERVER",
+                    "ANCHOR_QUOTE_SERVER"
+                  ]
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "url"
+              ]
+            }
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "issuer": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "issuer"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "sourceUrl",
+          "recordedAt",
+          "network",
+          "services",
+          "assets"
+        ],
+        "description": "What the anchor publishes in its stellar.toml, as saved by the last successful sync. Not a statement that any service works."
+      },
+      "AssetTransferSettings": {
+        "type": "object",
+        "properties": {
+          "asset": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "null when the anchor does not say."
+          },
+          "minAmount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maxAmount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "feeFixed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "feePercent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "feeMinimum": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "asset",
+          "enabled",
+          "minAmount",
+          "maxAmount",
+          "feeFixed",
+          "feePercent",
+          "feeMinimum"
+        ],
+        "description": "One asset's settings exactly as published; null where a value is not published."
+      },
+      "PublishedTransferSettings": {
+        "type": "object",
+        "properties": {
+          "latestRead": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "recorded",
+                  "invalid",
+                  "unreachable",
+                  "timeout",
+                  "too_large",
+                  "authentication_required",
+                  "blocked"
+                ]
+              },
+              "attemptedAt": {
+                "type": "string",
+                "description": "UTC timestamp in ISO 8601 format."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "attemptedAt"
+            ]
+          },
+          "recorded": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "sourceUrl": {
+                    "type": "string"
+                  },
+                  "recordedAt": {
+                    "type": "string",
+                    "description": "UTC timestamp in ISO 8601 format."
+                  },
+                  "deposit": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/AssetTransferSettings"
+                    }
+                  },
+                  "withdraw": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/AssetTransferSettings"
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "sourceUrl",
+                  "recordedAt",
+                  "deposit",
+                  "withdraw"
+                ]
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "latestRead",
+          "recorded"
+        ],
+        "description": "The anchor's own published SEP-24 /info settings, not quotes and not test results. A failed read never clears the last recorded settings."
+      },
+      "AnchorDetail": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string"
+          },
+          "homeDomain": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnchorStatus"
+          },
+          "seps": {
+            "$ref": "#/components/schemas/Seps"
+          },
+          "isTransferCapable": {
+            "type": "boolean"
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "description": "When the status was last recorded by a sync (UTC). Not live uptime."
+          },
+          "corridors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnchorCorridor"
+            }
+          },
+          "publishedDetails": {
+            "$ref": "#/components/schemas/PublishedDetails"
+          },
+          "publishedTransferSettings": {
+            "$ref": "#/components/schemas/PublishedTransferSettings"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "name",
+          "homeDomain",
+          "status",
+          "seps",
+          "isTransferCapable",
+          "corridors"
+        ]
+      },
+      "AnchorsResponse": {
+        "type": "object",
+        "properties": {
+          "degraded": {
+            "$ref": "#/components/schemas/StaleEvidence"
+          },
+          "anchors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnchorSummary"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Anchors in this response."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Anchors in the whole directory, before limit and offset."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "anchors",
+          "count"
+        ]
+      },
+      "AnchorDetailResponse": {
+        "type": "object",
+        "properties": {
+          "degraded": {
+            "$ref": "#/components/schemas/StaleEvidence"
+          },
+          "anchor": {
+            "$ref": "#/components/schemas/AnchorDetail"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "anchor"
+        ]
+      },
+      "Corridor": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 100
+          },
+          "sourceAsset": {
+            "type": "string"
+          },
+          "sourceCountry": {
+            "type": "string"
+          },
+          "destinationAsset": {
+            "type": "string"
+          },
+          "destinationCountry": {
+            "type": "string"
+          },
+          "anchorCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "sourceAsset",
+          "sourceCountry",
+          "destinationAsset",
+          "destinationCountry",
+          "anchorCount"
+        ]
+      },
+      "CorridorAnchor": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string"
+          },
+          "homeDomain": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnchorStatus"
+          },
+          "seps": {
+            "$ref": "#/components/schemas/Seps"
+          },
+          "isTransferCapable": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "name",
+          "homeDomain",
+          "status",
+          "seps",
+          "isTransferCapable"
+        ]
+      },
+      "CorridorDetail": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 100
+          },
+          "sourceAsset": {
+            "type": "string"
+          },
+          "sourceCountry": {
+            "type": "string"
+          },
+          "destinationAsset": {
+            "type": "string"
+          },
+          "destinationCountry": {
+            "type": "string"
+          },
+          "anchorCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "anchors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorridorAnchor"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "sourceAsset",
+          "sourceCountry",
+          "destinationAsset",
+          "destinationCountry",
+          "anchorCount",
+          "anchors"
+        ]
+      },
+      "CorridorsResponse": {
+        "type": "object",
+        "properties": {
+          "degraded": {
+            "$ref": "#/components/schemas/StaleEvidence"
+          },
+          "corridors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Corridor"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Corridors in this response."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Corridors in the whole directory, before limit and offset."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "corridors",
+          "count"
+        ]
+      },
+      "CorridorDetailResponse": {
+        "type": "object",
+        "properties": {
+          "degraded": {
+            "$ref": "#/components/schemas/StaleEvidence"
+          },
+          "corridor": {
+            "$ref": "#/components/schemas/CorridorDetail"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "corridor"
+        ]
+      },
+      "RateCorridor": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "maxLength": 100
+          },
+          "sourceAsset": {
+            "type": "string"
+          },
+          "sourceCountry": {
+            "type": "string"
+          },
+          "destinationAsset": {
+            "type": "string"
+          },
+          "destinationCountry": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "sourceAsset",
+          "sourceCountry",
+          "destinationAsset",
+          "destinationCountry"
+        ]
+      },
+      "MedianState": {
+        "type": "string",
+        "enum": [
+          "healthy",
+          "insufficient_fresh_sources"
+        ]
+      },
+      "RateObservation": {
+        "type": "object",
+        "properties": {
+          "anchor": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+$",
+                "maxLength": 100
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "slug",
+              "name"
+            ]
+          },
+          "rate": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Indicative SEP-38 price: source asset per one destination asset. Not an executable quote."
+          },
+          "sourceAmount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Decimal number as text, exactly as stored."
+          },
+          "destinationAmount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Decimal number as text, exactly as stored."
+          },
+          "fee": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Decimal number as text, exactly as stored."
+          },
+          "capturedAt": {
+            "type": "string",
+            "description": "UTC timestamp in ISO 8601 format."
+          },
+          "freshness": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "fresh",
+                  "stale",
+                  "future",
+                  "invalid"
+                ]
+              },
+              "ageMs": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "ageMs"
+            ]
+          },
+          "eligibleForMedian": {
+            "type": "boolean"
+          },
+          "exclusionReason": {
+            "type": "string",
+            "enum": [
+              "stale",
+              "future_timestamp",
+              "invalid_timestamp",
+              "invalid_rate"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "anchor",
+          "rate",
+          "sourceAmount",
+          "destinationAmount",
+          "fee",
+          "capturedAt",
+          "freshness",
+          "eligibleForMedian"
+        ]
+      },
+      "RatesResponse": {
+        "type": "object",
+        "properties": {
+          "degraded": {
+            "$ref": "#/components/schemas/StaleEvidence"
+          },
+          "corridor": {
+            "$ref": "#/components/schemas/RateCorridor"
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "description": "UTC timestamp in ISO 8601 format."
+          },
+          "state": {
+            "$ref": "#/components/schemas/MedianState"
+          },
+          "medianRate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Median of fresh independent observations, or null with fewer than two."
+          },
+          "sourceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "freshSourceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "suppressedSourceCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Stored observations withheld because their source was stopped after repeated errors."
+          },
+          "reviewedCandidateConfiguration": {
+            "type": "object",
+            "properties": {
+              "candidateCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uniqueAnchorCount": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "candidateCount",
+              "uniqueAnchorCount"
+            ]
+          },
+          "medianRequirement": {
+            "type": "object",
+            "properties": {
+              "minimumFreshIndependentSources": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "minimumFreshIndependentSources"
+            ]
+          },
+          "observations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RateObservation"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "corridor",
+          "evaluatedAt",
+          "state",
+          "medianRate",
+          "sourceCount",
+          "freshSourceCount",
+          "reviewedCandidateConfiguration",
+          "medianRequirement",
+          "observations"
+        ],
+        "description": "Latest recorded rates for one corridor. Rates are indicative prices published by anchors, recorded for analysis. A rate is not an executable quote: StellarCore never executes or arranges transfers."
+      },
+      "RateHistoryObservation": {
+        "type": "object",
+        "properties": {
+          "anchor": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+$",
+                "maxLength": 100
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "slug",
+              "name"
+            ]
+          },
+          "rate": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Indicative price; not an executable quote."
+          },
+          "sourceAmount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Decimal number as text, exactly as stored."
+          },
+          "destinationAmount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Decimal number as text, exactly as stored."
+          },
+          "fee": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Decimal number as text, exactly as stored."
+          },
+          "capturedAt": {
+            "type": "string",
+            "description": "UTC timestamp in ISO 8601 format."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "anchor",
+          "rate",
+          "sourceAmount",
+          "destinationAmount",
+          "fee",
+          "capturedAt"
+        ]
+      },
+      "RateHistoryPoint": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "description": "UTC timestamp in ISO 8601 format."
+          },
+          "medianRate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/MedianState"
+          },
+          "sourceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "freshSourceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "observations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RateHistoryObservation"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "timestamp",
+          "medianRate",
+          "state",
+          "sourceCount",
+          "freshSourceCount",
+          "observations"
+        ]
+      },
+      "RateHistoryResponse": {
+        "type": "object",
+        "properties": {
+          "degraded": {
+            "$ref": "#/components/schemas/StaleEvidence"
+          },
+          "corridor": {
+            "$ref": "#/components/schemas/RateCorridor"
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "description": "UTC timestamp in ISO 8601 format."
+          },
+          "windowDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "snapshotCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Stored snapshots in the window, before any thinning."
+          },
+          "thinned": {
+            "type": "boolean",
+            "description": "True when points are an evenly spaced selection."
+          },
+          "maxPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The most points this response can contain."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RateHistoryPoint"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "corridor",
+          "evaluatedAt",
+          "windowDays",
+          "points"
+        ],
+        "description": "Recorded rate history for one corridor. Rates are indicative prices published by anchors, recorded for analysis. A rate is not an executable quote: StellarCore never executes or arranges transfers."
+      },
+      "ReputationMetrics": {
+        "type": "object",
+        "properties": {
+          "fillRate7d": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fillRate30d": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fillRate90d": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "settleP50Ms": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "settleP95Ms": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "slippageP50": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "slippageP95": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "fillRate7d",
+          "fillRate30d",
+          "fillRate90d",
+          "settleP50Ms",
+          "settleP95Ms",
+          "slippageP50",
+          "slippageP95"
+        ]
+      },
+      "Reputation": {
+        "type": "object",
+        "properties": {
+          "anchor": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+$",
+                "maxLength": 100
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "slug",
+              "name"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "not_evaluated",
+              "insufficient_evidence",
+              "established"
+            ]
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "scoreBand": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "green",
+              "amber",
+              "red",
+              null
+            ]
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "outcomeCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "outcomeCount"
+                ]
+              }
+            ]
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReputationMetrics"
+              }
+            ]
+          },
+          "computedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "anchor",
+          "state",
+          "score",
+          "scoreBand",
+          "evidence",
+          "metrics",
+          "computedAt"
+        ],
+        "description": "A score is published only with at least 30 evaluated outcomes in 90 days. Not advice."
+      },
+      "ReputationListResponse": {
+        "type": "object",
+        "properties": {
+          "degraded": {
+            "$ref": "#/components/schemas/StaleEvidence"
+          },
+          "reputation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reputation"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "reputation",
+          "count"
+        ]
+      },
+      "ReputationDetailResponse": {
+        "type": "object",
+        "properties": {
+          "degraded": {
+            "$ref": "#/components/schemas/StaleEvidence"
+          },
+          "reputation": {
+            "$ref": "#/components/schemas/Reputation"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "reputation"
+        ]
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ]
+      }
+    },
+    "headers": {
+      "X-Request-Id": {
+        "description": "Reference for this request; quote it when reporting a problem.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "X-Evidence-State": {
+        "description": "\"stale\" when a saved copy is served; absent otherwise.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "stale"
+          ]
+        }
+      },
+      "Retry-After": {
+        "description": "Seconds to wait before retrying (on 429 and 503).",
+        "schema": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

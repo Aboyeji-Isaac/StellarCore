@@ -24,6 +24,8 @@ export type AnchorDirectoryRecord = Readonly<{
   status: PublicAnchorStatus;
   seps: readonly number[];
   corridorCount: number;
+  /** When the anchor row last changed: its last recorded sync result (#775). */
+  lastSyncedAt?: Date;
 }>;
 
 /** Raw stored published details; validated again when serialized. */
@@ -48,6 +50,8 @@ export type AnchorDetailRecord = Readonly<{
   seps: readonly number[];
   publishedDetails?: AnchorPublishedDetailsRecord | null;
   publishedTransferSettings?: AnchorTransferSettingsRecord | null;
+  /** When the anchor row last changed: its last recorded sync result (#775). */
+  lastSyncedAt?: Date;
   corridors: readonly Readonly<{
     slug: string;
     assetCodeFrom: string;
@@ -89,6 +93,7 @@ export function createPrismaAnchorDirectoryRepository(
             corridors: { where: { corridor: { slug: { in: REVIEWED_CORRIDOR_SLUGS } } } },
           },
         },
+        updatedAt: true,
       },
     });
 
@@ -99,6 +104,7 @@ export function createPrismaAnchorDirectoryRepository(
       status: anchor.status,
       seps: Object.freeze([...anchor.seps]),
       corridorCount: anchor._count.corridors,
+      lastSyncedAt: anchor.updatedAt,
     })));
   },
 
@@ -121,6 +127,7 @@ export function createPrismaAnchorDirectoryRepository(
         publishedTransferSettingsRecordedAt: true,
         publishedTransferSettingsLastStatus: true,
         publishedTransferSettingsAttemptAt: true,
+        updatedAt: true,
         corridors: {
           where: { corridor: { slug: { in: REVIEWED_CORRIDOR_SLUGS } } },
           orderBy: { corridor: { slug: "asc" } },
@@ -163,6 +170,7 @@ export function createPrismaAnchorDirectoryRepository(
               settings: anchor.publishedTransferSettings,
             })
           : null,
+      lastSyncedAt: anchor.updatedAt,
       corridors: Object.freeze(anchor.corridors.map(({ corridor }) =>
         Object.freeze({ ...corridor }))),
     });

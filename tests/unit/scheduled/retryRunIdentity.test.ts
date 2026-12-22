@@ -76,7 +76,8 @@ test("retry preserves the original logical run identity", async () => {
       return rateSummary();
     },
     now: () => {
-      const result = nowCallCount < 2 ? RUN_1_STARTED_AT : RUN_2_STARTED_AT;
+      // Three clock reads per run: start, post-capture evaluation (#759), completion.
+      const result = nowCallCount < 3 ? RUN_1_STARTED_AT : RUN_2_STARTED_AT;
       nowCallCount += 1;
       return result;
     },
@@ -127,7 +128,8 @@ test("attempt-level metadata remains distinguishable from logical-run metadata",
       return rateSummary();
     },
     now: () => {
-      const result = nowCallCount < 2 ? RUN_1_STARTED_AT : RUN_2_STARTED_AT;
+      // Three clock reads per run: start, post-capture evaluation (#759), completion.
+      const result = nowCallCount < 3 ? RUN_1_STARTED_AT : RUN_2_STARTED_AT;
       nowCallCount += 1;
       return result;
     },
@@ -173,7 +175,8 @@ test("a retry does not create a duplicate logical result", async () => {
       return rateSummary({ snapshotsPersisted: 1 });
     },
     now: () => {
-      const result = nowCallCount < 2 ? RUN_1_STARTED_AT : RUN_2_STARTED_AT;
+      // Three clock reads per run: start, post-capture evaluation (#759), completion.
+      const result = nowCallCount < 3 ? RUN_1_STARTED_AT : RUN_2_STARTED_AT;
       nowCallCount += 1;
       return result;
     },
@@ -251,7 +254,8 @@ test("retry of failed rate ingestion preserves logical run identity while reputa
       return reputationSummary();
     },
     now: () => {
-      const result = nowCallCount < 2 ? RUN_1_STARTED_AT : RUN_2_STARTED_AT;
+      // Three clock reads per run: start, post-capture evaluation (#759), completion.
+      const result = nowCallCount < 3 ? RUN_1_STARTED_AT : RUN_2_STARTED_AT;
       nowCallCount += 1;
       return result;
     },

@@ -342,7 +342,9 @@ An external scheduler invokes GET /api/internal/cron/refresh:
        → No firm quote endpoint is called.
   3. Fetch each prepared public indicative price and append an individual
      RateSnapshot for each successful observation.
-  4. Evaluate every persisted anchor at the one run start timestamp.
+  4. Evaluate every persisted anchor at one shared evaluation time, taken
+     after rate capture finishes (#759), so rates captured in this run count
+     as fresh. The run's reported start time is unchanged.
        → Each calculation upserts its single current ReputationScore.
   5. Return a bounded, no-store JSON run summary.
 

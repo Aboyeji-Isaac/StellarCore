@@ -1,4 +1,4 @@
-import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
+import { EvidenceTimestamp, formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -107,6 +107,19 @@ export default async function AnchorPage({ params }: Props) {
               Status describes the last persisted synchronization result. Advertised interfaces reflect the last
               successful SEP-1 synchronization, not current operation or availability.
             </p>
+            <div className="mt-4 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-5">
+              <dl className="text-sm">
+                <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">
+                  Last recorded sync
+                </dt>
+                <dd className="mt-2 text-[var(--white)]">
+                  <EvidenceTimestamp value={anchor.lastSyncedAt} />
+                </dd>
+              </dl>
+              <p className="mt-2 text-xs text-[var(--muted)]">
+                When the status above was last recorded. It is not a live uptime check.
+              </p>
+            </div>
           </section>
 
           <RecentAnchorChecksSection result={recentChecksResult} />
@@ -310,6 +323,7 @@ function bandTone(band: PublicReputationScoreBand) {
       return "negative" as const;
   }
 }
+
 
 type BadgeTone = "positive" | "warning" | "negative" | "neutral";
 

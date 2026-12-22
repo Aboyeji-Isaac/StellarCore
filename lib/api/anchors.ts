@@ -163,6 +163,7 @@ export function serializeAnchors(
         seps,
         isTransferCapable: transferCapable(seps),
         corridorCount: record.corridorCount,
+        ...lastSyncedAtField(record.lastSyncedAt),
       }) satisfies PublicAnchorSummary;
     }));
 
@@ -202,6 +203,7 @@ export function serializeAnchorDetail(
     status: record.status,
     seps,
     isTransferCapable: transferCapable(seps),
+    ...lastSyncedAtField(record.lastSyncedAt),
     corridors,
     ...(publishedDetails ? { publishedDetails } : {}),
     ...(publishedTransferSettings ? { publishedTransferSettings } : {}),
@@ -210,6 +212,24 @@ export function serializeAnchorDetail(
 
 function sortedSeps(seps: readonly number[]): readonly number[] {
   return Object.freeze([...seps].sort((left, right) => left - right));
+}
+
+function formatLastSyncedAt(isoString: string): string {
+  try {
+    const date = new Date(isoString);
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZone: "UTC",
+      timeZoneName: "short",
+    }).format(date);
+  } catch {
+    return isoString;
+  }
 }
 
 function reportError(
@@ -222,4 +242,11 @@ function reportError(
     operation,
     code,
   });
+}
+
+/** Adds `lastSyncedAt` (UTC) only when a valid time is known (#775). */
+function lastSyncedAtField(value: Date | undefined): { lastSyncedAt?: string } {
+  return value instanceof Date && Number.isFinite(value.getTime())
+    ? { lastSyncedAt: value.toISOString() }
+    : {};
 }

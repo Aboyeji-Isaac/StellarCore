@@ -10,6 +10,8 @@ export type PublicAnchorSummary = Readonly<{
   seps: readonly number[];
   isTransferCapable: boolean;
   corridorCount: number;
+  /** UTC time of the anchor's last recorded sync result (#775). Not live uptime. */
+  lastSyncedAt?: string;
 }>;
 
 export type PublicAnchorCorridor = Readonly<{
@@ -93,6 +95,8 @@ export type PublicAnchorDetail = Readonly<{
   status: PublicAnchorStatus;
   seps: readonly number[];
   isTransferCapable: boolean;
+  /** UTC time of the anchor's last recorded sync result (#775). Not live uptime. */
+  lastSyncedAt?: string;
   corridors: readonly PublicAnchorCorridor[];
   /** Absent until a sync has recorded the anchor's published details. */
   publishedDetails?: PublicAnchorPublishedDetails;

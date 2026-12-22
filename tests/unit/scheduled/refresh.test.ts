@@ -23,7 +23,8 @@ test("scheduled refresh ingests rates before evaluating reputation and returns a
     },
   }));
 
-  assert.deepEqual(order, ["rates", "reputation:2026-08-31T16:00:00.000Z"]);
+  // Reputation is evaluated at a time taken after capture, not the run start (#759).
+  assert.deepEqual(order, ["rates", "reputation:2026-08-31T16:00:01.000Z"]);
   assert.equal(result.ok, true);
   assert.equal(result.startedAt, STARTED_AT.toISOString());
   assert.equal(result.completedAt, COMPLETED_AT.toISOString());
@@ -171,7 +172,8 @@ function dependencies(overrides: Partial<ScheduledRefreshDependencies>): Schedul
   return Object.freeze({
     snapshotRates: async () => rateSummary(),
     evaluateReputation: async () => reputationSummary(),
-    now: () => (clockCalls++ % 2 === 0 ? STARTED_AT : COMPLETED_AT),
+    // Three reads per run: start, post-capture evaluation (#759), completion.
+    now: () => (clockCalls++ % 3 === 0 ? STARTED_AT : COMPLETED_AT),
     ...overrides,
   });
 }
