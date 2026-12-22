@@ -41,6 +41,14 @@ The middleware matcher excludes `/api/*`, Next.js static/image requests,
 prefetches, metadata files, and common static image assets. API responses
 therefore do not receive the page-oriented CSP or cross-origin browser policy.
 
+Every `/api/` response (success, error, rate-limited, and unknown routes) does
+include the minimal API security headers defined in `API_SECURITY_HEADERS`
+(`lib/security/browserHeaders.ts`), applied via `next.config.ts` and
+`lib/api/http.ts`:
+
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+
 ## Runtime and rendering requirement
 
 The middleware explicitly uses the Node.js runtime supported by Next.js 15.5 so
@@ -61,4 +69,5 @@ The dedicated CSP workflow:
 4. requests the home page twice and verifies different nonces;
 5. checks that the CSP nonce is present on rendered script tags;
 6. checks hardened response headers; and
-7. requests an `/api/*` path and verifies that the browser CSP is absent.
+7. requests an `/api/*` path and verifies that the browser CSP is absent and
+   that `X-Content-Type-Options: nosniff` and `Referrer-Policy` are present.

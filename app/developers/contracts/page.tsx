@@ -318,7 +318,6 @@ export default function ContractsBrowserPage() {
                     <button
                       type="button"
                       onClick={handleCopy}
-                      aria-label="Copy fixture JSON to clipboard"
                       className="rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-800 focus-visible:outline-2 font-medium"
                     >
                       {copied ? "Copied!" : "Copy JSON"}

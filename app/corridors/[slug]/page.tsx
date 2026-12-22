@@ -17,6 +17,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title: `${corridor.sourceAsset} → ${corridor.destinationAsset} — StellarCore`,
       description: `Read-only evidence for the ${corridor.sourceCountry} to ${corridor.destinationCountry} corridor.`,
+      alternates: {
+        types: {
+          "application/atom+xml": `/corridors/${slug}/feed.xml`,
+        },
+      },
     };
   }
   if (result.status === 400 || result.status === 404) {

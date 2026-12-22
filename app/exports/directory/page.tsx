@@ -126,7 +126,6 @@ export default function DirectoryExportPage() {
                 onClick={() => handleExport("anchors")}
                 disabled={loading}
                 aria-busy={loading && selectedType === "anchors"}
-                aria-label="Export reviewed anchors as safe CSV"
                 className="w-full rounded-md bg-[var(--white)] px-4 py-2.5 text-sm font-semibold text-[var(--black)] shadow-sm hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] disabled:opacity-50"
               >
                 {loading && selectedType === "anchors"
@@ -161,7 +160,6 @@ export default function DirectoryExportPage() {
                 onClick={() => handleExport("corridors")}
                 disabled={loading}
                 aria-busy={loading && selectedType === "corridors"}
-                aria-label="Export reviewed corridors as safe CSV"
                 className="w-full rounded-md bg-[var(--white)] px-4 py-2.5 text-sm font-semibold text-[var(--black)] shadow-sm hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] disabled:opacity-50"
               >
                 {loading && selectedType === "corridors"

@@ -104,18 +104,18 @@ export function RateHistoryTableView({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-4">
-        <div>
+        <div className="min-w-0 w-full sm:w-auto">
           <label
             htmlFor="corridor-select"
             className="block text-xs uppercase tracking-wide text-[var(--muted)]"
           >
             Reviewed Corridor
           </label>
-          <div className="mt-1 flex items-center gap-2">
+          <div className="mt-1 flex min-w-0 items-center gap-2">
             <select
               id="corridor-select"
               aria-label="Select reviewed corridor"
-              className="rounded border border-[var(--ghost)] bg-[var(--black)] px-3 py-1.5 text-sm text-[var(--white)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-w-0 max-w-full rounded border border-[var(--ghost)] bg-[var(--black)] px-3 py-1.5 text-sm text-[var(--white)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:w-auto"
               value={selectedCorridorSlug}
               onChange={(e) => {
                 const nextSlug = e.target.value;
@@ -242,8 +242,7 @@ export function RateHistoryTableView({
               <p className="text-xs uppercase tracking-wide text-[var(--muted)]">Selected Corridor</p>
               <h2
                 id="table-summary-heading"
-                className="mt-1 text-xl text-[var(--white)]"
-                style={{ fontFamily: "var(--display)" }}
+                className="mt-1 text-xl text-[var(--white)] display-font"
               >
                 {currencyPairLabel}
               </h2>

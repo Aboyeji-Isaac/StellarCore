@@ -12,6 +12,14 @@ const landingSource = readFileSync(
   new URL("../../../components/landing/LandingPage.tsx", import.meta.url),
   "utf8",
 );
+const landingAnimationSource = readFileSync(
+  new URL("../../../components/landing/landing-animation.ts", import.meta.url),
+  "utf8",
+);
+const landingGateSource = readFileSync(
+  new URL("../../../components/landing/LandingAnimationGate.tsx", import.meta.url),
+  "utf8",
+);
 const globalStyles = readFileSync(
   new URL("../../../app/globals.css", import.meta.url),
   "utf8",
@@ -27,17 +35,19 @@ test("landing content uses opacity animations without hiding text from assistive
   assert.match(html, /From reviewed network metadata to stored observations/);
   assert.match(landingSource, /<h2><span>Infrastructure,/);
   assert.match(landingSource, /<h2><span>Evidence has<\/span>/);
-  assert.doesNotMatch(landingSource, /autoAlpha|visibility/);
+  assert.doesNotMatch(landingAnimationSource, /autoAlpha|visibility/);
+  assert.match(landingAnimationSource, /opacity: 0/);
 });
 
 test("focused landing links and printed content are made visible", () => {
   assert.match(globalStyles, /\.landing-page :focus-visible,[\s\S]*?\.landing-page :has\(:focus-visible\)[\s\S]*?opacity:\s*1 !important/);
   assert.match(globalStyles, /@media print\s*\{[\s\S]*?\.landing-page \*[\s\S]*?opacity:\s*1 !important/);
   assert.match(globalStyles, /@media \(prefers-reduced-motion: reduce\)/);
-  assert.match(landingSource, /if \(!motion\)[\s\S]*?gsap\.set\("\[data-nav\], \.reveal-item", \{ opacity: 1 \}\)/);
+  assert.match(landingGateSource, /prefers-reduced-motion: reduce/);
+  assert.match(landingGateSource, /if \(window\.matchMedia\([\s\S]*?\.matches\) return;/);
 });
 
 test("landing page has no script-dependent custom pointer decoration", () => {
-  assert.doesNotMatch(landingSource, /Cursor|quickTo|pointermove/);
+  assert.doesNotMatch(landingAnimationSource, /Cursor|quickTo|pointermove|landing-animations-ready/);
   assert.doesNotMatch(globalStyles, /cursor:\s*none|\.cursor\b/);
 });

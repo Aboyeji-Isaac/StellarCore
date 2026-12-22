@@ -98,7 +98,7 @@ export function RateObservationBreakdownView({
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ghost)] pb-4">
             <div>
               <p className="text-xs uppercase tracking-wide text-[var(--muted)]">Selected corridor</p>
-              <h2 id="breakdown-heading" className="mt-1 text-xl" style={{ fontFamily: "var(--display)" }}>
+              <h2 id="breakdown-heading" className="mt-1 text-xl display-font">
                 {pair}
               </h2>
               <p className="mt-1 text-xs text-[var(--muted)]">
@@ -127,8 +127,7 @@ export function RateObservationBreakdownView({
             <p className="text-xs uppercase tracking-wide text-[var(--muted)]">Published median (from API)</p>
             <p
               data-breakdown-median={rates.medianRate === null ? "null" : "published"}
-              className="mt-1 text-xl break-words text-[var(--white)]"
-              style={{ fontFamily: "var(--display)" }}
+              className="mt-1 text-xl break-words text-[var(--white)] display-font"
             >
               {rates.medianRate ?? "Not published"}
             </p>
