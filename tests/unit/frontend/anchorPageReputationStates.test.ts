@@ -308,7 +308,7 @@ test("saved anchor and reputation copies are clearly labelled as stale", async (
 
   assert.equal((html.match(/data-testid="stale-evidence-notice"/g) ?? []).length, 2);
   assert.match(html, /directory details/);
-  assert.match(html, /reputation evaluation/);
+  assert.match(html, /snapshot of reputation evidence/);
   assert.match(html, /1 second/);
   assert.match(html, /not re-read\s+or re-verified now/);
 });

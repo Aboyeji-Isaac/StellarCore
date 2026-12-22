@@ -192,7 +192,6 @@ export default async function AnchorPage({ params }: Props) {
 }
 
 function AnchorReputationSection({ result }: { result: ReputationApiDetailResult }) {
-  const degraded = readDegradedMetadata(result);
   return (
     <section aria-labelledby="reputation-heading" className="mt-10">
       <p className="eyebrow">Reputation evidence</p>
@@ -201,12 +200,8 @@ function AnchorReputationSection({ result }: { result: ReputationApiDetailResult
       </h2>
       <RetainedReputationNotice result={result} />
       {result.status === 200 ? (
-        <div className="space-y-4">
-          {degraded ? (
-            <StaleEvidenceNotice metadata={degraded} subject="this anchor's reputation evaluation" />
-          ) : null}
-          <ReputationEvidence reputation={result.body.reputation} />
-        </div>
+        // RetainedReputationNotice above already announces a saved copy.
+        <ReputationEvidence reputation={result.body.reputation} />
       ) : (
         <ReputationReadFailure />
       )}
