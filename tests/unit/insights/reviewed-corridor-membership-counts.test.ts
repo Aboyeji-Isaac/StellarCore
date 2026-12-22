@@ -210,10 +210,13 @@ test("corridor slugs match valid pattern", () => {
 
 test("responds to keyboard accessibility features", () => {
   for (const id of ["bin-zero", "bin-one", "bin-two", "bin-many"]) {
-    const html = renderToStaticMarkup(React.createElement(
-      MembershipBin,
-      { id, title: "Associated anchors", children: React.createElement("p", null, "Contents") },
-    ));
+    const html = renderToStaticMarkup(
+      React.createElement(
+        MembershipBin,
+        { id, title: "Associated anchors" },
+        React.createElement("p", null, "Contents"),
+      ),
+    );
     assert.match(html, new RegExp(`<h2 id="${id}-heading"[^>]*><button type="button"[^>]*aria-expanded="true"[^>]*aria-controls="${id}-content"`));
     assert.match(html, new RegExp(`id="${id}-content"`));
     assert.doesNotMatch(html, /<h2[^>]*role="button"/);

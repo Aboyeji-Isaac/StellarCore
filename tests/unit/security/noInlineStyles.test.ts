@@ -5,6 +5,9 @@ import test from "node:test";
 
 const ROOT = process.cwd();
 const SCAN_DIRECTORIES = ["app", "components"];
+// Next.js metadata image routes use ImageResponse, which requires inline
+// styles for Satori rasterization and never renders styled DOM.
+const INLINE_STYLE_EXEMPT_FILES = new Set(["app/apple-icon.tsx"]);
 
 function collectTsxFiles(directory: string): string[] {
   const results: string[] = [];
@@ -136,6 +139,8 @@ test("pages and components do not use fixed inline styles", () => {
 
   for (const directory of SCAN_DIRECTORIES) {
     for (const file of collectTsxFiles(join(ROOT, directory))) {
+      const relativePath = file.slice(ROOT.length + 1).split("\\").join("/");
+      if (INLINE_STYLE_EXEMPT_FILES.has(relativePath)) continue;
       const source = readFileSync(file, "utf8");
       for (const style of staticInlineStyles(source)) {
         violations.push(`${file}: ${style}`);
