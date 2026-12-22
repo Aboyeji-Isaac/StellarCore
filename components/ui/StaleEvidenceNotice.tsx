@@ -2,7 +2,7 @@ import { EvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
 
 /**
- * Degraded (stale fallback) metadata as documented by `lib/api/staleEvidence.ts`.
+ * Degraded (stale fallback) metadata as documented by the stale-evidence API.
  *
  * A read service returns HTTP 200 with `degraded` on the result and/or on the
  * body when it serves a bounded, verified last-known-good snapshot during a

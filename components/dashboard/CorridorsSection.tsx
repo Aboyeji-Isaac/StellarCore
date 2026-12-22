@@ -9,6 +9,10 @@ import {
   SectionEmpty,
   SectionError,
 } from "@/components/dashboard/SectionStates";
+import {
+  readDegradedMetadata,
+  StaleEvidenceNotice,
+} from "@/components/ui/StaleEvidenceNotice";
 
 export async function CorridorsSection({
   dependencies,
@@ -29,12 +33,19 @@ export function CorridorsSectionView({
   }
 
   const { corridors, count } = result.body;
+  const degraded = readDegradedMetadata(result);
 
   if (count === 0) {
-    return <SectionEmpty message="No corridors are currently persisted." />;
+    const empty = <SectionEmpty message="No corridors are currently persisted." />;
+    return degraded ? (
+      <div className="space-y-4">
+        <StaleEvidenceNotice metadata={degraded} subject="the corridor directory" />
+        {empty}
+      </div>
+    ) : empty;
   }
 
-  return (
+  const table = (
     <div className="overflow-x-auto rounded-lg border border-[var(--ghost)]" role="region" aria-label="Reviewed corridors table" tabIndex={0}>
       <table className="w-full min-w-[480px] border-collapse text-left text-sm">
         <caption className="sr-only">Reviewed corridors</caption>
@@ -75,4 +86,11 @@ export function CorridorsSectionView({
       </table>
     </div>
   );
+
+  return degraded ? (
+    <div className="space-y-4">
+      <StaleEvidenceNotice metadata={degraded} subject="the corridor directory" />
+      {table}
+    </div>
+  ) : table;
 }

@@ -34,7 +34,8 @@ export type CorridorDetailRepository = Readonly<{
 
 export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
   async findAll(): Promise<readonly CorridorDirectoryRecord[]> {
-    const { db } = await import("@/lib/dbClient");
+    const { getPublicReadDatabase } = await import("@/lib/dbClient");
+    const db = getPublicReadDatabase();
     const corridors = await db.corridor.findMany({
       orderBy: { slug: "asc" },
       select: {
@@ -58,7 +59,8 @@ export const PRISMA_CORRIDOR_DIRECTORY_REPOSITORY = Object.freeze({
   },
 
   async findBySlug(slug: string): Promise<CorridorDetailRecord | null> {
-    const { db } = await import("@/lib/dbClient");
+    const { getPublicReadDatabase } = await import("@/lib/dbClient");
+    const db = getPublicReadDatabase();
     const corridor = await db.corridor.findUnique({
       where: { slug },
       select: {

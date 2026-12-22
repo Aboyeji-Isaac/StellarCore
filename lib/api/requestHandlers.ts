@@ -37,11 +37,13 @@ export async function handleAnchorsRequest(
   const rejected = rejectUnknownQueryParameters("anchors", searchParams);
   if (rejected) return rejected;
 
+  const result = await getAnchorsApiResult(
+    dependencies,
+    readPaginationQuery(searchParams),
+  );
   return publicApiJsonResponse(
-    await getAnchorsApiResult(
-      dependencies,
-      readPaginationQuery(searchParams),
-    ),
+    result,
+    staleEvidenceHeaders("degraded" in result ? result.degraded : undefined),
   );
 }
 
@@ -56,11 +58,13 @@ export async function handleCorridorsRequest(
   const rejected = rejectUnknownQueryParameters("corridors", searchParams);
   if (rejected) return rejected;
 
+  const result = await getCorridorsApiResult(
+    dependencies,
+    readPaginationQuery(searchParams),
+  );
   return publicApiJsonResponse(
-    await getCorridorsApiResult(
-      dependencies,
-      readPaginationQuery(searchParams),
-    ),
+    result,
+    staleEvidenceHeaders("degraded" in result ? result.degraded : undefined),
   );
 }
 

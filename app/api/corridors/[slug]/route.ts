@@ -3,6 +3,7 @@ import { publicApiJsonResponse } from "@/lib/api/http";
 import { rejectUnknownQueryParameters } from "@/lib/api/queryParameters";
 import { getRateLimiter } from "@/lib/api/rateLimiter";
 import { withRequestId } from "@/lib/api/requestContext";
+import { staleEvidenceHeaders } from "@/lib/api/staleEvidence";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,11 @@ async function handleGet(
   if (rejected) return rejected;
 
   const { slug } = await context.params;
-  return publicApiJsonResponse(await getCorridorApiResult(slug));
+  const result = await getCorridorApiResult(slug);
+  return publicApiJsonResponse(
+    result,
+    staleEvidenceHeaders("degraded" in result ? result.degraded : undefined),
+  );
 }
 
 export const GET = withRequestId(handleGet);

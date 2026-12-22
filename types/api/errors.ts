@@ -12,6 +12,7 @@ export const PUBLIC_API_ERROR_CODES = [
   "rate_limited",
   "internal_error",
   "upstream_unavailable",
+  "service_unavailable",
 ] as const;
 
 export type PublicApiErrorCode = (typeof PUBLIC_API_ERROR_CODES)[number];
@@ -31,6 +32,7 @@ export const PUBLIC_API_ERROR_STATUS_BY_CODE = {
   rate_limited: 429,
   internal_error: 500,
   upstream_unavailable: 503,
+  service_unavailable: 503,
 } as const satisfies Readonly<Record<PublicApiErrorCode, PublicApiErrorStatus>>;
 
 export type PublicApiErrorEnvelope<Code extends PublicApiErrorCode = PublicApiErrorCode> = Readonly<{

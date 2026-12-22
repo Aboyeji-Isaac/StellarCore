@@ -21,6 +21,7 @@ with your pull request.
 - Anchor pages show the service addresses, listed assets with issuers, and network each anchor publishes in its `stellar.toml`, saved from the last successful sync with an additive migration and one optional `publishedDetails` field on the anchor detail response (#791).
 - Read-only rate evidence page at `/insights/rate-evidence` listing recorded rates for a chosen corridor and 7/30/90-day window with their capture-time source type, request version, stored time and configuration fingerprint; older rates without recorded details are labelled as such and never filled in from current settings (#819).
 - Sitemap, robots file, and sharing metadata for search engines and shared links, with preview deployments asking not to be indexed (#797).
+- PostgreSQL-side timeouts for public reads, five-minute verified fallback snapshots for anchor/corridor directories, empty rate/history snapshots, and consistent temporary-unavailability responses across all public GET routes (#831, #832, #833, #834).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
 - Pull-request malware detection for payloads hidden in configuration files, long whitespace runs, and newer PolinRider markers.
 - End-to-end evidence provenance walkthrough documenting the journey from reviewed registry configuration to dashboard-rendered rate observation (#597).
@@ -64,6 +65,7 @@ with your pull request.
 - A rate source is suppressed only after three failures in a row: a successful capture now resets its failure count (#822).
 - Added the missing `/insights/anchor-sync-status-groups` page, which groups anchors by the `status` field the public anchors API returns instead of a non-existent `syncStatus`, and shows any other value as unexpected (#765).
 - Showed the recorded source amount, destination amount, and destination-currency fee alongside each rate on corridor pages, with a note when rates were recorded for different source amounts (#848).
+- Kept anchor, corridor, rate, history, and reputation views useful during brief database outages without presenting retained data as a fresh read; documented the timeout and `503` retry contract (#831, #832, #833, #834).
 - `npm run dev` serves pages again; startup validation no longer pulls Node.js-only modules into the Edge bundle.
 - Anchor detail pages now say when their reputation evidence is a saved older copy, with its times, instead of showing it like a new read (#793).
 - Made the reputation metric availability page load the public reputation list and report stale, empty and failed reads separately (#768).

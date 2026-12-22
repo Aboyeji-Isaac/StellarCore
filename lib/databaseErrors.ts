@@ -8,6 +8,7 @@ const PRISMA_TRANSIENT_DATABASE_CODES = new Set([
   "P2024", // timed out fetching a connection from the pool
   "P2037", // too many database connections opened
   "53300", // PostgreSQL too_many_connections
+  "57014", // PostgreSQL query canceled, including statement_timeout
 ]);
 
 type NestedDatabaseError = Readonly<{
@@ -15,6 +16,7 @@ type NestedDatabaseError = Readonly<{
   cause?: unknown;
   originalError?: unknown;
   driverError?: unknown;
+  meta?: Readonly<{ code?: unknown; cause?: unknown }>;
 }>;
 
 /**
@@ -42,11 +44,18 @@ export function isTransientDatabaseFailure(error: unknown): boolean {
     ) {
       return true;
     }
+    if (
+      typeof value.meta?.code === "string"
+      && PRISMA_TRANSIENT_DATABASE_CODES.has(value.meta.code)
+    ) {
+      return true;
+    }
 
     current =
       value.cause
       ?? value.originalError
       ?? value.driverError
+      ?? value.meta?.cause
       ?? null;
   }
 

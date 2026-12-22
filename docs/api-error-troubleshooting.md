@@ -57,6 +57,7 @@ The following table describes the main public API error categories.
 | `404 Not Found` | `anchor_not_found`, `corridor_not_found`, `route_not_found` | The supplied, syntactically valid resource identifier does not match a persisted resource, or the requested `/api/` path does not exist | Check the slug or endpoint path and confirm that it exists |
 | `429 Too Many Requests` | `rate_limited` | The client has exceeded the configured request budget | Stop rapid retries and retry later with bounded backoff |
 | `500 Internal Server Error` | `internal_error` | StellarCore could not complete the requested operation | Retry cautiously if appropriate; report a persistent failure |
+| `503 Service Unavailable` | `service_unavailable` | A temporary database failure prevented this read and no verified saved copy was available | Retry after the supplied `Retry-After` delay |
 
 The exact error codes and messages depend on the endpoint. Consult the
 [Public API Reference](api-reference.md) rather than assuming every route
@@ -275,6 +276,15 @@ not expose an exact reset timestamp.
 Do not repeatedly retry `400` or `404` responses without correcting the
 request. Those responses normally require a change to the supplied input.
 
+### Handling temporary database failures
+
+All eight public GET routes use `503 service_unavailable` with
+`Retry-After: 5` when a temporary database failure has no usable saved copy.
+Clients should wait at least that long and use a bounded retry policy. A
+recent verified saved copy is returned as `200` instead, with
+`X-Evidence-State: stale` and a `degraded` body field; it is not a new read.
+Unexpected faults and configuration errors remain `500 internal_error`.
+
 ### Example client-side handling
 
 The following JavaScript illustrates how to inspect the current error
@@ -292,6 +302,11 @@ async function requestJson(url) {
     if (response.status === 429) {
       // Stop rapid retries.
       // Retry later using bounded backoff and jitter.
+    }
+
+    if (response.status === 503) {
+      const retryAfter = response.headers.get("Retry-After");
+      // Wait at least retryAfter seconds, then retry only within a bounded budget.
     }
 
     throw new Error(`${code}: ${message}`);

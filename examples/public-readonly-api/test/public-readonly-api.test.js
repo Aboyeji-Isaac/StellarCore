@@ -189,21 +189,20 @@ describe('StellarCore Public Read-Only API Client', () => {
   });
 
   describe('Degraded & Nullable Evidence Handling', () => {
-    it('detects x-stale-evidence header as degraded', async () => {
+    it('detects the X-Evidence-State header as degraded', async () => {
       const fetchFn = createMockFetch({
         status: 200,
-        headers: { 'x-stale-evidence': 'true' },
+        headers: { 'x-evidence-state': 'stale' },
         body: { rates: [] },
       });
       const result = await getRates({ fetchFn });
       assert.equal(result.degraded, true);
     });
 
-    it('detects x-evidence-degraded header as degraded', async () => {
+    it('detects the degraded response field as degraded', async () => {
       const fetchFn = createMockFetch({
         status: 200,
-        headers: { 'x-evidence-degraded': 'true' },
-        body: { reputations: [] },
+        body: { reputations: [], degraded: { state: 'stale' } },
       });
       const result = await getReputation({ fetchFn });
       assert.equal(result.degraded, true);
@@ -288,6 +287,32 @@ describe('StellarCore Public Read-Only API Client', () => {
           assert.equal(err.status, 429);
           assert.equal(err.code, 'RATE_LIMITED');
           assert.match(err.message, /Retry after: 60s/);
+          return true;
+        },
+      );
+    });
+
+    it('handles 503 temporary unavailability and extracts Retry-After header', async () => {
+      const fetchFn = createMockFetch({
+        status: 503,
+        statusText: 'Service Unavailable',
+        headers: { 'retry-after': '5' },
+        body: {
+          error: {
+            code: 'service_unavailable',
+            message: 'The service is temporarily unavailable. Please try again shortly.',
+          },
+        },
+      });
+
+      await assert.rejects(
+        async () => getAnchors({ fetchFn }),
+        (err) => {
+          assert.equal(err instanceof ApiError, true);
+          assert.equal(err.status, 503);
+          assert.equal(err.code, 'service_unavailable');
+          assert.equal(err.retryAfter, '5');
+          assert.match(err.message, /Retry after: 5s/);
           return true;
         },
       );

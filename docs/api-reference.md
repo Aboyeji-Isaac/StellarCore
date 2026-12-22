@@ -35,6 +35,9 @@ by copying README examples.
 - **Rate limiting:** all eight public routes are rate limited per client IP
   (see [Rate limiting](#rate-limiting) at the end). Internal cron routes under
   `/api/internal/*` are **not** rate limited.
+- **Database time limit:** public read queries are canceled by PostgreSQL
+  after `DB_PUBLIC_QUERY_TIMEOUT_MS` (default 5000 ms). See
+  [database failover configuration](database-failover.md#pool-configuration--tuning).
 - **CORS (public read-only routes):** all eight public `GET` routes send
   `Access-Control-Allow-Origin: *` and
   `Access-Control-Expose-Headers: X-Evidence-State, X-Evidence-Generated-At, X-Evidence-Expires-At, X-Evidence-Source-Time, Warning`
@@ -879,6 +882,39 @@ call the limiter.
 ---
 
 ## Cross-cutting behavior notes
+
+### Temporary database failures and retained responses
+
+When a public database read fails temporarily, StellarCore returns a verified
+last-known-good response when one was read within the previous five minutes.
+The response body adds a `degraded` metadata object and the response includes
+`X-Evidence-State: stale`, generation/expiry headers, and the standard stale
+warning. Directory snapshots have no underlying evidence timestamps, so their
+`sourceTimes` is an empty array and no capture time is invented. A previously
+empty rates or history response is retained in the same way.
+
+If there is no valid retained response, the eight public GET routes return
+`503 Service Unavailable` with the safe `service_unavailable` error code and
+`Retry-After: 5`. This status is limited to temporary database availability
+failures, including PostgreSQL statement timeouts; malformed requests,
+missing resources, and unexpected application faults keep their existing
+`400`, `404`, and `500` responses.
+
+```http
+HTTP/1.1 503 Service Unavailable
+Cache-Control: no-store
+Retry-After: 5
+Content-Type: application/json
+```
+
+```json
+{
+  "error": {
+    "code": "service_unavailable",
+    "message": "The service is temporarily unavailable. Please try again shortly."
+  }
+}
+```
 
 - **No blue-green or versioned paths.** There is no `/v1` prefix and no legacy
   aliases; the paths above are the only public surface.

@@ -18,6 +18,7 @@ import type {
   CorridorDirectoryRepository,
 } from "@/lib/api/corridorRepository";
 import { getRatesApiResult } from "@/lib/api/rates";
+import { getRateHistoryApiResult } from "@/lib/api/rateHistory";
 import {
   getAnchorReputationApiResult,
   getReputationApiResult,
@@ -27,9 +28,18 @@ import type {
   ReputationApiRepository,
 } from "@/lib/api/reputationRepository";
 import type { LatestCorridorRate } from "@/types/latestRates";
+import type { StaleEvidenceStore } from "@/lib/api/staleEvidence";
 
 export const CANONICAL_FIXED_TIMESTAMP = "2026-08-28T12:00:00.000Z";
 export const CANONICAL_FIXED_DATE = new Date(CANONICAL_FIXED_TIMESTAMP);
+const TEMPORARY_DATABASE_FAILURE = Object.assign(
+  new Error("Temporary database failure"),
+  { code: "P1001" },
+);
+const EMPTY_STALE_EVIDENCE_STORE: StaleEvidenceStore = Object.freeze({
+  read: async () => null,
+  write: async () => {},
+});
 
 export type ExecutionResult = Readonly<{
   status: number;
@@ -254,6 +264,18 @@ export async function executeEndpointScenario(
       const res = await getAnchorsApiResult({ repository: repo });
       return { status: res.status, body: res.body };
     }
+    case "anchors.list.error_503": {
+      const repo: AnchorDirectoryRepository = {
+        findAll: async () => { throw TEMPORARY_DATABASE_FAILURE; },
+        findBySlug: async () => null,
+      };
+      const res = await getAnchorsApiResult({
+        repository: repo,
+        staleEvidenceStore: EMPTY_STALE_EVIDENCE_STORE,
+        now: () => CANONICAL_FIXED_DATE,
+      });
+      return { status: res.status, body: res.body };
+    }
     case "anchors.detail.success": {
       const detail = getCanonicalAnchorDetailRecord();
       const repo: AnchorDirectoryRepository = {
@@ -285,6 +307,18 @@ export async function executeEndpointScenario(
       const res = await getAnchorApiResult("zeam", { repository: repo });
       return { status: res.status, body: res.body };
     }
+    case "anchors.detail.error_503": {
+      const repo: AnchorDirectoryRepository = {
+        findAll: async () => [],
+        findBySlug: async () => { throw TEMPORARY_DATABASE_FAILURE; },
+      };
+      const res = await getAnchorApiResult("zeam", {
+        repository: repo,
+        staleEvidenceStore: EMPTY_STALE_EVIDENCE_STORE,
+        now: () => CANONICAL_FIXED_DATE,
+      });
+      return { status: res.status, body: res.body };
+    }
 
     // Corridors
     case "corridors.list.success": {
@@ -309,6 +343,17 @@ export async function executeEndpointScenario(
         },
       };
       const res = await getCorridorsApiResult({ repository: repo });
+      return { status: res.status, body: res.body };
+    }
+    case "corridors.list.error_503": {
+      const repo: CorridorDirectoryRepository = {
+        findAll: async () => { throw TEMPORARY_DATABASE_FAILURE; },
+      };
+      const res = await getCorridorsApiResult({
+        repository: repo,
+        staleEvidenceStore: EMPTY_STALE_EVIDENCE_STORE,
+        now: () => CANONICAL_FIXED_DATE,
+      });
       return { status: res.status, body: res.body };
     }
     case "corridors.detail.success": {
@@ -352,6 +397,17 @@ export async function executeEndpointScenario(
         },
       };
       const res = await getCorridorApiResult("usdc-us-brl-br", { repository: repo });
+      return { status: res.status, body: res.body };
+    }
+    case "corridors.detail.error_503": {
+      const repo: CorridorDetailRepository = {
+        findBySlug: async () => { throw TEMPORARY_DATABASE_FAILURE; },
+      };
+      const res = await getCorridorApiResult("usdc-us-brl-br", {
+        repository: repo,
+        staleEvidenceStore: EMPTY_STALE_EVIDENCE_STORE,
+        now: () => CANONICAL_FIXED_DATE,
+      });
       return { status: res.status, body: res.body };
     }
 
@@ -512,6 +568,22 @@ export async function executeEndpointScenario(
       });
       return { status: res.status, body: res.body };
     }
+    case "rates.error_503": {
+      const res = await getRatesApiResult("usdc-us-brl-br", {
+        staleEvidenceStore: EMPTY_STALE_EVIDENCE_STORE,
+        now: () => CANONICAL_FIXED_DATE,
+        readLatestRate: async () => { throw TEMPORARY_DATABASE_FAILURE; },
+      });
+      return { status: res.status, body: res.body };
+    }
+    case "rates.history.error_503": {
+      const res = await getRateHistoryApiResult("usdc-us-brl-br", "30", {
+        staleEvidenceStore: EMPTY_STALE_EVIDENCE_STORE,
+        now: () => CANONICAL_FIXED_DATE,
+        readHistory: async () => { throw TEMPORARY_DATABASE_FAILURE; },
+      });
+      return { status: res.status, body: res.body };
+    }
 
     // Reputation
     case "reputation.list.success": {
@@ -539,6 +611,18 @@ export async function executeEndpointScenario(
         findBySlug: async () => null,
       };
       const res = await getReputationApiResult({ repository: repo });
+      return { status: res.status, body: res.body };
+    }
+    case "reputation.list.error_503": {
+      const repo: ReputationApiRepository = {
+        findAll: async () => { throw TEMPORARY_DATABASE_FAILURE; },
+        findBySlug: async () => null,
+      };
+      const res = await getReputationApiResult({
+        repository: repo,
+        staleEvidenceStore: EMPTY_STALE_EVIDENCE_STORE,
+        now: () => CANONICAL_FIXED_DATE,
+      });
       return { status: res.status, body: res.body };
     }
     case "reputation.detail.established_200": {
@@ -591,6 +675,18 @@ export async function executeEndpointScenario(
         },
       };
       const res = await getAnchorReputationApiResult("zeam", { repository: repo });
+      return { status: res.status, body: res.body };
+    }
+    case "reputation.detail.error_503": {
+      const repo: ReputationApiRepository = {
+        findAll: async () => [],
+        findBySlug: async () => { throw TEMPORARY_DATABASE_FAILURE; },
+      };
+      const res = await getAnchorReputationApiResult("zeam", {
+        repository: repo,
+        staleEvidenceStore: EMPTY_STALE_EVIDENCE_STORE,
+        now: () => CANONICAL_FIXED_DATE,
+      });
       return { status: res.status, body: res.body };
     }
 

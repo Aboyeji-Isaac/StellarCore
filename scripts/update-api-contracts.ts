@@ -54,6 +54,16 @@ export const FIXTURE_DEFINITIONS: readonly FixtureDefinition[] = Object.freeze([
     fileName: "list-error-500.json",
   },
   {
+    name: "anchors.list.error_503",
+    domain: "anchors",
+    endpoint: "GET /api/anchors",
+    method: "GET",
+    expectedStatus: 503,
+    description: "Safe temporary-unavailability response when no retained anchor list is available",
+    subDir: "anchors",
+    fileName: "list-error-503.json",
+  },
+  {
     name: "anchors.detail.success",
     domain: "anchors",
     endpoint: "GET /api/anchors/:slug",
@@ -93,6 +103,16 @@ export const FIXTURE_DEFINITIONS: readonly FixtureDefinition[] = Object.freeze([
     subDir: "anchors",
     fileName: "detail-error-500.json",
   },
+  {
+    name: "anchors.detail.error_503",
+    domain: "anchors",
+    endpoint: "GET /api/anchors/:slug",
+    method: "GET",
+    expectedStatus: 503,
+    description: "Safe temporary-unavailability response when no retained anchor detail is available",
+    subDir: "anchors",
+    fileName: "detail-error-503.json",
+  },
 
   // Corridors
   {
@@ -124,6 +144,16 @@ export const FIXTURE_DEFINITIONS: readonly FixtureDefinition[] = Object.freeze([
     description: "Safe internal error response on corridor directory failure",
     subDir: "corridors",
     fileName: "list-error-500.json",
+  },
+  {
+    name: "corridors.list.error_503",
+    domain: "corridors",
+    endpoint: "GET /api/corridors",
+    method: "GET",
+    expectedStatus: 503,
+    description: "Safe temporary-unavailability response when no retained corridor list is available",
+    subDir: "corridors",
+    fileName: "list-error-503.json",
   },
   {
     name: "corridors.detail.success",
@@ -174,6 +204,16 @@ export const FIXTURE_DEFINITIONS: readonly FixtureDefinition[] = Object.freeze([
     description: "Safe internal error for corridor detail loading failure",
     subDir: "corridors",
     fileName: "detail-error-500.json",
+  },
+  {
+    name: "corridors.detail.error_503",
+    domain: "corridors",
+    endpoint: "GET /api/corridors/:slug",
+    method: "GET",
+    expectedStatus: 503,
+    description: "Safe temporary-unavailability response when no retained corridor detail is available",
+    subDir: "corridors",
+    fileName: "detail-error-503.json",
   },
 
   // Rates
@@ -247,6 +287,26 @@ export const FIXTURE_DEFINITIONS: readonly FixtureDefinition[] = Object.freeze([
     subDir: "rates",
     fileName: "error-internal-500.json",
   },
+  {
+    name: "rates.error_503",
+    domain: "rates",
+    endpoint: "GET /api/rates?corridor=:slug",
+    method: "GET",
+    expectedStatus: 503,
+    description: "Safe temporary-unavailability response when no retained rates are available",
+    subDir: "rates",
+    fileName: "error-service-unavailable-503.json",
+  },
+  {
+    name: "rates.history.error_503",
+    domain: "rates",
+    endpoint: "GET /api/rates/history?corridor=:slug&days=30",
+    method: "GET",
+    expectedStatus: 503,
+    description: "Safe temporary-unavailability response when no retained rate history is available",
+    subDir: "rates",
+    fileName: "history-error-service-unavailable-503.json",
+  },
 
   // Reputation
   {
@@ -278,6 +338,16 @@ export const FIXTURE_DEFINITIONS: readonly FixtureDefinition[] = Object.freeze([
     description: "Safe internal error response on reputation list failure",
     subDir: "reputation",
     fileName: "list-error-500.json",
+  },
+  {
+    name: "reputation.list.error_503",
+    domain: "reputation",
+    endpoint: "GET /api/reputation",
+    method: "GET",
+    expectedStatus: 503,
+    description: "Safe temporary-unavailability response when no retained reputation list is available",
+    subDir: "reputation",
+    fileName: "list-error-503.json",
   },
   {
     name: "reputation.detail.established_200",
@@ -338,6 +408,16 @@ export const FIXTURE_DEFINITIONS: readonly FixtureDefinition[] = Object.freeze([
     description: "Safe internal error for anchor reputation loading failure",
     subDir: "reputation",
     fileName: "detail-error-500.json",
+  },
+  {
+    name: "reputation.detail.error_503",
+    domain: "reputation",
+    endpoint: "GET /api/reputation/:slug",
+    method: "GET",
+    expectedStatus: 503,
+    description: "Safe temporary-unavailability response when no retained reputation detail is available",
+    subDir: "reputation",
+    fileName: "detail-error-503.json",
   },
 ]);
 

@@ -52,7 +52,8 @@ export type RatesApiErrorCode =
   | "invalid_corridor"
   | "invalid_query"
   | "corridor_not_found"
-  | "internal_error";
+  | "internal_error"
+  | "service_unavailable";
 
 export type RatesApiErrorResponse = Readonly<{
   error: Readonly<{
@@ -63,4 +64,4 @@ export type RatesApiErrorResponse = Readonly<{
 
 export type RatesApiResult =
   | Readonly<{ status: 200; body: PublicRatesResponse; degraded?: StaleEvidenceMetadata }>
-  | Readonly<{ status: 400 | 404 | 500; body: RatesApiErrorResponse }>;
+  | Readonly<{ status: 400 | 404 | 500 | 503; body: RatesApiErrorResponse }>;

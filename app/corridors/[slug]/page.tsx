@@ -8,6 +8,7 @@ import type { RatesApiResult } from "@/types/api/rates";
 import type { RateHistoryApiResult } from "@/types/api/rateHistory";
 import { sharingMetadata } from "@/lib/seo/sharing";
 import { CorridorDetailView } from "./CorridorDetailView";
+import { readDegradedMetadata } from "@/components/ui/StaleEvidenceNotice";
 
 type Props = Readonly<{ params: Promise<Readonly<{ slug: string }>> }>;
 
@@ -66,6 +67,7 @@ export default async function CorridorPage({ params }: Props) {
   return (
     <CorridorDetailView
       corridor={corridor}
+      degraded={readDegradedMetadata(corridorResult) ?? undefined}
       ratesResult={ratesResult}
       historyResult={historyResult}
     />

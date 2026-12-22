@@ -1,3 +1,5 @@
+import type { StaleEvidenceMetadata } from "@/types/api/staleEvidence";
+
 export type PublicAnchorStatus = "LIVE" | "DEGRADED" | "DOWN" | "UNKNOWN";
 
 export type PublicAnchorSummary = Readonly<{
@@ -99,11 +101,13 @@ export type PublicAnchorDetail = Readonly<{
 }>;
 
 export type PublicAnchorsResponse = Readonly<{
+  degraded?: StaleEvidenceMetadata;
   anchors: readonly PublicAnchorSummary[];
   count: number;
 }>;
 
 export type PublicAnchorResponse = Readonly<{
+  degraded?: StaleEvidenceMetadata;
   anchor: PublicAnchorDetail;
 }>;
 
@@ -111,7 +115,8 @@ export type AnchorsApiErrorCode =
   | "invalid_anchor_slug"
   | "anchor_not_found"
   | "invalid_pagination"
-  | "internal_error";
+  | "internal_error"
+  | "service_unavailable";
 
 export type AnchorsApiErrorResponse = Readonly<{
   error: Readonly<{
@@ -121,9 +126,9 @@ export type AnchorsApiErrorResponse = Readonly<{
 }>;
 
 export type AnchorsApiResult =
-  | Readonly<{ status: 200; body: PublicAnchorsResponse }>
-  | Readonly<{ status: 400 | 500; body: AnchorsApiErrorResponse }>;
+  | Readonly<{ status: 200; body: PublicAnchorsResponse; degraded?: StaleEvidenceMetadata }>
+  | Readonly<{ status: 400 | 500 | 503; body: AnchorsApiErrorResponse }>;
 
 export type AnchorApiResult =
-  | Readonly<{ status: 200; body: PublicAnchorResponse }>
-  | Readonly<{ status: 400 | 404 | 500; body: AnchorsApiErrorResponse }>;
+  | Readonly<{ status: 200; body: PublicAnchorResponse; degraded?: StaleEvidenceMetadata }>
+  | Readonly<{ status: 400 | 404 | 500 | 503; body: AnchorsApiErrorResponse }>;

@@ -44,6 +44,21 @@ test("status is derived from code and shared serializer preserves additional saf
   assert.deepEqual(await response.json(), {
     error: { code: "corridor_not_found", message: "Corridor not found." },
   });
+
+  const unavailable = publicApiJsonResponse(
+    publicApiErrorResult(
+      "service_unavailable",
+      "The service is temporarily unavailable. Please try again shortly.",
+    ),
+  );
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.headers.get("retry-after"), "5");
+  assert.deepEqual(await unavailable.json(), {
+    error: {
+      code: "service_unavailable",
+      message: "The service is temporarily unavailable. Please try again shortly.",
+    },
+  });
 });
 
 test("representative public routes use the same validation envelope", async () => {

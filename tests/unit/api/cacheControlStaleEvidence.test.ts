@@ -169,12 +169,12 @@ test("unavailable evidence is an error response that still carries no-store", as
     });
     const response = respond(result);
 
-    assert.equal(response.status, 500);
+    assert.equal(response.status, 503);
     assertOnlyNoStore(response);
     assert.equal(response.headers.get("x-evidence-state"), null);
     assert.equal(response.headers.get("warning"), null);
     const body = (await response.json()) as { error?: { code?: string } };
-    assert.equal(body.error?.code, "internal_error");
+    assert.equal(body.error?.code, "service_unavailable");
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

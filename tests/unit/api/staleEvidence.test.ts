@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -78,13 +79,13 @@ test("expired, corrupt, wrong-key, and oversized snapshots fail closed", async (
   }
 });
 
-test("snapshot writes are bounded and require at least one source evidence time", async () => {
+test("snapshot writes are bounded and accept evidence-free directory and empty-rate responses", async () => {
   const directory = await mkdtemp(join(tmpdir(), "stellar-evidence-test-"));
   const store = createFileStaleEvidenceStore(directory);
 
   try {
     await store.write("without-provenance", { value: 1 }, [], GENERATED_AT);
-    assert.deepEqual(await readdir(directory), []);
+    assert.ok(await store.read("without-provenance", new Date(GENERATED_AT.getTime() + 1)));
 
     for (let index = 0; index <= MAX_STALE_EVIDENCE_SNAPSHOTS; index += 1) {
       await store.write(`key-${index}`, { value: index, capturedAt: SOURCE_TIME }, [SOURCE_TIME], new Date(GENERATED_AT.getTime() + index));
@@ -98,4 +99,40 @@ test("snapshot writes are bounded and require at least one source evidence time"
 test("snapshot reads reject invalid evaluation times", async () => {
   const store = createFileStaleEvidenceStore(join(tmpdir(), "unused-stellar-evidence"));
   assert.equal(await readStaleEvidence(store, "key", new Date(Number.NaN)), null);
+});
+
+test("snapshot verification rejects source times that do not match payload evidence", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "stellar-evidence-test-"));
+  const store = createFileStaleEvidenceStore(directory);
+
+  try {
+    await store.write("mismatched-times", { capturedAt: SOURCE_TIME }, [SOURCE_TIME], GENERATED_AT);
+    const filename = (await readdir(directory)).find((name) => name.endsWith(".json"));
+    assert.ok(filename);
+    const path = join(directory, filename);
+    const envelope = JSON.parse(await readFile(path, "utf8")) as {
+      schemaVersion: number;
+      key: string;
+      generatedAt: string;
+      expiresAt: string;
+      sourceTimes: string[];
+      payload: Record<string, unknown>;
+      digest: string;
+    };
+    envelope.sourceTimes = [];
+    const unsigned = {
+      schemaVersion: envelope.schemaVersion,
+      key: envelope.key,
+      generatedAt: envelope.generatedAt,
+      expiresAt: envelope.expiresAt,
+      sourceTimes: envelope.sourceTimes,
+      payload: envelope.payload,
+    };
+    envelope.digest = createHash("sha256").update(JSON.stringify(unsigned)).digest("hex");
+    await writeFile(path, JSON.stringify(envelope));
+
+    assert.equal(await store.read("mismatched-times", new Date(GENERATED_AT.getTime() + 1)), null);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
