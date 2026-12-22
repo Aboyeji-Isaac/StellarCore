@@ -17,12 +17,16 @@ import type {
   ReviewedLiveRateSource,
   SafeLiveRateRunSummary,
 } from "@/types/liveRateSource";
-import type { RateCandidate, RateEngineResult } from "@/types/rates";
+import type { RateCandidate, RateEngineResult,
+  RateEngineSkippedSource,
+} from "@/types/rates";
 import type { Sep38IndicativePrice } from "@/types/sep38";
 
 export type LiveRateSourceDependencies = Readonly<{
   discover: typeof discoverAnchor;
   prices: typeof getSep38Prices;
+  /** Refresh time budget (#904): no new source is prepared once it returns false. */
+  canStartSource?: () => boolean;
 }>;
 
 export class LiveRateSourceError extends Error {
@@ -47,8 +51,17 @@ export async function buildReviewedLiveRateCandidates(
   const reviewed = sources.map(resolveReviewedSource);
   const candidates: PreparedLiveRateCandidate[] = [];
   const failures: RatePreparationFailure[] = [];
+  const skippedSources: RateEngineSkippedSource[] = [];
 
   for (const entry of reviewed) {
+    if (dependencies.canStartSource && !dependencies.canStartSource()) {
+      skippedSources.push(Object.freeze({
+        anchorSlug: entry.source.anchorSlug,
+        corridorSlug: entry.source.corridorSlug,
+        reason: "TIME_BUDGET_EXHAUSTED",
+      }));
+      continue;
+    }
     try {
       candidates.push(await prepareCandidate(entry, dependencies));
     } catch (error) {
@@ -64,6 +77,7 @@ export async function buildReviewedLiveRateCandidates(
   return Object.freeze({
     candidates: Object.freeze(candidates),
     failures: Object.freeze(failures),
+    ...(skippedSources.length > 0 ? { skippedSources: Object.freeze(skippedSources) } : {}),
   });
 }
 

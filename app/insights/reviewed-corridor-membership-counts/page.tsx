@@ -172,7 +172,7 @@ export default async function ReviewedCorridorMembershipCountsPage() {
         {all.status === "error" && (
           <div
             role="alert"
-            className="mt-8 rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
+            className="mt-8 rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-5 text-sm text-[var(--danger)]"
           >
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">Unavailable</p>
             <p className="mt-2">
@@ -188,7 +188,7 @@ export default async function ReviewedCorridorMembershipCountsPage() {
         {all.status === "ok" && all.corridors.length === 0 && (
           <div
             role="alert"
-            className="mt-8 rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
+            className="mt-8 rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-5 text-sm text-[var(--danger)]"
           >
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">Empty directory</p>
             <p className="mt-2">No reviewed corridors were returned from the directory.</p>
@@ -228,9 +228,6 @@ export default async function ReviewedCorridorMembershipCountsPage() {
               <h2
                 id="bin-zero-heading"
                 className="text-lg font-medium text-[var(--accent)]"
-                role="button"
-                aria-expanded="true"
-                aria-controls="bin-zero-content"
               >
                 Zero associated anchors ({all.group.zero.length} corridor{
                   all.group.zero.length === 1 ? "" : "s"
@@ -285,9 +282,6 @@ export default async function ReviewedCorridorMembershipCountsPage() {
               <h2
                 id="bin-one-heading"
                 className="text-lg font-medium text-[var(--accent)]"
-                role="button"
-                aria-expanded="true"
-                aria-controls="bin-one-content"
               >
                 One associated anchor ({all.group.one.length} corridor{
                   all.group.one.length === 1 ? "" : "s"
@@ -341,9 +335,6 @@ export default async function ReviewedCorridorMembershipCountsPage() {
               <h2
                 id="bin-two-heading"
                 className="text-lg font-medium text-[var(--accent)]"
-                role="button"
-                aria-expanded="true"
-                aria-controls="bin-two-content"
               >
                 Two associated anchors ({all.group.two.length} corridor{
                   all.group.two.length === 1 ? "" : "s"
@@ -397,9 +388,6 @@ export default async function ReviewedCorridorMembershipCountsPage() {
               <h2
                 id="bin-many-heading"
                 className="text-lg font-medium text-[var(--accent)]"
-                role="button"
-                aria-expanded="true"
-                aria-controls="bin-many-content"
               >
                 Three or more associated anchors ({all.group.many.length} corridor{
                   all.group.many.length === 1 ? "" : "s"

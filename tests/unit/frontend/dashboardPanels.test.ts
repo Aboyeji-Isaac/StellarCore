@@ -77,7 +77,7 @@ test("empty results render as empty and each panel owns an independent loading b
   for (const [component, label] of [
     ["<AnchorsSection />", "anchors"],
     ["<CorridorsSection />", "corridors"],
-    ["<RatePanel />", "rates"],
+    ["<RatePanel corridor={corridorParam} />", "rates"],
     ["<ReputationSection />", "reputation"],
   ]) {
     const escapedComponent = component.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

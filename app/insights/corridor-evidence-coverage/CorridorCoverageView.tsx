@@ -30,7 +30,7 @@ function CoverageAlert({ message }: Readonly<{ message: string }>) {
     <div
       role="alert"
       data-evidence-state="unavailable"
-      className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
+      className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-5 text-sm text-[var(--danger)]"
     >
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">
         Unavailable<span className="sr-only">: </span>
@@ -65,12 +65,12 @@ function Row({ row }: Readonly<{ row: CorridorCoverageRow }>) {
       <td className="px-3 py-3">
         <Badge tone={STATE_TONE[row.state]} label={COVERAGE_STATE_LABEL[row.state]} />
         {row.kind === "evaluated" && row.degraded ? (
-          <span className="mt-2 block text-xs text-[#f3b864]" data-evidence-freshness="stale">
+          <span className="mt-2 block text-xs text-[var(--warn)]" data-evidence-freshness="stale">
             Stale fallback snapshot from <EvidenceTimestamp value={row.degraded.generatedAt} />
           </span>
         ) : null}
         {unavailable ? (
-          <span className="mt-2 block text-xs text-[#ee8f81]" role="alert">
+          <span className="mt-2 block text-xs text-[var(--danger)]" role="alert">
             {row.message} Other corridors are unaffected.
           </span>
         ) : null}

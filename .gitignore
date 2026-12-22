@@ -51,3 +51,6 @@ issues-to-create*.json
 
 # Local verification reports
 /.reports/
+
+# Test coverage reports
+coverage/

@@ -24,6 +24,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
       { href: "/insights/median-exclusions", title: "Median exclusions", description: "Inspect observations excluded from median evidence." },
       { href: "/insights/median-extrema", title: "Median extrema", description: "Review the observed bounds around median evidence." },
       { href: "/insights/observed-rate-range", title: "Observed rate range", description: "Inspect persisted rate ranges by reviewed corridor." },
+      { href: "/insights/rate-evidence", title: "Rate evidence", description: "Inspect the evidence behind stored corridor rates." },
       { href: "/insights/rate-changes", title: "Recorded rate changes", description: "Compare each anchor's first and last recorded rate within a reviewed corridor and window." },
       { href: "/insights/rate-history-coverage", title: "Rate history coverage", description: "Review the availability of stored rate history." },
       { href: "/insights/rate-history-table", title: "Rate history table", description: "Browse stored rate history rows." },
@@ -56,6 +57,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
   {
     title: "Monitoring and watchlist",
     pages: [
+      { href: "/insights/anchor-sync-status-groups", title: "Anchor sync status", description: "Review anchors grouped by their latest sync status." },
       { href: "/monitoring", title: "Monitoring", description: "Review the last persisted anchor synchronization states." },
       { href: "/watchlist", title: "Watchlist", description: "Keep a browser-local list of reviewed anchors and corridors." },
       { href: "/insights/current-freshness-breakdown", title: "Current freshness breakdown", description: "Review how recently evidence was stored." },
@@ -81,6 +83,7 @@ export const EXPLORE_GROUPS: readonly ExploreGroup[] = Object.freeze([
   {
     title: "Home and dashboard",
     pages: [
+      { href: "/about", title: "About", description: "Learn about StellarCore and its evidence boundaries." },
       { href: "/", title: "Home", description: "Read the product overview and its evidence boundaries." },
       { href: "/dashboard", title: "Dashboard", description: "Review persisted anchor, corridor, and rate evidence." },
       { href: "/explore", title: "Explore", description: "Browse every public StellarCore page." },

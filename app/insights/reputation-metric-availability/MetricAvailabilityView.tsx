@@ -43,7 +43,7 @@ export function MetricAvailabilityView({ response, error = null }: Props) {
       <div
         role="alert"
         data-testid="metric-availability-error"
-        className="rounded-lg border border-[rgba(238,143,129,0.35)] bg-[rgba(238,143,129,0.08)] p-5 text-sm text-[#ee8f81]"
+        className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-5 text-sm text-[var(--danger)]"
       >
         {error ?? "Unable to load reputation."} This is a read failure. It does not
         mean that metrics are missing.
@@ -60,7 +60,7 @@ export function MetricAvailabilityView({ response, error = null }: Props) {
         <div
           role="status"
           data-testid="metric-availability-stale"
-          className="rounded-lg border border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.08)] p-4 text-sm text-[#f59e0b]"
+          className="rounded-lg border border-[color-mix(in_srgb,var(--caution)_35%,transparent)] bg-[color-mix(in_srgb,var(--caution)_8%,transparent)] p-4 text-sm text-[var(--caution)]"
         >
           Stale copy: these results were saved at{" "}
           <EvidenceTimestamp value={response.degraded.generatedAt} /> and are not a

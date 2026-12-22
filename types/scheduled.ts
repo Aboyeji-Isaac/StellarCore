@@ -25,6 +25,12 @@ export type ScheduledRefreshResult = Readonly<{
     skipped: number;
     suppressed?: number;
     failures: readonly ScheduledRateFailure[];
+    /** Sources not started because the refresh time budget ran out (#904). */
+    skippedForTime?: readonly Readonly<{
+      anchorSlug: string;
+      corridorSlug: string;
+      code: "TIME_BUDGET_EXHAUSTED";
+    }>[];
   }>;
   reputation: Readonly<{
     attempted: number;

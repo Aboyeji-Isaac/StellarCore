@@ -68,8 +68,8 @@ The internal scheduled refresh route is not a public integration endpoint. Its a
 
 | Document | Description |
 | --- | --- |
-| [Project README](../README.md#architecture) | High-level system architecture and data flow. |
-| [Project README](../README.md#database-schema) | Database model overview and evidence boundaries. |
+| [Architecture: system overview](architecture.md#architecture) | High-level system architecture and data flow. |
+| [Architecture: database schema](architecture.md#database-schema) | Database model overview and evidence boundaries. |
 | [Public API Reference](api-reference.md) | API service and response architecture. |
 | [Reputation Methodology](reputation-methodology.md) | Evidence inputs, scoring components, thresholds, and score bands. |
 | [Outcome Ingestion Architecture RFC](rfc-outcome-ingestion-architecture.md) | Proposed architecture and trust requirements for possible future outcome ingestion. |
@@ -82,7 +82,7 @@ RFC documents describe proposals for review. They must not be interpreted as pro
 | Document | Description |
 | --- | --- |
 | [Project README](../README.md#getting-started) | Local environment setup and installation. |
-| [Project README](../README.md#running-tests) | Available test and audit commands. |
+| [Testing guide: running tests](testing-guide.md#running-tests) | Available test and audit commands. |
 | [Troubleshooting Guide](troubleshooting.md) | Reproduced local development issues and workarounds. |
 | [Contributing Guide](../CONTRIBUTING.md) | Required contributor checks and PR expectations. |
 
@@ -136,7 +136,7 @@ These references cover specific implemented controls and operational practices. 
 
 ### Backend and API contributors
 
-1. Read the [Project README](../README.md#architecture).
+1. Read the [system overview](architecture.md#system-overview).
 2. Review the [Public API Reference](api-reference.md).
 3. Inspect the relevant handlers under `app/api/` and services under `lib/api/`.
 4. Review the [Reputation Methodology](reputation-methodology.md) when working on reputation functionality.
@@ -145,7 +145,7 @@ These references cover specific implemented controls and operational practices. 
 ### Test and quality contributors
 
 1. Review the [Contributing Guide](../CONTRIBUTING.md).
-2. Follow the testing instructions in the [Project README](../README.md#running-tests).
+2. Follow the testing instructions in the [testing guide](testing-guide.md#running-tests).
 3. Review the [Troubleshooting Guide](troubleshooting.md).
 4. Run the relevant audit commands and regression tests.
 
@@ -175,7 +175,7 @@ For the design handoff process, see [Design Contributions](design-contributions.
 
 When updating documentation:
 
-- Verify technical statements against the current `development` implementation.
+- Verify technical statements against the current `contributions` implementation.
 - Prefer linking to authoritative documentation rather than duplicating entire sections.
 - Use relative links for repository documentation.
 - Clearly identify proposed functionality as proposed.

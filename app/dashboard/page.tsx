@@ -17,7 +17,16 @@ export const metadata: Metadata = {
   description: "Read-only view of persisted Stellar anchors, corridors, rate evidence, and reputation.",
 };
 
-export default function DashboardPage() {
+type DashboardPageProps = Readonly<{
+  searchParams: Promise<Readonly<{ corridor?: string | string[] }>>;
+}>;
+
+export default async function DashboardPage({
+  searchParams,
+}: DashboardPageProps) {
+  const resolvedSearchParams = await searchParams;
+  const corridorParam = resolvedSearchParams?.corridor;
+
   return (
     <>
       <ProductHeader current="dashboard" />
@@ -72,11 +81,11 @@ export default function DashboardPage() {
 
           <section className="mt-14" aria-labelledby="rates-heading">
             <h2 id="rates-heading" className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">
-              USDC → BRL rate
+              Corridor rates
             </h2>
             <div className="mt-4">
               <Suspense fallback={<SectionSkeleton label="rates" />}>
-                <RatePanel />
+                <RatePanel corridor={corridorParam} />
               </Suspense>
             </div>
           </section>

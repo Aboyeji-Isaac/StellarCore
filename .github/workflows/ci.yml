@@ -53,7 +53,25 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Run automated tests
-        run: npm test
+        run: npm run test:coverage
+
+      - name: Run Node.js example client tests
+        working-directory: examples/public-readonly-api
+        run: node --test
+
+      - name: Run Python example client tests
+        # Standard library only, like the examples; no packages are installed.
+        working-directory: examples/python-public-api
+        run: python3 -m unittest -v test_client
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-report
+          path: coverage/lcov.info
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Audit registry configuration
         run: npm run audit:config

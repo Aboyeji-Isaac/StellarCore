@@ -76,6 +76,13 @@ model Anchor {
   // failed sync leaves both columns unchanged.
   publishedDetails           Json?     @map("published_details")
   publishedDetailsRecordedAt DateTime? @map("published_details_recorded_at") @db.Timestamptz(6)
+  // The anchor's published SEP-24 /info settings (#905): the last valid read
+  // with its time, and the latest attempt's status and time. A failed read only
+  // updates the attempt columns, so saved settings and their age remain.
+  publishedTransferSettings           Json?     @map("published_transfer_settings")
+  publishedTransferSettingsRecordedAt DateTime? @map("published_transfer_settings_recorded_at") @db.Timestamptz(6)
+  publishedTransferSettingsLastStatus String?   @map("published_transfer_settings_last_status")
+  publishedTransferSettingsAttemptAt  DateTime? @map("published_transfer_settings_last_attempt_at") @db.Timestamptz(6)
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -194,6 +201,7 @@ model TransferOutcome {
   corridor Corridor @relation(fields: [corridorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([anchorId, recordedAt(sort: Desc)], map: "transfer_outcomes_anchor_id_recorded_at_idx")
+  @@index([corridorId, recordedAt(sort: Desc)], map: "transfer_outcomes_corridor_id_recorded_at_idx")
   @@map("transfer_outcomes")
 }
 

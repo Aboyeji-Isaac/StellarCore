@@ -29,6 +29,8 @@ export async function runRateEngine(
      * fresh UUID is minted when omitted so each engine run is distinguishable.
      */
     captureRunId?: string;
+    /** Refresh time budget (#904): no new quote starts once it returns false. */
+    canStartSource?: () => boolean;
   }>,
 ): Promise<RateEngineResult> {
   const captureRunId = dependencies.captureRunId ?? mintRateCaptureRunId();
@@ -49,6 +51,14 @@ export async function runRateEngine(
       continue;
     }
     seen.add(key);
+    if (dependencies.canStartSource && !dependencies.canStartSource()) {
+      skippedSources.push(Object.freeze({
+        anchorSlug: candidate.anchorSlug,
+        corridorSlug: candidate.corridor.slug,
+        reason: "TIME_BUDGET_EXHAUSTED",
+      }));
+      continue;
+    }
     totalAttempted += 1;
 
     let quote;

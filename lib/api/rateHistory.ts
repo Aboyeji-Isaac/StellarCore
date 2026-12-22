@@ -2,10 +2,15 @@ import { readCorridorRateHistory } from "@/lib/rates/rateHistoryReadModel";
 import {
   FILE_STALE_EVIDENCE_STORE,
   restoreStaleEvidence,
+  MAX_STALE_EVIDENCE_BYTES,
   saveLastKnownGoodEvidence,
   type StaleEvidenceStore,
 } from "@/lib/api/staleEvidence";
 import { isTransientDatabaseFailure } from "@/lib/databaseErrors";
+import {
+  MAX_RATE_HISTORY_POINTS,
+  selectEvenlySpacedSnapshots,
+} from "@/lib/rates/rateHistorySampling";
 import {
   consolePublicApiErrorReporter,
   publicApiErrorResult,
@@ -27,6 +32,13 @@ const CORRIDOR_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MIN_DAYS = 1;
 const MAX_DAYS = 365;
 const DEFAULT_DAYS = 30;
+/**
+ * Responses must fit the last-known-good fallback store with room for its
+ * envelope, so a large window can still be served during a database outage.
+ */
+export const RATE_HISTORY_RESPONSE_BYTE_BUDGET = MAX_STALE_EVIDENCE_BYTES - 16 * 1024;
+/** The fallback store accepts at most this many source capture times. */
+const MAX_FALLBACK_SOURCE_TIMES = 2_048;
 
 export type RateHistoryApiDependencies = Readonly<{
   readHistory?: (
@@ -107,15 +119,47 @@ export async function getRateHistoryApiResult(
   }
 
   try {
-    const body = serializeRateHistory(result);
-    const sourceTimes = body.points
-      .flatMap(({ observations }) => observations.map(({ capturedAt }) => capturedAt))
-      .filter(isValidTimestamp);
+    const { body, sourceTimes } = serializeBoundedRateHistory(result);
     await saveLastKnownGoodEvidence(store, snapshotKey, body, sourceTimes, evaluatedAt);
     return Object.freeze({ status: 200, body });
   } catch (error) {
     reportError(dependencies, error, "rate-history.serialize");
     return publicApiErrorResult("internal_error", "Unable to read rate history.");
+  }
+}
+
+/**
+ * Serializes at most `maxPoints` points, lowering the limit further only when
+ * a selection would not fit the fallback store (for example when many anchors
+ * quote at every snapshot).
+ */
+export function serializeBoundedRateHistory(
+  result: CorridorRateHistory,
+  maxPoints = MAX_RATE_HISTORY_POINTS,
+): Readonly<{ body: PublicRateHistoryResponse; sourceTimes: readonly string[] }> {
+  let limit = maxPoints;
+  for (;;) {
+    const body = serializeRateHistory(result, limit, maxPoints);
+    const sourceTimes = [
+      ...new Set(
+        body.points
+          .flatMap(({ observations }) => observations.map(({ capturedAt }) => capturedAt))
+          .filter(isValidTimestamp),
+      ),
+    ];
+    // The fallback envelope stores the body plus every distinct capture time.
+    const bytes = Buffer.byteLength(JSON.stringify(body), "utf8")
+      + Buffer.byteLength(JSON.stringify(sourceTimes), "utf8");
+    const byteRatio = RATE_HISTORY_RESPONSE_BYTE_BUDGET / bytes;
+    const timeRatio = MAX_FALLBACK_SOURCE_TIMES / Math.max(sourceTimes.length, 1);
+    if ((byteRatio >= 1 && timeRatio >= 1) || body.points.length <= 2) {
+      return Object.freeze({ body, sourceTimes: Object.freeze(sourceTimes) });
+    }
+    const next = Math.max(
+      2,
+      Math.floor(body.points.length * Math.min(byteRatio, timeRatio) * 0.95),
+    );
+    limit = Math.min(next, body.points.length - 1);
   }
 }
 
@@ -126,9 +170,16 @@ function isValidTimestamp(value: string): boolean {
 
 export function serializeRateHistory(
   result: CorridorRateHistory,
+  pointLimit = MAX_RATE_HISTORY_POINTS,
+  maxPoints = pointLimit,
 ): PublicRateHistoryResponse {
+  const selection = selectEvenlySpacedSnapshots(
+    result.points,
+    pointLimit,
+    (point) => Date.parse(point.timestamp),
+  );
   const points = Object.freeze(
-    result.points.map((point) => {
+    selection.items.map((point) => {
       const observations = Object.freeze(
         point.observations.map(
           (obs) =>
@@ -167,6 +218,9 @@ export function serializeRateHistory(
     }),
     evaluatedAt: result.evaluatedAt,
     windowDays: result.windowDays,
+    snapshotCount: result.points.length,
+    thinned: selection.thinned,
+    maxPoints,
     points,
   });
 }
