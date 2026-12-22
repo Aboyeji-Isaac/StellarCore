@@ -2,29 +2,13 @@
 // npm install --save-dev prisma dotenv
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
-
-// Commands that need a real database connection. Client generation
-// (`prisma generate`) does not, so a fresh copy can run `npm install` without
-// DATABASE_URL.
-const DATABASE_COMMANDS = new Set(["migrate", "db", "introspect", "studio", "dev"]);
-
-const databaseUrl = process.env.DATABASE_URL;
-const prismaCommand = process.argv[2];
-
-if (!databaseUrl && prismaCommand && DATABASE_COMMANDS.has(prismaCommand)) {
-  throw new Error(
-    `DATABASE_URL is required for \`prisma ${prismaCommand}\`. ` +
-      "Set DATABASE_URL in .env or the environment before running database commands. " +
-      "Client generation (`prisma generate`) does not need it.",
-  );
-}
+import { resolvePrismaDatasource } from "./lib/config/prismaDatasource";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
   },
-  // Never fall back to a made-up address. When DATABASE_URL is absent the
-  // datasource URL stays unset, so commands that need it fail clearly.
-  ...(databaseUrl ? { datasource: { url: databaseUrl } } : {}),
+  // `prisma generate` works without DATABASE_URL; database commands require it.
+  ...resolvePrismaDatasource(process.env.DATABASE_URL, process.argv[2]),
 });
