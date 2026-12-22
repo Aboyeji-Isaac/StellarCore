@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
-import test, { before } from "node:test";
+import test, { before, mock } from "node:test";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type {
@@ -52,26 +51,11 @@ globals.__anchorPageStub = {
   reputationResult: null,
 };
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === "@/lib/api/reputation" || specifier === "@/lib/api/anchors") {
-      return {
-        url: `stub:${specifier.slice(2)}`,
-        format: "commonjs",
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-  load(url, context, nextLoad) {
-    if (url.startsWith("stub:")) {
-      const source = url.endsWith("api/reputation")
-        ? "exports.getAnchorReputationApiResult = async () => globalThis.__anchorPageStub.reputationResult;"
-        : "exports.getAnchorApiResult = async () => globalThis.__anchorPageStub.anchorResult;";
-      return { format: "commonjs", source, shortCircuit: true };
-    }
-    return nextLoad(url, context);
-  },
+mock.module("@/lib/api/anchors", {
+  namedExports: { getAnchorApiResult: async () => globals.__anchorPageStub!.anchorResult },
+});
+mock.module("@/lib/api/reputation", {
+  namedExports: { getAnchorReputationApiResult: async () => globals.__anchorPageStub!.reputationResult },
 });
 
 type AnchorPageFn = (props: {
