@@ -224,10 +224,6 @@ function ProductContractSection() {
   );
 }
 
-function Cursor() {
-  return <div className="cursor" aria-hidden="true"><span>View</span></div>;
-}
-
 export function LandingPage({ reviewedCorridors }: { reviewedCorridors: readonly ReviewedCorridor[] }) {
   return (
     <div className="landing-page">
@@ -241,7 +237,6 @@ export function LandingPage({ reviewedCorridors }: { reviewedCorridors: readonly
         <ProductContractSection />
       </main>
       <div className="grain" aria-hidden="true" />
-      <Cursor />
     </div>
   );
 }

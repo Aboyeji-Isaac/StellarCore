@@ -92,7 +92,7 @@ export default function DirectoryExportPage() {
         <div
           role="note"
           aria-label="Sync status definition disclaimer"
-          className="mt-6 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-xs leading-relaxed text-[var(--muted)]"
+          className="mt-6 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-4 text-xs leading-relaxed text-[var(--muted)]"
         >
           <strong className="font-semibold text-[var(--white)]">Sync Status Definition:</strong>{" "}
           A sync status reflects the last recorded metadata synchronization with registry records.
@@ -107,7 +107,7 @@ export default function DirectoryExportPage() {
             className={`rounded-xl border p-6 transition-colors ${
               selectedType === "anchors"
                 ? "border-[var(--accent)] bg-[var(--surface)]"
-                : "border-[var(--border)] bg-[var(--surface-subtle)]"
+                : "border-[var(--ghost)] bg-[var(--surface)]"
             }`}
           >
             <h2 id="anchors-export-heading" className="text-xl font-semibold text-[var(--white)]">
@@ -141,7 +141,7 @@ export default function DirectoryExportPage() {
             className={`rounded-xl border p-6 transition-colors ${
               selectedType === "corridors"
                 ? "border-[var(--accent)] bg-[var(--surface)]"
-                : "border-[var(--border)] bg-[var(--surface-subtle)]"
+                : "border-[var(--ghost)] bg-[var(--surface)]"
             }`}
           >
             <h2 id="corridors-export-heading" className="text-xl font-semibold text-[var(--white)]">
@@ -175,7 +175,7 @@ export default function DirectoryExportPage() {
           {loading && (
             <div
               role="status"
-              className="flex items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--muted)]"
+              className="flex items-center gap-3 rounded-lg border border-[var(--ghost)] bg-[var(--surface)] p-4 text-sm text-[var(--muted)]"
             >
               <div
                 className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--white)] border-t-transparent"
