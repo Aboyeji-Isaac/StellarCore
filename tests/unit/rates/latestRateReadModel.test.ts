@@ -138,6 +138,62 @@ test("repository failures and invalid evaluation times expose only safe codes", 
   }), { ok: false, corridorSlug: CORRIDOR, code: "INVALID_EVALUATION_TIME" });
 });
 
+test("suppressedSourceCount handles none, some, all stopped, and no stored rates without leaking hidden values", async () => {
+  // No stored rates (even if a source is suppressed)
+  const noRates = await readLatestCorridorRate(CORRIDOR, {
+    evaluatedAt: NOW,
+    repository: repository([]),
+    listSuppressed: async () => [{ anchorSlug: "a", corridorSlug: CORRIDOR }],
+  });
+  assert.equal(noRates.ok && noRates.suppressedSourceCount, 0);
+  assert.equal(noRates.ok && noRates.observations.length, 0);
+
+  // None stopped
+  const noneStopped = await readLatestCorridorRate(CORRIDOR, {
+    evaluatedAt: NOW,
+    repository: repository([
+      row("a", "a1", "5.00", ago(1_000)),
+      row("b", "b1", "5.20", ago(1_000)),
+    ]),
+    listSuppressed: async () => [],
+  });
+  assert.equal(noneStopped.ok && noneStopped.suppressedSourceCount, 0);
+  assert.equal(noneStopped.ok && noneStopped.observations.length, 2);
+  assert.equal(noneStopped.ok && noneStopped.median, "5.1");
+
+  // Some stopped: hidden rate is excluded from observations and median
+  const someStopped = await readLatestCorridorRate(CORRIDOR, {
+    evaluatedAt: NOW,
+    repository: repository([
+      row("a", "a1", "5.00", ago(1_000)),
+      row("b", "b1", "999.99", ago(1_000)),
+    ]),
+    listSuppressed: async () => [{ anchorSlug: "b", corridorSlug: CORRIDOR }],
+  });
+  assert.equal(someStopped.ok && someStopped.suppressedSourceCount, 1);
+  assert.equal(someStopped.ok && someStopped.observations.length, 1);
+  assert.equal(someStopped.ok && someStopped.median, null);
+  assert.equal(JSON.stringify(someStopped).includes("999.99"), false);
+
+  // All stopped: count reflects hidden stored sources, zero returned observations
+  const allStopped = await readLatestCorridorRate(CORRIDOR, {
+    evaluatedAt: NOW,
+    repository: repository([
+      row("a", "a1", "5.00", ago(1_000)),
+      row("b", "b1", "5.20", ago(1_000)),
+    ]),
+    listSuppressed: async () => [
+      { anchorSlug: "a", corridorSlug: CORRIDOR },
+      { anchorSlug: "b", corridorSlug: CORRIDOR },
+    ],
+  });
+  assert.equal(allStopped.ok && allStopped.suppressedSourceCount, 2);
+  assert.equal(allStopped.ok && allStopped.observations.length, 0);
+  assert.equal(allStopped.ok && allStopped.median, null);
+  assert.equal(JSON.stringify(allStopped).includes("5.00"), false);
+  assert.equal(JSON.stringify(allStopped).includes("5.20"), false);
+});
+
 async function read(history: readonly LatestRateRepositoryObservation[]) {
   return readLatestCorridorRate(CORRIDOR, {
     evaluatedAt: NOW,

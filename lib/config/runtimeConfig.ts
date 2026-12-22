@@ -31,8 +31,6 @@ export const RUNTIME_ENV_KEYS = [
   "STELLARCORE_ENVIRONMENT",
   "VERCEL_ENV",
   "NODE_ENV",
-  "RATE_FRESHNESS_THRESHOLD_MS",
-  "MIN_FRESH_SOURCES",
   "STELLARCORE_CONFIG_FINGERPRINT",
   "STELLARCORE_CONFIG_DRIFT_POLICY",
   "STELLARCORE_DEPLOYMENT_REVISION",
@@ -60,17 +58,12 @@ export type RuntimeConfig = Readonly<{
   databaseUrl: string | undefined;
   /** Cron secret for authenticated scheduled refresh (required in production). */
   cronSecret: string | undefined;
-  /** Rate freshness threshold in milliseconds (default: 120000). */
-  rateFreshnessThresholdMs: number;
-  /** Minimum fresh independent sources required for a median (default: 2). */
-  minFreshSources: number;
 }>;
 
 /** Validation error with bounded, secret-free diagnostics. */
 export type RuntimeConfigError =
   | Readonly<{ ok: false; code: "MISSING_REQUIRED"; variable: RuntimeEnvKey; environment: DatabaseEnvironmentId }>
   | Readonly<{ ok: false; code: "INVALID_DATABASE_URL"; variable: "DATABASE_URL"; environment: DatabaseEnvironmentId; reason: string }>
-  | Readonly<{ ok: false; code: "INVALID_NUMERIC"; variable: "RATE_FRESHNESS_THRESHOLD_MS" | "MIN_FRESH_SOURCES"; environment: DatabaseEnvironmentId; reason: string }>
   | Readonly<{ ok: false; code: "INVALID_ENVIRONMENT"; variable: "STELLARCORE_ENVIRONMENT" | "VERCEL_ENV"; environment: string }>
   | Readonly<{ ok: false; code: "MISSING_RUNTIME_ENVIRONMENT" }>
   | Readonly<{ ok: false; code: "RUNTIME_ENVIRONMENT_INVALID"; environment: string }>
@@ -80,12 +73,6 @@ export type RuntimeConfigError =
 export type RuntimeConfigResult =
   | Readonly<{ ok: true; config: RuntimeConfig }>
   | RuntimeConfigError;
-
-/** Default values for optional configuration. */
-const DEFAULTS = Object.freeze({
-  RATE_FRESHNESS_THRESHOLD_MS: 120_000,
-  MIN_FRESH_SOURCES: 2,
-} as const);
 
 /** Environment-specific required variables. */
 const REQUIRED_BY_ENVIRONMENT: Readonly<
@@ -119,33 +106,6 @@ function validateDatabaseUrl(value: string): { ok: true; url: string } | { ok: f
   }
 
   return { ok: true, url: value };
-}
-
-/**
- * Validates a numeric environment variable.
- */
-function validateNumeric(
-  value: string | undefined,
-  variable: "RATE_FRESHNESS_THRESHOLD_MS" | "MIN_FRESH_SOURCES",
-): { ok: true; value: number } | { ok: false; reason: string } {
-  if (value === undefined) {
-    return { ok: true, value: DEFAULTS[variable] };
-  }
-
-  if (!/^[1-9]\d*$/.test(value)) {
-    return { ok: false, reason: "must be a positive integer" };
-  }
-
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed)) {
-    return { ok: false, reason: "must be a safe positive integer" };
-  }
-
-  if (variable === "MIN_FRESH_SOURCES" && parsed < 1) {
-    return { ok: false, reason: "must be at least 1" };
-  }
-
-  return { ok: true, value: parsed };
 }
 
 /**
@@ -202,32 +162,6 @@ export function validateRuntimeConfig(env: EnvInput = process.env): RuntimeConfi
     databaseUrl = databaseUrlValidation.url;
   }
 
-  // Validate numeric options.
-  const rateFreshnessValidation = validateNumeric(
-    env.RATE_FRESHNESS_THRESHOLD_MS,
-    "RATE_FRESHNESS_THRESHOLD_MS",
-  );
-  if (!rateFreshnessValidation.ok) {
-    return {
-      ok: false,
-      code: "INVALID_NUMERIC",
-      variable: "RATE_FRESHNESS_THRESHOLD_MS",
-      environment,
-      reason: rateFreshnessValidation.reason,
-    };
-  }
-
-  const minFreshSourcesValidation = validateNumeric(env.MIN_FRESH_SOURCES, "MIN_FRESH_SOURCES");
-  if (!minFreshSourcesValidation.ok) {
-    return {
-      ok: false,
-      code: "INVALID_NUMERIC",
-      variable: "MIN_FRESH_SOURCES",
-      environment,
-      reason: minFreshSourcesValidation.reason,
-    };
-  }
-
   // CRON_SECRET is required in production (checked above), but validate presence
   // for all environments where it's provided.
   const cronSecret = env.CRON_SECRET?.trim();
@@ -254,8 +188,6 @@ export function validateRuntimeConfig(env: EnvInput = process.env): RuntimeConfi
     environmentSource,
     databaseUrl,
     cronSecret,
-    rateFreshnessThresholdMs: rateFreshnessValidation.value,
-    minFreshSources: minFreshSourcesValidation.value,
   });
 
   return { ok: true, config };
@@ -336,8 +268,6 @@ function formatConfigErrorMessage(error: RuntimeConfigError): string {
       return `Missing required environment variable: ${error.variable} (required in ${error.environment} environment)`;
     case "INVALID_DATABASE_URL":
       return `Invalid DATABASE_URL: ${error.reason} (environment: ${error.environment})`;
-    case "INVALID_NUMERIC":
-      return `Invalid ${error.variable}: ${error.reason} (environment: ${error.environment})`;
     case "INVALID_ENVIRONMENT":
       return `Invalid environment value for ${error.variable}: "${error.environment}"`;
     case "MISSING_RUNTIME_ENVIRONMENT":
@@ -367,8 +297,6 @@ export function createTestRuntimeConfig(
     environmentSource: "test-default",
     databaseUrl: "postgresql://test:test@localhost:5432/test",
     cronSecret: "test-secret",
-    rateFreshnessThresholdMs: DEFAULTS.RATE_FRESHNESS_THRESHOLD_MS,
-    minFreshSources: DEFAULTS.MIN_FRESH_SOURCES,
   });
 
   return Object.freeze({ ...baseConfig, ...overrides });

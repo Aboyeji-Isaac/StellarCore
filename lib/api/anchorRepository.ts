@@ -1,4 +1,21 @@
+import { ANCHOR_REGISTRY } from "@/constants/anchors";
+import { CORRIDOR_REGISTRY } from "@/constants/corridors";
 import type { PublicAnchorStatus } from "@/types/api/anchors";
+
+/**
+ * Public directory reads show only anchors and corridors in the
+ * source-controlled reviewed registries (#845). A row left in the database
+ * after its entry was removed from review is treated as not found.
+ */
+export type ReviewedRegistrySlugs = Readonly<{
+  anchors: readonly string[];
+  corridors: readonly string[];
+}>;
+
+export const DEFAULT_REVIEWED_REGISTRY_SLUGS: ReviewedRegistrySlugs = Object.freeze({
+  anchors: Object.freeze(ANCHOR_REGISTRY.map(({ slug }) => slug)),
+  corridors: Object.freeze(CORRIDOR_REGISTRY.map(({ slug }) => slug)),
+});
 
 export type AnchorDirectoryRecord = Readonly<{
   slug: string;
@@ -45,11 +62,21 @@ export type AnchorDirectoryRepository = Readonly<{
   findBySlug: (slug: string) => Promise<AnchorDetailRecord | null>;
 }>;
 
-export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
+/**
+ * Builds the database repository for a given reviewed list. Production uses
+ * the source-controlled registries; tests can name their own fixture slugs.
+ */
+export function createPrismaAnchorDirectoryRepository(
+  reviewed: ReviewedRegistrySlugs = DEFAULT_REVIEWED_REGISTRY_SLUGS,
+): AnchorDirectoryRepository {
+  const REVIEWED_ANCHOR_SLUGS = [...reviewed.anchors];
+  const REVIEWED_CORRIDOR_SLUGS = [...reviewed.corridors];
+  return Object.freeze({
   async findAll(): Promise<readonly AnchorDirectoryRecord[]> {
     const { getPublicReadDatabase } = await import("@/lib/dbClient");
     const db = getPublicReadDatabase();
     const anchors = await db.anchor.findMany({
+      where: { slug: { in: REVIEWED_ANCHOR_SLUGS } },
       orderBy: { slug: "asc" },
       select: {
         slug: true,
@@ -57,7 +84,11 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
         homeDomain: true,
         status: true,
         seps: true,
-        _count: { select: { corridors: true } },
+        _count: {
+          select: {
+            corridors: { where: { corridor: { slug: { in: REVIEWED_CORRIDOR_SLUGS } } } },
+          },
+        },
       },
     });
 
@@ -72,6 +103,7 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
   },
 
   async findBySlug(slug: string): Promise<AnchorDetailRecord | null> {
+    if (!REVIEWED_ANCHOR_SLUGS.includes(slug)) return null;
     const { getPublicReadDatabase } = await import("@/lib/dbClient");
     const db = getPublicReadDatabase();
     const anchor = await db.anchor.findUnique({
@@ -90,6 +122,7 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
         publishedTransferSettingsLastStatus: true,
         publishedTransferSettingsAttemptAt: true,
         corridors: {
+          where: { corridor: { slug: { in: REVIEWED_CORRIDOR_SLUGS } } },
           orderBy: { corridor: { slug: "asc" } },
           select: {
             corridor: {
@@ -134,4 +167,7 @@ export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = Object.freeze({
         Object.freeze({ ...corridor }))),
     });
   },
-}) satisfies AnchorDirectoryRepository;
+});
+}
+
+export const PRISMA_ANCHOR_DIRECTORY_REPOSITORY = createPrismaAnchorDirectoryRepository();

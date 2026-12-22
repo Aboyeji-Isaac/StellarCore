@@ -30,21 +30,32 @@ async function main() {
         );
       }
 
-      const score = data?.score ?? data?.reputationScore ?? null;
+      const rep = data?.reputation;
+      if (!rep) {
+        console.error('[ERROR] No reputation data in response');
+        process.exitCode = 1;
+        return;
+      }
+
+      const score = rep.score;
       const scoreDisplay = score !== null ? `${score}/100` : '(insufficient evidence)';
-      const evidenceCount = data?.evidenceCount ?? data?.sampleSize ?? 'N/A';
-      const tier = data?.tier || data?.rating || 'unrated';
+      const evidenceCount = rep.evidence?.outcomeCount ?? 'N/A';
+      const scoreBand = rep.scoreBand || 'unrated';
+      const state = rep.state || 'unknown';
 
-      console.log(`Anchor: ${slug}`);
+      console.log(`Anchor: ${rep.anchor?.slug || slug}`);
+      console.log(`  Name: ${rep.anchor?.name || 'N/A'}`);
+      console.log(`  State: ${state}`);
       console.log(`  Reputation Score: ${scoreDisplay}`);
-      console.log(`  Rating Tier: ${tier}`);
-      console.log(`  Evidence Samples: ${evidenceCount}`);
+      console.log(`  Score Band: ${scoreBand}`);
+      console.log(`  Evidence Outcome Count: ${evidenceCount}`);
 
-      if (data?.factors && Array.isArray(data.factors)) {
-        console.log('  Evaluation Factors:');
-        data.factors.forEach((f) => {
-          console.log(`    - ${f.name || f.factor}: ${f.score ?? 'N/A'} (${f.status || 'evaluated'})`);
-        });
+      if (rep.metrics) {
+        console.log('  Metrics:');
+        console.log(`    Fill Rate (7d): ${rep.metrics.fillRate7d ?? 'N/A'}`);
+        console.log(`    Fill Rate (30d): ${rep.metrics.fillRate30d ?? 'N/A'}`);
+        console.log(`    Settle P50 (ms): ${rep.metrics.settleP50Ms ?? 'N/A'}`);
+        console.log(`    Settle P95 (ms): ${rep.metrics.settleP95Ms ?? 'N/A'}`);
       }
 
       console.log('\nFull JSON Payload:');
@@ -60,21 +71,19 @@ async function main() {
         );
       }
 
-      const items = Array.isArray(data?.reputations)
-        ? data.reputations
-        : Array.isArray(data)
-          ? data
-          : [];
+      const items = Array.isArray(data?.reputation) ? data.reputation : [];
 
       console.log(`Retrieved ${items.length} reputation entry/entries:`);
       if (items.length === 0) {
         console.log('  (No reputation entries available)');
       } else {
-        items.slice(0, 5).forEach((item, idx) => {
-          const name = item.slug || item.anchor || item.name || `Anchor #${idx + 1}`;
-          const score = item.score ?? item.reputationScore ?? null;
+        items.slice(0, 5).forEach((item) => {
+          const name = item.anchor?.slug || item.anchor?.name || 'Unknown';
+          const score = item.score;
           const scoreDisplay = score !== null ? `${score}/100` : '(insufficient evidence)';
-          console.log(`  - ${name}: Score: ${scoreDisplay} (Tier: ${item.tier || 'unrated'})`);
+          const scoreBand = item.scoreBand || 'unrated';
+          const state = item.state || 'unknown';
+          console.log(`  - ${name}: Score: ${scoreDisplay}, Band: ${scoreBand}, State: ${state}`);
         });
         if (items.length > 5) {
           console.log(`  ... and ${items.length - 5} more entry/entries`);

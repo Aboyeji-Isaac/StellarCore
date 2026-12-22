@@ -467,6 +467,11 @@ With **no** observations at all, `sourceCount` and `freshSourceCount` are
 `0` and `observations` is `[]` (still `state: "insufficient_fresh_sources"`,
 `medianRate: null`).
 
+`suppressedSourceCount` (additive, #842) is how many stored latest-per-anchor
+observations are withheld because their source was stopped after repeated
+errors. Their values are never returned and never count toward the median; the
+number only explains why a corridor with stored rates can show fewer, or none.
+
 ### 400 Bad Request
 
 `corridor` missing or empty:

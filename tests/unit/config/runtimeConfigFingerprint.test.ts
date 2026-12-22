@@ -53,16 +53,8 @@ test("secret values do not affect fingerprint when presence is unchanged", () =>
 });
 
 test("non-secret policy changes and revision changes produce drift", () => {
-  const base = createTestRuntimeConfig({
-    environment: "production",
-    rateFreshnessThresholdMs: 120_000,
-    minFreshSources: 2,
-  });
-  const changed = createTestRuntimeConfig({
-    environment: "production",
-    rateFreshnessThresholdMs: 60_000,
-    minFreshSources: 3,
-  });
+  const base = createTestRuntimeConfig({ environment: "production" });
+  const changed = createTestRuntimeConfig({ environment: "preview" });
 
   assert.notEqual(
     computeRuntimeConfigFingerprint(base, "c".repeat(40)),

@@ -103,7 +103,7 @@ describe('StellarCore Public Read-Only API Client', () => {
 
     it('fetches corridors with pagination params', async () => {
       let requestedUrl = null;
-      const mockPayload = { corridors: [{ id: 'usdc-brl' }] };
+      const mockPayload = { corridors: [{ slug: 'usdc-us-brl-br' }], count: 1 };
       const fetchFn = async (url) => {
         requestedUrl = url;
         return {
@@ -114,14 +114,14 @@ describe('StellarCore Public Read-Only API Client', () => {
         };
       };
 
-      const result = await getCorridors({ limit: 10, page: 2, fetchFn });
+      const result = await getCorridors({ limit: 10, offset: 20, fetchFn });
       assert.equal(result.status, 200);
-      assert.equal(requestedUrl, 'http://localhost:3000/api/corridors?limit=10&page=2');
+      assert.equal(requestedUrl, 'http://localhost:3000/api/corridors?limit=10&offset=20');
     });
 
     it('fetches single corridor by slug', async () => {
       let requestedUrl = null;
-      const mockPayload = { corridor: { id: 'xlm-usd' } };
+      const mockPayload = { corridor: { slug: 'usdc-us-usd-us' } };
       const fetchFn = async (url) => {
         requestedUrl = url;
         return {
@@ -132,14 +132,22 @@ describe('StellarCore Public Read-Only API Client', () => {
         };
       };
 
-      const result = await getCorridorBySlug('xlm-usd', { fetchFn });
+      const result = await getCorridorBySlug('usdc-us-usd-us', { fetchFn });
       assert.equal(result.status, 200);
-      assert.equal(requestedUrl, 'http://localhost:3000/api/corridors/xlm-usd');
+      assert.equal(requestedUrl, 'http://localhost:3000/api/corridors/usdc-us-usd-us');
     });
 
-    it('fetches rates with optional corridor filter', async () => {
+    it('fetches rates with required corridor filter', async () => {
       let requestedUrl = null;
-      const mockPayload = { rates: [{ corridor: 'usdc-eur', rate: 0.92 }] };
+      const mockPayload = {
+        corridor: { slug: 'usdc-us-brl-br' },
+        evaluatedAt: '2026-11-21T12:00:00.000Z',
+        state: 'healthy',
+        medianRate: '5.250000000000000000',
+        sourceCount: 2,
+        freshSourceCount: 2,
+        observations: []
+      };
       const fetchFn = async (url) => {
         requestedUrl = url;
         return {
@@ -150,14 +158,47 @@ describe('StellarCore Public Read-Only API Client', () => {
         };
       };
 
-      const result = await getRates({ corridor: 'usdc-eur', fetchFn });
+      const result = await getRates({ corridor: 'usdc-us-brl-br', fetchFn });
       assert.equal(result.status, 200);
-      assert.equal(requestedUrl, 'http://localhost:3000/api/rates?corridor=usdc-eur');
+      assert.equal(requestedUrl, 'http://localhost:3000/api/rates?corridor=usdc-us-brl-br');
+      assert.equal(result.data.corridor.slug, 'usdc-us-brl-br');
+      assert.equal(result.data.sourceCount, 2);
+    });
+
+    it('requires corridor parameter for getRates', async () => {
+      await assert.rejects(
+        async () => getRates({}),
+        (err) => {
+          assert.equal(err instanceof TypeError, true);
+          assert.match(err.message, /corridor parameter is required/);
+          return true;
+        },
+      );
     });
 
     it('fetches rate history with corridor and days filter', async () => {
       let requestedUrl = null;
-      const mockPayload = { history: [{ timestamp: '2026-11-20T00:00:00Z', rate: 5.42 }] };
+      const mockPayload = {
+        corridor: {
+          slug: 'usdc-us-brl-br',
+          sourceAsset: 'USDC',
+          sourceCountry: 'US',
+          destinationAsset: 'BRL',
+          destinationCountry: 'BR'
+        },
+        evaluatedAt: '2026-11-21T12:00:00.000Z',
+        windowDays: 14,
+        points: [
+          {
+            timestamp: '2026-11-20T00:00:00Z',
+            medianRate: '5.420000000000000000',
+            state: 'healthy',
+            sourceCount: 2,
+            freshSourceCount: 2,
+            observations: []
+          }
+        ]
+      };
       const fetchFn = async (url) => {
         requestedUrl = url;
         return {
@@ -168,74 +209,144 @@ describe('StellarCore Public Read-Only API Client', () => {
         };
       };
 
-      const result = await getRateHistory({ corridor: 'usdc-brl', days: 14, fetchFn });
+      const result = await getRateHistory({ corridor: 'usdc-us-brl-br', days: 14, fetchFn });
       assert.equal(result.status, 200);
-      assert.equal(requestedUrl, 'http://localhost:3000/api/rates/history?corridor=usdc-brl&days=14');
+      assert.equal(requestedUrl, 'http://localhost:3000/api/rates/history?corridor=usdc-us-brl-br&days=14');
+      assert.equal(result.data.points.length, 1);
+      assert.equal(result.data.corridor.slug, 'usdc-us-brl-br');
+    });
+
+    it('requires corridor parameter for getRateHistory', async () => {
+      await assert.rejects(
+        async () => getRateHistory({ days: 30 }),
+        (err) => {
+          assert.equal(err instanceof TypeError, true);
+          assert.match(err.message, /corridor parameter is required/);
+          return true;
+        },
+      );
     });
 
     it('fetches reputation summary and single anchor reputation', async () => {
-      const globalRepPayload = { reputations: [{ slug: 'stellar-anchor', score: 95 }] };
+      const globalRepPayload = {
+        reputation: [
+          {
+            anchor: { slug: 'zeam', name: 'Zeam' },
+            state: 'established',
+            score: 95,
+            scoreBand: 'green',
+            evidence: { outcomeCount: 30 },
+            metrics: null,
+            computedAt: '2026-08-28T12:00:00.000Z'
+          }
+        ],
+        count: 1
+      };
       const fetchGlobal = createMockFetch({ status: 200, body: globalRepPayload });
       const globalRes = await getReputation({ fetchFn: fetchGlobal });
       assert.equal(globalRes.status, 200);
       assert.deepEqual(globalRes.data, globalRepPayload);
+      assert.equal(globalRes.data.reputation[0].anchor.slug, 'zeam');
+      assert.equal(globalRes.data.reputation[0].evidence.outcomeCount, 30);
 
-      const singleRepPayload = { slug: 'stellar-anchor', score: 95, evidenceCount: 42 };
+      const singleRepPayload = {
+        reputation: {
+          anchor: { slug: 'zeam', name: 'Zeam' },
+          state: 'established',
+          score: 95,
+          scoreBand: 'green',
+          evidence: { outcomeCount: 30 },
+          metrics: null,
+          computedAt: '2026-08-28T12:00:00.000Z'
+        }
+      };
       const fetchSingle = createMockFetch({ status: 200, body: singleRepPayload });
-      const singleRes = await getReputationBySlug('stellar-anchor', { fetchFn: fetchSingle });
+      const singleRes = await getReputationBySlug('zeam', { fetchFn: fetchSingle });
       assert.equal(singleRes.status, 200);
       assert.deepEqual(singleRes.data, singleRepPayload);
+      assert.equal(singleRes.data.reputation.score, 95);
+      assert.equal(singleRes.data.reputation.scoreBand, 'green');
     });
   });
 
   describe('Degraded & Nullable Evidence Handling', () => {
-    it('detects the X-Evidence-State header as degraded', async () => {
+    it('detects x-evidence-state header as degraded', async () => {
       const fetchFn = createMockFetch({
         status: 200,
         headers: { 'x-evidence-state': 'stale' },
-        body: { rates: [] },
+        body: {
+          corridor: { slug: 'usdc-us-brl-br' },
+          medianRate: null,
+          sourceCount: 0,
+          freshSourceCount: 0,
+          observations: []
+        },
       });
-      const result = await getRates({ fetchFn });
+      const result = await getRates({ corridor: 'usdc-us-brl-br', fetchFn });
       assert.equal(result.degraded, true);
     });
 
-    it('detects the degraded response field as degraded', async () => {
+    it('detects degraded property in response body', async () => {
       const fetchFn = createMockFetch({
         status: 200,
-        body: { reputations: [], degraded: { state: 'stale' } },
+        body: {
+          degraded: {
+            state: 'stale',
+            generatedAt: '2026-11-21T12:00:00.000Z',
+            expiresAt: '2026-11-21T12:05:00.000Z',
+            sourceTimes: [],
+            snapshotAgeMs: 60000
+          },
+          reputation: [],
+          count: 0
+        },
       });
       const result = await getReputation({ fetchFn });
       assert.equal(result.degraded, true);
     });
 
-    it('honestly handles null median rate and empty history', async () => {
+    it('honestly handles null median rate and empty observations', async () => {
       const payload = {
-        corridor: 'usdc-zar',
+        corridor: {
+          slug: 'usdc-us-brl-br',
+          sourceAsset: 'USDC',
+          sourceCountry: 'US',
+          destinationAsset: 'BRL',
+          destinationCountry: 'BR'
+        },
+        evaluatedAt: '2026-11-21T12:00:00.000Z',
+        state: 'insufficient_fresh_sources',
         medianRate: null,
-        history: [],
-        evidenceCount: 0,
+        sourceCount: 0,
+        freshSourceCount: 0,
+        observations: []
       };
       const fetchFn = createMockFetch({ status: 200, body: payload });
-      const result = await getRateHistory({ corridor: 'usdc-zar', fetchFn });
+      const result = await getRates({ corridor: 'usdc-us-brl-br', fetchFn });
 
       assert.equal(result.data.medianRate, null);
-      assert.equal(result.data.history.length, 0);
-      assert.equal(result.data.evidenceCount, 0);
+      assert.equal(result.data.observations.length, 0);
+      assert.equal(result.data.sourceCount, 0);
     });
 
-    it('honestly handles unrated / null score reputation', async () => {
+    it('honestly handles null score reputation', async () => {
       const payload = {
-        slug: 'new-anchor',
-        score: null,
-        tier: 'unrated',
-        evidenceCount: 0,
+        reputation: {
+          anchor: { slug: 'moneygram', name: 'MoneyGram' },
+          state: 'not_evaluated',
+          score: null,
+          scoreBand: null,
+          evidence: null,
+          metrics: null,
+          computedAt: null
+        }
       };
       const fetchFn = createMockFetch({ status: 200, body: payload });
-      const result = await getReputationBySlug('new-anchor', { fetchFn });
+      const result = await getReputationBySlug('moneygram', { fetchFn });
 
-      assert.equal(result.data.score, null);
-      assert.equal(result.data.tier, 'unrated');
-      assert.equal(result.data.evidenceCount, 0);
+      assert.equal(result.data.reputation.score, null);
+      assert.equal(result.data.reputation.state, 'not_evaluated');
+      assert.equal(result.data.reputation.evidence, null);
     });
   });
 
