@@ -9,6 +9,7 @@ import { canonicalizeHostname } from "@/lib/stellar/hostnameCanonicalization";
 const DEFAULT_DNS_TIMEOUT_MS = 2_000;
 export const OUTBOUND_USER_AGENT =
   "StellarCore (+https://github.com/Aboyeji-Isaac/StellarCore)";
+const MAX_CONNECTION_ATTEMPTS = 3;
 const ALLOWED_RANGES = new Set(["unicast"]);
 const DISALLOWED_IPV6_PREFIXES = Object.freeze([
   ipaddr.parseCIDR("64:ff9b::/96"),
@@ -37,6 +38,17 @@ export class EgressPolicyError extends Error {
     this.name = "EgressPolicyError";
     this.code = code;
     this.hostname = hostname;
+  }
+}
+
+/**
+ * TCP connection establishment failed before any connection was made.
+ * Only this failure may move on to another approved address.
+ */
+export class EgressConnectionError extends Error {
+  constructor(cause: unknown) {
+    super("Unable to establish outbound HTTPS connection", { cause });
+    this.name = "EgressConnectionError";
   }
 }
 
@@ -131,11 +143,31 @@ export function createEgressFetch(options: EgressFetchOptions = {}): typeof fetc
       throw error;
     }
     logDecision(logger, canonicalHostname, "allow", "PUBLIC_ADDRESSES", approved.length);
-    return request(
-      url,
-      { ...init, headers: withOutboundUserAgent(init.headers) },
-      approved[0],
-    );
+    const outboundInit = { ...init, headers: withOutboundUserAgent(init.headers) };
+    const method = (init.method ?? "GET").toUpperCase();
+    // Only idempotent requests without a body may try another approved address.
+    const canRetry =
+      (method === "GET" || method === "HEAD") &&
+      (init.body === undefined || init.body === null);
+    const attemptLimit = canRetry ? Math.min(approved.length, MAX_CONNECTION_ATTEMPTS) : 1;
+
+    let lastConnectionError: unknown;
+    for (let index = 0; index < attemptLimit; index += 1) {
+      if (init.signal?.aborted) throw lastConnectionError ?? init.signal.reason;
+      try {
+        return await request(url, outboundInit, approved[index]);
+      } catch (cause) {
+        if (
+          !(cause instanceof EgressConnectionError) ||
+          init.signal?.aborted ||
+          index === attemptLimit - 1
+        ) {
+          throw cause;
+        }
+        lastConnectionError = cause;
+      }
+    }
+    throw lastConnectionError;
   }) as typeof fetch;
 }
 
@@ -271,7 +303,16 @@ export async function pinnedHttpsRequest(
       },
     );
 
-    request.once("error", reject);
+    let tcpConnected = false;
+    request.once("socket", (socket) => {
+      socket.once("connect", () => {
+        tcpConnected = true;
+      });
+    });
+    // Errors before the TCP connection opens may try another address; later errors may not.
+    request.once("error", (error) => {
+      reject(tcpConnected ? error : new EgressConnectionError(error));
+    });
     if (init.body === undefined || init.body === null) {
       request.end();
     } else if (typeof init.body === "string" || init.body instanceof Uint8Array) {
