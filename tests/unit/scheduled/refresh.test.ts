@@ -60,6 +60,52 @@ test("a rate source partial failure is reported while reputation still evaluates
   }]);
 });
 
+test("failure tracking errors preserve captured rate results and still run reputation evaluation", async () => {
+  let evaluated = false;
+  const result = await runScheduledRefresh(dependencies({
+    snapshotRates: async () => rateSummary({
+      totalAttempted: 2,
+      succeeded: 1,
+      failed: 1,
+      snapshotsPersisted: 1,
+      failures: [{
+        anchorSlug: "zeam",
+        corridorSlug: "usdc-us-brl-br",
+        phase: "NORMALIZATION",
+        code: "ASSET_MISMATCH",
+      }],
+    }),
+    suppressions: {
+      listSuppressed: async () => [],
+      recordDeterministicFailure: async () => {
+        throw new Error("DATABASE_URL=must-not-appear");
+      },
+      recordSuccess: async () => undefined,
+      reactivate: async () => null,
+    },
+    evaluateReputation: async () => {
+      evaluated = true;
+      return reputationSummary();
+    },
+  }));
+
+  assert.equal(evaluated, true);
+  assert.equal(result.ok, false);
+  assert.equal(result.rates.attempted, 2);
+  assert.equal(result.rates.succeeded, 1);
+  assert.equal(result.rates.failed, 1);
+  assert.deepEqual(result.rates.failures, [
+    {
+      anchorSlug: "zeam",
+      corridorSlug: "usdc-us-brl-br",
+      phase: "NORMALIZATION",
+      code: "ASSET_MISMATCH",
+    },
+    { phase: "FAILURE_TRACKING", code: "FAILURE_TRACKING_FAILURE" },
+  ]);
+  assert.equal(JSON.stringify(result).includes("must-not-appear"), false);
+});
+
 test("a rate preparation failure is safely serialized and does not prevent reputation evaluation", async () => {
   let evaluated = false;
   const result = await runScheduledRefresh(dependencies({
@@ -187,11 +233,17 @@ test("deterministic normalization failures are recorded but transient failures a
           phase: "QUOTE",
           code: "QUOTE_FAILURE",
         },
+        {
+          anchorSlug: "anchor-c",
+          corridorSlug: "usdc-us-brl-br",
+          phase: "NORMALIZATION",
+          code: "ASSET_MISMATCH",
+        },
       ],
     }),
   }));
 
-  assert.equal(recorded.length, 1);
+  assert.equal(recorded.length, 2);
   assert.deepEqual(recorded[0], {
     anchorSlug: "anchor-a",
     corridorSlug: "usdc-us-brl-br",

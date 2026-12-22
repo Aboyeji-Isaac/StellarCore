@@ -101,9 +101,6 @@ export function animateLanding(root: HTMLElement) {
           "-=0.45",
         );
 
-      const ticker = root.querySelector<HTMLElement>(".ticker-track");
-      if (ticker) gsap.to(ticker, { xPercent: -50, duration: 25, repeat: -1, ease: "none" });
-
       root.querySelectorAll<HTMLElement>(".system-step").forEach((step) => {
         gsap.from(step.children, {
           y: 44,
