@@ -50,11 +50,18 @@ export type RateLimiter = Readonly<{
   check: (request: Request, now: number) => Promise<RateLimitDecision>;
 }>;
 
-export function createRateLimiter(
+/**
+ * Counts one request from `clientKey` at `now`. Returns `null` while the client
+ * is within its limit, or the seconds until the next window when it is not.
+ */
+export type RequestCounter = (clientKey: string, now: number) => number | null;
+
+/** The fixed-window counting shared by the API and page limits. */
+export function createRequestCounter(
   limit: number = PUBLIC_RATE_LIMIT,
   windowMs: number = PUBLIC_RATE_LIMIT_WINDOW_MS,
   maxEntries: number = MAX_RATE_LIMIT_ENTRIES,
-): RateLimiter {
+): RequestCounter {
   const requestCounts = new Map<string, number>();
   let activeWindow: number | undefined;
   const maxDedicatedKeys = Math.max(0, maxEntries - 1);
@@ -64,28 +71,41 @@ export function createRateLimiter(
    * into a new window every key's previous count is stale, so we reset instead
    * of tracking per-key windows.
    */
+  return (candidateKey, now) => {
+    const window = Math.floor(now / windowMs);
+
+    if (activeWindow === undefined || window !== activeWindow) {
+      requestCounts.clear();
+      activeWindow = window;
+    }
+
+    const clientKey = requestCounts.has(candidateKey)
+      ? candidateKey
+      : requestCounts.size < maxDedicatedKeys
+        ? candidateKey
+        : OVERFLOW_CLIENT_KEY;
+    const count = requestCounts.get(clientKey) ?? 0;
+    if (count >= limit) {
+      const windowEndMs = (window + 1) * windowMs;
+      return Math.max(1, Math.ceil((windowEndMs - now) / 1_000));
+    }
+
+    requestCounts.set(clientKey, count + 1);
+    return null;
+  };
+}
+
+export function createRateLimiter(
+  limit: number = PUBLIC_RATE_LIMIT,
+  windowMs: number = PUBLIC_RATE_LIMIT_WINDOW_MS,
+  maxEntries: number = MAX_RATE_LIMIT_ENTRIES,
+): RateLimiter {
+  const countRequest = createRequestCounter(limit, windowMs, maxEntries);
+
   return {
     async check(request: Request, now: number): Promise<RateLimitDecision> {
-      const window = Math.floor(now / windowMs);
-
-      if (activeWindow === undefined || window !== activeWindow) {
-        requestCounts.clear();
-        activeWindow = window;
-      }
-
-      const candidateKey = clientIp(request);
-      const clientKey = requestCounts.has(candidateKey)
-        ? candidateKey
-        : requestCounts.size < maxDedicatedKeys
-          ? candidateKey
-          : OVERFLOW_CLIENT_KEY;
-      const count = requestCounts.get(clientKey) ?? 0;
-      if (count >= limit) {
-        const windowEndMs = (window + 1) * windowMs;
-        const retryAfterSeconds = Math.max(
-          1,
-          Math.ceil((windowEndMs - now) / 1_000),
-        );
+      const retryAfterSeconds = countRequest(clientIp(request), now);
+      if (retryAfterSeconds !== null) {
         return Object.freeze({
           allowed: false,
           response: Response.json(RATE_LIMIT_ERROR_BODY, {
@@ -100,7 +120,6 @@ export function createRateLimiter(
         });
       }
 
-      requestCounts.set(clientKey, count + 1);
       return Object.freeze({ allowed: true });
     },
   };

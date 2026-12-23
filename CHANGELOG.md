@@ -11,6 +11,7 @@ with your pull request.
 
 ### Added
 
+- Pages that read the database allowed 120 requests a minute from one address, then showed a plain "Too many requests" page with status 429 and `Retry-After` (#891).
 - Rate history responses return at most 1,000 real stored snapshots, chosen at even time intervals and always including the first and last, so frequent capture keeps them under the 512 KB fallback limit. New additive `snapshotCount`, `thinned` and `maxPoints` fields report the full count, and the corridor chart says when it shows a selection (#889).
 - Corridor pages compare every reviewed anchor side by side, listed alphabetically with no ranking: indicative rate with its unit, freshness and capture time, last recorded sync status and advertised SEPs. Anchors without a rate show "No evidence", and rates show "Unavailable" when they fail to load (#774).
 - URL `corridor` and `days` query-state persistence, browser history (`pushState`/`popstate`), parameter validation, and sequenced request cancellation on `/insights/rate-history-coverage` and `/insights/rate-source-coverage` (#868).
