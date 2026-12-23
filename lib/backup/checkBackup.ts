@@ -178,14 +178,21 @@ function runPgRestore(
     // gone before the temporary database is dropped.
     child.on("close", (code) => {
       if (code === 0) return resolvePromise();
-      if (startError?.code === "ENOENT") {
-        return reject(new BackupCheckError("PG_RESTORE_NOT_FOUND"));
-      }
-      reject(new BackupCheckError(
-        /unsupported version/.test(diagnostic) ? "FILE_VERSION_UNSUPPORTED" : failureCode,
-      ));
+      reject(restoreFailure(startError, diagnostic, failureCode));
     });
   });
+}
+
+/** Explains why pg_restore did not succeed. Exported for the unit tests. */
+export function restoreFailure(
+  startError: NodeJS.ErrnoException | undefined,
+  diagnostic: string,
+  failureCode: "FILE_UNREADABLE" | "RESTORE_FAILED",
+): BackupCheckError {
+  if (startError?.code === "ENOENT") return new BackupCheckError("PG_RESTORE_NOT_FOUND");
+  return new BackupCheckError(
+    /unsupported version/.test(diagnostic) ? "FILE_VERSION_UNSUPPORTED" : failureCode,
+  );
 }
 
 async function withClient<T>(

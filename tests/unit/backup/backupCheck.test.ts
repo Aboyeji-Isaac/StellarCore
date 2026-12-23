@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { restoreFailure } from "@/lib/backup/checkBackup";
+import { runBackupCheckCommand } from "@/lib/backup/command";
 import { BackupCheckError } from "@/lib/backup/failure";
 import { parseLocalServer } from "@/lib/backup/localServer";
 import { readCommittedMigrations, tablesCreatedBy } from "@/lib/backup/migrations";
@@ -25,16 +26,13 @@ const refuses = (value: string | undefined, code: BackupCheckFailureCode) =>
     String(value),
   );
 
-/** Runs the real command. No server is contacted by any test in this file. */
-function command(args: readonly string[], env: Readonly<Record<string, string>>) {
-  const childEnv: NodeJS.ProcessEnv = { ...process.env, ...env };
-  if (!("BACKUP_CHECK_SERVER_URL" in env)) delete childEnv.BACKUP_CHECK_SERVER_URL;
-  const result = spawnSync(
-    process.execPath,
-    ["--import", "tsx", "scripts/check-backup.ts", ...args],
-    { cwd: ROOT, encoding: "utf8", env: childEnv },
-  );
-  return { status: result.status, output: result.stdout + result.stderr };
+/** Runs the command's code in this process. No test in this file contacts a server. */
+async function command(args: readonly string[], env: Readonly<Record<string, string>>) {
+  const result = await runBackupCheckCommand(args, {
+    env,
+    migrationsDirectory: join(ROOT, "prisma/migrations"),
+  });
+  return { status: result.exitCode, output: result.stdout + result.stderr };
 }
 
 test("only loopback addresses are accepted, and localhost is never resolved", () => {
@@ -76,8 +74,8 @@ test("an address that could redirect the connection or is incomplete is refused"
   for (const value of [undefined, "", "  "]) refuses(value, "SERVER_URL_MISSING");
 });
 
-test("the command never falls back to DATABASE_URL", () => {
-  const { status, output } = command(["any.dump"], {
+test("the command never falls back to DATABASE_URL", async () => {
+  const { status, output } = await command(["any.dump"], {
     DATABASE_URL: "postgresql://me:hunter2@localhost:5432/application",
   });
   assert.equal(status, 1);
@@ -86,8 +84,8 @@ test("the command never falls back to DATABASE_URL", () => {
   assert.doesNotMatch(output, /hunter2|postgresql:\/\/me/);
 });
 
-test("the command refuses a server that is not local without printing its address", () => {
-  const { status, output } = command(["any.dump"], {
+test("the command refuses a server that is not local without printing its address", async () => {
+  const { status, output } = await command(["any.dump"], {
     BACKUP_CHECK_SERVER_URL: "postgresql://me:hunter2@db.example.com:5432/postgres",
   });
   assert.equal(status, 1);
@@ -95,15 +93,15 @@ test("the command refuses a server that is not local without printing its addres
   assert.doesNotMatch(output, /hunter2|example\.com/);
 });
 
-test("the command needs exactly one file", () => {
+test("the command needs exactly one file", async () => {
   for (const args of [[], ["one.dump", "two.dump"]]) {
-    const { status, output } = command(args, {});
+    const { status, output } = await command(args, {});
     assert.equal(status, 1);
     assert.match(output, /Usage: npm run backup:check -- <file>/);
   }
 });
 
-test("a missing, empty or non-custom file fails before any server is contacted", () => {
+test("a missing, empty or non-custom file fails before any server is contacted", async () => {
   // Port 1 has no server, so reaching it would report a different reason.
   const env = { BACKUP_CHECK_SERVER_URL: "postgresql://me:hunter2@127.0.0.1:1/postgres" };
   const empty = join(directory, "empty.dump");
@@ -117,12 +115,24 @@ test("a missing, empty or non-custom file fails before any server is contacted",
     [empty, /file is empty/],
     [plain, /not made with pg_dump --format=custom/],
   ] as const) {
-    const { status, output } = command([file], env);
+    const { status, output } = await command([file], env);
     assert.equal(status, 1);
     assert.match(output, reason);
     assert.doesNotMatch(output, /PASS|hunter2/);
   }
   assert.equal(readFileSync(plain, "utf8"), "CREATE TABLE anchors ();\n");
+});
+
+test("a missing pg_restore and an unsupported dump version are told apart", () => {
+  const missing = Object.assign(new Error("spawn pg_restore ENOENT"), { code: "ENOENT" });
+  assert.equal(restoreFailure(missing, "", "RESTORE_FAILED").failure.code, "PG_RESTORE_NOT_FOUND");
+  assert.equal(
+    restoreFailure(undefined, "pg_restore: error: unsupported version (1.16) in file header", "RESTORE_FAILED")
+      .failure.code,
+    "FILE_VERSION_UNSUPPORTED",
+  );
+  assert.equal(restoreFailure(undefined, "", "FILE_UNREADABLE").failure.code, "FILE_UNREADABLE");
+  assert.equal(restoreFailure(undefined, "", "RESTORE_FAILED").failure.code, "RESTORE_FAILED");
 });
 
 test("the expected tables come from the migrations and match the Prisma schema", async () => {

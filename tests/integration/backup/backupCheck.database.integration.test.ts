@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,11 +9,12 @@ import { fileURLToPath } from "node:url";
 import { Client } from "pg";
 
 import { checkBackup, TEMPORARY_DATABASE_PREFIX } from "@/lib/backup/checkBackup";
+import { runBackupCheckCommand } from "@/lib/backup/command";
 import { readCommittedMigrations } from "@/lib/backup/migrations";
 import type { CommittedMigration } from "@/types/backup";
 
 /**
- * Runs the real command against real pg_dump files made from synthetic data.
+ * Runs the command's code against real pg_dump files made from synthetic data.
  * `.github/workflows/test-backup-check.yml` runs this on every pull request.
  */
 const ENABLED = process.env.RUN_BACKUP_CHECK_DATABASE_INTEGRATION === "1";
@@ -119,24 +120,24 @@ describe("backup:check against PostgreSQL", { skip: !ENABLED }, () => {
   }
 
   /** Runs the command and checks what must hold for every outcome. */
-  async function check(file: string, env: Readonly<Record<string, string>> = {}): Promise<Outcome> {
+  async function check(
+    file: string,
+    env: Readonly<Record<string, string>> = {},
+    signal?: AbortSignal,
+  ): Promise<Outcome> {
     const databases = await temporaryDatabases();
     const contents = readFileSync(file);
-    const result = spawnSync(
-      process.execPath,
-      ["--import", "tsx", "scripts/check-backup.ts", file],
-      {
-        cwd: ROOT,
-        encoding: "utf8",
-        env: { ...process.env, BACKUP_CHECK_SERVER_URL: SERVER_URL, ...env },
-      },
-    );
+    const result = await runBackupCheckCommand([file], {
+      env: { BACKUP_CHECK_SERVER_URL: SERVER_URL, ...env },
+      migrationsDirectory: MIGRATIONS,
+      signal,
+    });
     const output = result.stdout + result.stderr;
 
     assert.deepEqual(await temporaryDatabases(), databases, "no temporary database is left");
     assert.ok(readFileSync(file).equals(contents), "the backup file is unchanged");
     assertNothingPrivate(output);
-    return { status: result.status, output };
+    return { status: result.exitCode, output };
   }
 
   function assertNothingPrivate(output: string): void {
@@ -166,13 +167,24 @@ describe("backup:check against PostgreSQL", { skip: !ENABLED }, () => {
   });
 
   test("inherited libpq variables cannot redirect the restore", async () => {
-    const { status, output } = await check(valid, {
+    // Set on this process, as an operator's shell would set them.
+    const inherited = {
       PGHOSTADDR: "192.0.2.1",
       PGHOST: "192.0.2.1",
       PGSERVICE: "not-a-service",
       PGDATABASE: "not-a-database",
-    });
-    assert.equal(status, 0, output);
+    } as const;
+    const saved = Object.fromEntries(Object.keys(inherited).map((name) => [name, process.env[name]]));
+    Object.assign(process.env, inherited);
+    try {
+      const { status, output } = await check(valid);
+      assert.equal(status, 0, output);
+    } finally {
+      for (const [name, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
   });
 
   test("an older valid backup passes and lists the migrations it lacks", async () => {
@@ -255,10 +267,6 @@ describe("backup:check against PostgreSQL", { skip: !ENABLED }, () => {
     assert.doesNotMatch(outcome.output, /example\.com/);
   });
 
-  test("a missing pg_restore is reported", async () => {
-    assertFails(await check(valid, { PATH: directory }), /pg_restore was not found/);
-  });
-
   test("a database that already exists is neither used nor removed", async () => {
     const databaseName = `backup_existing_${run}`;
     await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(databaseName)}`);
@@ -293,15 +301,10 @@ describe("backup:check against PostgreSQL", { skip: !ENABLED }, () => {
       CREATE TABLE slow_table (value integer);
       INSERT INTO slow_table VALUES (1);
       CREATE INDEX slow_index ON slow_table (slow_value(value));`);
-    const child = spawn(
-      process.execPath,
-      ["--import", "tsx", "scripts/check-backup.ts", slow],
-      { cwd: ROOT, env: { ...process.env, BACKUP_CHECK_SERVER_URL: SERVER_URL } },
-    );
-    let output = "";
-    child.stdout.on("data", (chunk) => { output += chunk; });
-    child.stderr.on("data", (chunk) => { output += chunk; });
-    const closed = new Promise<number | null>((done) => child.on("close", done));
+    // Aborting is what the command does on SIGINT, SIGTERM or SIGHUP.
+    const controller = new AbortController();
+    let finished = false;
+    const outcome = check(slow, {}, controller.signal).finally(() => { finished = true; });
 
     const deadline = Date.now() + 60_000;
     const sleeping = async () => (await admin.query(
@@ -310,12 +313,13 @@ describe("backup:check against PostgreSQL", { skip: !ENABLED }, () => {
       [TEMPORARY_DATABASE_PREFIX],
     )).rowCount === 1;
     while (!(await sleeping())) {
-      assert.ok(Date.now() < deadline && child.exitCode === null, `restore must start: ${output}`);
+      assert.ok(Date.now() < deadline && !finished, "the restore must start");
       await new Promise((next) => setTimeout(next, 100));
     }
-    child.kill("SIGTERM");
+    controller.abort();
 
-    assert.equal(await closed, 1);
+    const { status, output } = await outcome;
+    assert.equal(status, 1);
     assert.match(output, /The check was interrupted/);
     assertNothingPrivate(output);
     assert.deepEqual(await temporaryDatabases(), []);

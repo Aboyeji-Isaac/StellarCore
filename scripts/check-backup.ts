@@ -1,7 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { checkBackup } from "@/lib/backup/checkBackup";
-import { formatBackupCheckReport } from "@/lib/backup/report";
+import { runBackupCheckCommand } from "@/lib/backup/command";
 
 /**
  * Operator entry point: `npm run backup:check -- <file>`. It loads no .env file
@@ -12,26 +11,20 @@ import { formatBackupCheckReport } from "@/lib/backup/report";
  *   1  a check failed, could not run, or the temporary database was left behind
  */
 async function main(): Promise<void> {
-  const [file, ...extra] = process.argv.slice(2);
-  if (!file || extra.length > 0) {
-    console.error("Usage: npm run backup:check -- <file>");
-    process.exitCode = 1;
-    return;
-  }
-
   // The first signal stops the check but still removes the temporary database.
   const controller = new AbortController();
   for (const name of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
     process.once(name, () => controller.abort());
   }
 
-  const report = await checkBackup(file, {
-    serverUrl: process.env.BACKUP_CHECK_SERVER_URL,
+  const result = await runBackupCheckCommand(process.argv.slice(2), {
+    env: process.env,
     migrationsDirectory: fileURLToPath(new URL("../prisma/migrations", import.meta.url)),
     signal: controller.signal,
   });
-  console.log(formatBackupCheckReport(report));
-  if (!report.ok) process.exitCode = 1;
+  process.stdout.write(result.stdout);
+  process.stderr.write(result.stderr);
+  process.exitCode = result.exitCode;
 }
 
 main().catch(() => {
