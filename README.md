@@ -102,7 +102,7 @@ Hit a snag during setup? See [docs/troubleshooting.md](docs/troubleshooting.md) 
 More guides:
 
 - [Environment variables](docs/environment-variables.md)
-- [Sync jobs and test commands](docs/testing-guide.md#commands)
+- [Sync jobs and test commands](docs/testing-guide.md#commands), including `verify:latest-rates` (read-only) and `verify:reputation` (writes reputation records, and refuses databases not stamped `development`, `test` or `ci`)
 - [Production deployment](docs/DEPLOYMENT.md)
 - [Public API reference](docs/api-reference.md)
 

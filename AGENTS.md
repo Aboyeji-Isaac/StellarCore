@@ -22,6 +22,8 @@ After `package.json` is introduced, use the documented npm workflow:
 - `npm run backup:check -- <file>` restores a custom-format `pg_dump` file into a temporary database on the local PostgreSQL server named by `BACKUP_CHECK_SERVER_URL`, checks it, and removes that database; it refuses non-local servers and never reads `DATABASE_URL`.
 - `npm run audit:sql` inventories reviewed Prisma raw-SQL boundaries and fails on new unreviewed raw-query files, unsafe raw APIs, or `Prisma.raw` fragments.
 - `npm run audit:docs` checks every Markdown file for relative links to missing files and missing headings; it ignores code blocks and never contacts external sites.
+- `npm run verify:latest-rates` reads the latest stored rates for every reviewed corridor, or one with `-- --corridor <slug>`; it never writes.
+- `npm run verify:reputation` recomputes reputation for every reviewed anchor, or one with `-- --anchor <slug>`; it writes, so it refuses any database not stamped `development`, `test` or `ci`.
 - `npm run verify:sep10` runs the opt-in live SEP-10 check against Stellar's official test anchor; it is never part of tests or builds.
 - `npm run benchmark:latest-observations` seeds synthetic snapshots into the database named by `BENCHMARK_DATABASE_URL` (a throwaway database, never production) and records `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` for the latest-observation queries; it is never part of tests or builds. The database-backed differential test for those queries runs only with `RUN_LATEST_OBSERVATION_DATABASE_INTEGRATION=1`.
 - `npx playwright test` runs browser-level user flows.

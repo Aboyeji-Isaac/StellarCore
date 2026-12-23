@@ -90,17 +90,17 @@ test("fields are optional and the core keys are always present", () => {
 });
 
 test("every scheduled script logs through the shared structured logger only", () => {
-  const scripts: readonly Readonly<{ file: string; name: string }>[] = [
+  // `logic` names the module a thin script hands its work to; it is checked too.
+  const scripts: readonly Readonly<{ file: string; name: string; logic?: string }>[] = [
     { file: "bootstrap-registry.ts", name: "bootstrap-registry" },
     { file: "snapshot-rates.ts", name: "snapshot-rates" },
-    { file: "verify-reputation.ts", name: "verify-reputation" },
+    { file: "verify-reputation.ts", name: "verify-reputation", logic: "lib/verify/commands.ts" },
   ];
 
   for (const script of scripts) {
-    const source = readFileSync(
-      new URL(`../../../scripts/${script.file}`, import.meta.url),
-      "utf8",
-    );
+    const source = [`scripts/${script.file}`, ...(script.logic ? [script.logic] : [])]
+      .map((path) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8"))
+      .join("\n");
 
     assert.match(
       source,

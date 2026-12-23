@@ -57,6 +57,7 @@ with your pull request.
 
 ### Changed
 
+- `verify:latest-rates` and `verify:reputation` covered every reviewed corridor and anchor, or one with `--corridor` or `--anchor`. `verify:latest-rates` printed a `results` list, and `verify:reputation` refused databases not stamped `development`, `test` or `ci` (#896).
 - Dashboard, corridor page and chart details showed rates and medians with 6 significant digits, marked `≈` when shortened, with the exact stored value in a tooltip and for screen readers. Stored values, API responses and exports kept every digit (#894).
 - Public API routes now refuse unknown query parameters with `400 invalid_query` on every route instead of silently ignoring them; repeated documented parameters keep their existing specific errors (#835).
 

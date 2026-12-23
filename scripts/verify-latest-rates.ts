@@ -1,30 +1,17 @@
 import "dotenv/config";
 
-import { db } from "@/lib/dbClient";
-import { readLatestCorridorRate } from "@/lib/rates/latestRateReadModel";
-
-const CORRIDOR_SLUG = "usdc-us-brl-br";
+import { closeVerifyDatabase, runVerifyLatestRatesCommand } from "@/lib/verify/commands";
 
 async function main(): Promise<void> {
-  const countBefore = await db.rateSnapshot.count();
-  const result = await readLatestCorridorRate(CORRIDOR_SLUG, {
-    evaluatedAt: new Date(),
-  });
-  const countAfter = await db.rateSnapshot.count();
-
-  console.log(JSON.stringify({
-    countBefore,
-    countAfter,
-    unchanged: countBefore === countAfter,
-    result,
-  }, null, 2));
+  try {
+    process.exitCode = await runVerifyLatestRatesCommand(process.argv.slice(2), {
+      write: (level, text) => (level === "error" ? console.error(text) : console.log(text)),
+    });
+  } finally {
+    await closeVerifyDatabase();
+  }
 }
 
-main()
-  .catch(() => {
-    console.error(JSON.stringify({ ok: false, code: "READ_FAILURE" }));
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+main().catch(() => {
+  process.exitCode = 1;
+});

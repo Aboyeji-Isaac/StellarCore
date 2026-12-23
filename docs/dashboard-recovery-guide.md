@@ -244,8 +244,8 @@ npm run bootstrap:registry
 # Verify latest rates locally
 npm run verify:latest-rates
 
-# Verify reputation locally
+# Recompute reputation records (MUTATING; development, test or ci databases only)
 npm run verify:reputation
 ```
 
-All commands above are read-only except `bootstrap:registry` which is explicitly marked.
+All commands above are read-only except `bootstrap:registry` and `verify:reputation`, which are explicitly marked.
