@@ -108,6 +108,10 @@ The separate `Database integration tests` workflow
 (`.github/workflows/database-integration-tests.yml`) applies all committed
 migrations to a temporary local PostgreSQL service, stamps it as `test`, and
 runs `npm run test:database`. It uses no secrets and cannot reach production.
+- `RUN_BACKUP_CHECK_DATABASE_INTEGRATION=1` enables the `backup:check` tests. They
+  also need `pg_dump` and `pg_restore`, and `BACKUP_CHECK_SERVER_URL` naming a
+  local throwaway server. CI runs them on every pull request
+  (`.github/workflows/test-backup-check.yml`).
 
 Database-backed tests additionally exercise the environment isolation guard
 (#143): the runtime identity (e.g. `NODE_ENV=test` resolving to `test`) must
@@ -191,6 +195,10 @@ npm run audit:compatibility
 
 # Read-only persisted evidence integrity audit
 npm run audit:integrity
+
+# Check that a pg_dump backup can be restored (local PostgreSQL server only;
+# see docs/backup-and-restore.md)
+BACKUP_CHECK_SERVER_URL=postgresql://... npm run backup:check -- <file>
 
 # Inventory reviewed Prisma raw-SQL boundaries
 npm run audit:sql

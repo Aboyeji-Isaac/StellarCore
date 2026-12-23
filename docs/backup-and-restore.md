@@ -48,6 +48,46 @@ consistent snapshot), and a ~2.5M-row database produced an 86 MB dump in
 ~30 s. Growth is dominated by `rate_snapshots`, so expect dump time and size
 to scale with it.
 
+### Check that the backup can be restored
+
+Run this on every new backup, before you need it:
+
+```bash
+# A local PostgreSQL 13+ server; the user needs CREATEDB. Set in the shell only:
+export BACKUP_CHECK_SERVER_URL='postgresql://USER:PASSWORD@localhost:5432/postgres'
+
+npm run backup:check -- stellarcore-YYYYMMDD.dump
+```
+
+The command restores the file into a new, uniquely named temporary database on
+that server, checks it, and removes that database again, including after a
+failure or Ctrl-C. It exits 0 on a pass and 1 on anything else. The report has:
+
+- pass or fail, with a reason for each failure;
+- the file's SHA-256, to store next to the backup;
+- the row count of each table;
+- committed migrations the backup does not have yet. An older backup still
+  passes; these are what step 4 of the disaster case below would apply.
+
+It fails when the file is missing, empty, damaged or cut off, when a table its
+own migrations create is missing, or when it records a failed migration or one
+this repository does not know.
+
+Limits:
+
+- **Local servers only.** Only `localhost`, `127.0.0.1` and `[::1]` are
+  accepted, with no override, and `DATABASE_URL` is never read. Do not forward a
+  remote server to a local port: the command cannot tell the two apart.
+- `pg_restore` must be on your `PATH`, at least as new as the `pg_dump` that made
+  the file.
+- The local server needs any extension the backup uses; a managed provider may
+  add its own.
+- The restored copy holds the full production dataset until it is removed, so
+  treat the local server accordingly. If the process is killed outright, drop
+  any leftover `stellarcore_backup_check_*` database by hand.
+- A pass does not show that the backup matches production. Compare the row
+  counts with the source, as in the checklist below.
+
 Cadence: at minimum before every production migration
 (`deploy-production-migrations.yml` run) and on a schedule appropriate to how
 much observed history you can afford to lose — the tables above cannot be
