@@ -5,7 +5,7 @@ import { formatEvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { RateValue } from "@/components/ui/RateValue";
 import { formatRateTick } from "@/lib/rates/formatting";
-import { rateUnit, rateWithUnit, type RateUnitCorridor } from "@/lib/rates/rateUnit";
+import { rateUnit, shortRateWithUnit, type RateUnitCorridor } from "@/lib/rates/rateUnit";
 import {
   createRateHistoryLoader,
   type RateHistoryLoader,
@@ -616,8 +616,10 @@ export function CorridorRateHistoryChart({
                         onBlur={() => setHoveredPointIndex(null)}
                         tabIndex={0}
                         aria-label={`Snapshot on ${formatEvidenceTimestamp(point.point.timestamp)}: median rate ${
-                          point.point.medianRate
-                        } ${unit}`}
+                          point.point.medianRate === null
+                            ? "unavailable"
+                            : shortRateWithUnit(point.point.medianRate, history.corridor)
+                        }`}
                       />
 
                       <circle
@@ -716,7 +718,7 @@ export function CorridorRateHistoryChart({
                       <p className="text-xs text-[var(--muted)]">
                         {activePoint.observations
                           .map((observation) =>
-                            `${observation.anchor.name} (${rateWithUnit(observation.rate, history.corridor)})`,
+                            `${observation.anchor.name} (${shortRateWithUnit(observation.rate, history.corridor)})`,
                           )
                           .join(", ")}
                       </p>
@@ -887,7 +889,7 @@ function UnplottedSnapshotList({
                 : point.observations
                     .map(
                       (observation) =>
-                        `${observation.anchor.name} (${rateWithUnit(observation.rate, corridor)})`,
+                        `${observation.anchor.name} (${shortRateWithUnit(observation.rate, corridor)})`,
                     )
                     .join(", ")}
             </p>

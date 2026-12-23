@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EvidenceTimestamp } from "@/components/ui/EvidenceTimestamp";
+import { RateNumber } from "@/components/ui/RateNumber";
 import {
   buildAnchorComparisonRows,
   freshnessLabel,
@@ -141,7 +142,7 @@ function RateCells({ rate, unit }: Readonly<{ rate: AnchorComparisonRate; unit: 
   return (
     <>
       <td className="px-4 py-3 text-[var(--white)]">
-        <span className="break-all">{rate.rate}</span>{" "}
+        <span className="break-all"><RateNumber rate={rate.rate} /></span>{" "}
         <span className="text-xs text-[var(--muted)]">{unit}</span>
       </td>
       <td className="px-4 py-3 text-[var(--muted)]" data-freshness={rate.freshness}>

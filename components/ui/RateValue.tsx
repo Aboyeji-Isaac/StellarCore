@@ -1,3 +1,4 @@
+import { RateNumber } from "@/components/ui/RateNumber";
 import { rateUnit, type RateUnitCorridor } from "@/lib/rates/rateUnit";
 
 /**
@@ -10,7 +11,7 @@ export function RateValue({
 }: Readonly<{ rate: string; corridor: RateUnitCorridor }>) {
   return (
     <>
-      {rate}{" "}
+      <RateNumber rate={rate} />{" "}
       <span className="inline-block font-[family-name:var(--sans)] text-xs break-normal text-[var(--muted)]">{rateUnit(corridor)}</span>
     </>
   );

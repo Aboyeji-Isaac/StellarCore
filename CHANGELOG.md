@@ -11,6 +11,7 @@ with your pull request.
 
 ### Added
 
+- Pages that read the database allowed 120 requests a minute from one address, then showed a plain "Too many requests" page with status 429 and `Retry-After` (#891).
 - Rate history responses return at most 1,000 real stored snapshots, chosen at even time intervals and always including the first and last, so frequent capture keeps them under the 512 KB fallback limit. New additive `snapshotCount`, `thinned` and `maxPoints` fields report the full count, and the corridor chart says when it shows a selection (#889).
 - Corridor pages compare every reviewed anchor side by side, listed alphabetically with no ranking: indicative rate with its unit, freshness and capture time, last recorded sync status and advertised SEPs. Anchors without a rate show "No evidence", and rates show "Unavailable" when they fail to load (#774).
 - URL `corridor` and `days` query-state persistence, browser history (`pushState`/`popstate`), parameter validation, and sequenced request cancellation on `/insights/rate-history-coverage` and `/insights/rate-source-coverage` (#868).
@@ -57,6 +58,7 @@ with your pull request.
 ### Changed
 
 - `verify:latest-rates` and `verify:reputation` covered every reviewed corridor and anchor, or one with `--corridor` or `--anchor`. `verify:latest-rates` printed a `results` list, and `verify:reputation` refused databases not stamped `development`, `test` or `ci` (#896).
+- Dashboard, corridor page and chart details showed rates and medians with 6 significant digits, marked `≈` when shortened, with the exact stored value in a tooltip and for screen readers. Stored values, API responses and exports kept every digit (#894).
 - Public API routes now refuse unknown query parameters with `400 invalid_query` on every route instead of silently ignoring them; repeated documented parameters keep their existing specific errors (#835).
 
 ### Fixed
