@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { join } from "node:path";
 import test from "node:test";
 
 import { ANCHOR_REGISTRY } from "@/constants/anchors";
 import { CORRIDOR_REGISTRY } from "@/constants/corridors";
-import {
-  CommandArgumentError,
-  selectReviewedSlugs,
-} from "../../../scripts/reviewed-selection";
+import type { LogLevel } from "@/lib/scheduled/structuredLog";
+import { runVerifyLatestRatesCommand, runVerifyReputationCommand } from "@/lib/verify/commands";
+import { CommandArgumentError, selectReviewedSlugs } from "@/lib/verify/reviewedSelection";
 
 const ANCHORS = ANCHOR_REGISTRY.map(({ slug }) => slug);
 const CORRIDORS = CORRIDOR_REGISTRY.map(({ slug }) => slug);
@@ -39,18 +36,16 @@ test("unknown names, missing values and unknown options are refused", () => {
   }
 });
 
-test("both commands refuse an unknown name before connecting to a database", () => {
-  for (const [script, option] of [
-    ["verify-reputation.ts", "--anchor"],
-    ["verify-latest-rates.ts", "--corridor"],
+test("both commands refuse an unknown name before connecting to a database", async () => {
+  for (const [run, option] of [
+    [runVerifyReputationCommand, "--anchor"],
+    [runVerifyLatestRatesCommand, "--corridor"],
   ] as const) {
-    const { status, stdout, stderr } = spawnSync(
-      process.execPath,
-      [join("node_modules", "tsx", "dist", "cli.mjs"), join("scripts", script), option, "nope"],
-      { encoding: "utf8", env: { ...process.env, DATABASE_URL: "" } },
-    );
-    assert.equal(status, 1);
-    assert.equal(stdout, "");
-    assert.equal(JSON.parse(stderr).code, "INVALID_ARGUMENTS");
+    const lines: [LogLevel, string][] = [];
+    const exitCode = await run([option, "nope"], { write: (level, line) => lines.push([level, line]) });
+    assert.equal(exitCode, 1);
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0][0], "error");
+    assert.equal(JSON.parse(lines[0][1]).code, "INVALID_ARGUMENTS");
   }
 });
