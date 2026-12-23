@@ -38,7 +38,9 @@ production application does not. Development therefore adds
 ## API behavior
 
 The middleware matcher excludes `/api/*`, Next.js static/image requests,
-prefetches, metadata files, and common static image assets. API responses
+router prefetches, metadata files, and common static image assets. The same
+middleware limits how often one address can load pages that read the database;
+see [the threat model](threat-model.md#3-rate-limit-bypass--today-rate-limit-absence). API responses
 therefore do not receive the page-oriented CSP or cross-origin browser policy.
 
 Every `/api/` response (success, error, rate-limited, and unknown routes) does
