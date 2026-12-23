@@ -29,6 +29,7 @@ export type VerifiedEnvironment = Readonly<{
 
 const globalForEnvironmentGuard = globalThis as unknown as {
   stellarCoreVerifiedEnvironment?: VerifiedEnvironment;
+  stellarCoreEnvironmentVerification?: Promise<VerifiedEnvironment>;
 };
 
 export async function assertDatabaseEnvironmentMatchesRuntime(
@@ -37,35 +38,54 @@ export async function assertDatabaseEnvironmentMatchesRuntime(
   const cached = globalForEnvironmentGuard.stellarCoreVerifiedEnvironment;
   if (cached) return cached;
 
-  const runtime = resolveRuntimeEnvironment();
-  if (!runtime.ok) {
-    throw new EnvironmentIsolationError(
-      runtime.code,
-      null,
-      null,
-    );
-  }
+  const pending = globalForEnvironmentGuard.stellarCoreEnvironmentVerification;
+  if (pending) return pending;
 
-  const stamp = await readDatabaseEnvironmentStamp(client);
-  const verdict = verifyEnvironmentPairing(runtime.environment, stamp);
-  if (!verdict.ok) {
-    throw new EnvironmentIsolationError(
-      verdict.code,
-      verdict.runtimeEnvironment,
-      verdict.databaseEnvironment,
-    );
-  }
+  const verification = (async () => {
+    const runtime = resolveRuntimeEnvironment();
+    if (!runtime.ok) {
+      throw new EnvironmentIsolationError(runtime.code, null, null);
+    }
 
-  const verified: VerifiedEnvironment = Object.freeze({
-    runtimeEnvironment: runtime.environment,
-    databaseEnvironment: verdict.environment,
-  });
-  globalForEnvironmentGuard.stellarCoreVerifiedEnvironment = verified;
-  return verified;
+    const stamp = await readDatabaseEnvironmentStamp(client);
+    const verdict = verifyEnvironmentPairing(runtime.environment, stamp);
+    if (!verdict.ok) {
+      throw new EnvironmentIsolationError(
+        verdict.code,
+        verdict.runtimeEnvironment,
+        verdict.databaseEnvironment,
+      );
+    }
+
+    const verified: VerifiedEnvironment = Object.freeze({
+      runtimeEnvironment: runtime.environment,
+      databaseEnvironment: verdict.environment,
+    });
+    globalForEnvironmentGuard.stellarCoreVerifiedEnvironment = verified;
+    return verified;
+  })();
+
+  globalForEnvironmentGuard.stellarCoreEnvironmentVerification = verification;
+  try {
+    return await verification;
+  } catch (error) {
+    if (globalForEnvironmentGuard.stellarCoreEnvironmentVerification === verification) {
+      globalForEnvironmentGuard.stellarCoreEnvironmentVerification = undefined;
+    }
+    throw error;
+  } finally {
+    if (
+      globalForEnvironmentGuard.stellarCoreEnvironmentVerification === verification &&
+      globalForEnvironmentGuard.stellarCoreVerifiedEnvironment
+    ) {
+      globalForEnvironmentGuard.stellarCoreEnvironmentVerification = undefined;
+    }
+  }
 }
 
 export function resetEnvironmentGuardCacheForTests(): void {
   globalForEnvironmentGuard.stellarCoreVerifiedEnvironment = undefined;
+  globalForEnvironmentGuard.stellarCoreEnvironmentVerification = undefined;
 }
 
 async function readDatabaseEnvironmentStamp(
@@ -84,7 +104,7 @@ async function readDatabaseEnvironmentStamp(
     if (isMissingRelationError(error)) {
       throw new EnvironmentIsolationError("DATABASE_STAMP_MISSING", null, null);
     }
-    throw error;
+    throw new EnvironmentIsolationError("DATABASE_CHECK_FAILED", null, null);
   }
 }
 
