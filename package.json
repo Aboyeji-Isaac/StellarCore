@@ -18,6 +18,7 @@
     "audit:config": "node --import tsx scripts/audit-configuration.ts",
     "audit:compatibility": "node --import tsx scripts/audit-compatibility.ts",
     "audit:integrity": "node --import tsx scripts/audit-integrity.ts",
+    "backup:check": "node --import tsx scripts/check-backup.ts",
     "audit:sql": "node --import tsx scripts/audit-raw-sql.ts",
     "audit:docs": "node --import tsx scripts/audit-docs.ts",
     "contract:update": "node --import tsx scripts/update-api-contracts.ts",
