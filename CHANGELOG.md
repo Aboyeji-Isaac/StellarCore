@@ -23,6 +23,7 @@ with your pull request.
 - Sitemap, robots file, and sharing metadata for search engines and shared links, with preview deployments asking not to be indexed (#797).
 - PostgreSQL-side timeouts for public reads, five-minute verified fallback snapshots for anchor/corridor directories, empty rate/history snapshots, and consistent temporary-unavailability responses across all public GET routes (#831, #832, #833, #834).
 - Production migration and registry workflows now pass the runtime configuration their scripts require, with a regression test and a recovery guide for Prisma Postgres.
+- `npm run backup:check` restores a database backup into a temporary local PostgreSQL database and reports whether it works, its SHA-256, row counts, and missing migrations (#794).
 - Pull-request malware detection for payloads hidden in configuration files, long whitespace runs, and newer PolinRider markers.
 - End-to-end evidence provenance walkthrough documenting the journey from reviewed registry configuration to dashboard-rendered rate observation (#597).
 - Public API rate limiting, current API reference, reputation methodology documentation, and reputation property tests (#22, #24, #25, #26).

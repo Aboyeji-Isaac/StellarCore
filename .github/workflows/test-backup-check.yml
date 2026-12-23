@@ -1,0 +1,61 @@
+name: Backup check tests (PostgreSQL)
+
+# Runs on every pull request, with no path filter, because `npm test` skips the
+# tests that need PostgreSQL. Uses synthetic data and a throwaway server only.
+on:
+  pull_request:
+    branches: [contributions, development]
+  push:
+    branches: [contributions, development]
+
+permissions:
+  contents: read
+
+jobs:
+  backup-check:
+    name: Check synthetic backups against PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        # The runner's pg_dump and pg_restore are PostgreSQL 18. A restore must
+        # target a server at least as new as the tools: version 18 dumps contain
+        # settings (such as transaction_timeout) that a version 16 server rejects.
+        image: postgres:18
+        env:
+          POSTGRES_USER: stellarcore_test
+          POSTGRES_PASSWORD: stellarcore_test_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22 with npm caching
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+
+      - name: Show PostgreSQL client and server versions
+        run: pg_dump --version && pg_restore --version && psql --version
+
+      - name: Run backup check tests
+        env:
+          RUN_BACKUP_CHECK_DATABASE_INTEGRATION: "1"
+          BACKUP_CHECK_SERVER_URL: postgresql://stellarcore_test:stellarcore_test_password@localhost:5432/postgres
+        run: npm test -- tests/integration/backup tests/unit/backup
