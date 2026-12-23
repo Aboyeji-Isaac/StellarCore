@@ -95,6 +95,47 @@ export function formatRate(
   return fallback;
 }
 
+/** Significant digits shown for a rate or median. */
+export const RATE_DISPLAY_DIGITS = 6;
+
+export type DisplayRate = Readonly<{
+  /** The rate as shown. */
+  text: string;
+  /** Whether `text` differs in value from the stored rate. */
+  rounded: boolean;
+}>;
+
+/**
+ * The one rounding rule for showing a stored rate or median: half-up to
+ * {@link RATE_DISPLAY_DIGITS} significant digits, never dropping a digit
+ * before the decimal point and never using an exponent. A rate that already
+ * fits is returned exactly as stored, as is anything that is not a stored
+ * decimal. Works on the digits, not on floating-point numbers.
+ */
+export function displayRate(rate: string): DisplayRate {
+  const unchanged = Object.freeze({ text: rate, rounded: false });
+  let value: ExactDecimal;
+  try {
+    value = parseDatabaseDecimal(rate);
+  } catch {
+    return unchanged;
+  }
+
+  const digits = value.coefficient.toString().length;
+  const dropped = Math.min(digits - RATE_DISPLAY_DIGITS, value.scale);
+  if (dropped <= 0) return unchanged;
+
+  const divisor = BigInt(`1${"0".repeat(dropped)}`);
+  const half = divisor / BigInt(2);
+  return Object.freeze({
+    text: formatDecimal({
+      coefficient: (value.coefficient + half) / divisor,
+      scale: value.scale - dropped,
+    }),
+    rounded: true,
+  });
+}
+
 /**
  * Formats a generic numeric value with legibility, precision, and immutability guarantees.
  */

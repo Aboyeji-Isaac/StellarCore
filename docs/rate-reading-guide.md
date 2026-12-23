@@ -16,6 +16,17 @@ For the USDC to BRL corridor, a rate of `0.18` means **0.18 USDC per 1 BRL**. It
 
 The dashboard, the corridor page and the history chart show this unit with every rate, for example "0.18 USDC per 1 BRL". The API returns the number only; build the unit from `corridor.sourceAsset` and `corridor.destinationAsset`. StellarCore does not display the reverse rate. If you calculate it yourself (`1 / rate`), label it as calculated, because no anchor reported it.
 
+## How many digits are shown
+
+The dashboard, the corridor page and the history chart details round rates and medians to **6 significant digits**, half up, so that they are easier to read and compare. For example, `0.18315018315018315` is shown as `≈ 0.18315`.
+
+- `≈` means digits were left out. A rate without it is shown exactly as stored.
+- Leading zeros don't count, so very small rates keep their meaningful digits: `0.000012345678` is shown as `≈ 0.0000123457`. Digits before the decimal point are never dropped, and rates are never shown in exponent form.
+- The exact stored value is always available. Point at the rate to see it, or use a screen reader, which reads the exact value. Text lists in the chart details write it out after the short one. Two rates that look the same after rounding can be told apart this way.
+- Only the display is rounded. Stored values, medians, API responses, the corridor feed and CSV exports keep every digit.
+
+The rule is defined once, in `displayRate` in `lib/rates/formatting.ts`. Chart axis labels are approximate scale marks, not recorded rates, and use their own shorter format.
+
 ## 1. The three different source counts
 
 A rates response contains several fields that describe different stages of the evidence pipeline. They must not be treated as interchangeable.
