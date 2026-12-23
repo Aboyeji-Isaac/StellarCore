@@ -60,6 +60,7 @@ with your pull request.
 
 ### Fixed
 
+- `npm run export:evidence` and `npm run verify:export` started again instead of crashing on top-level `await`, and `export:evidence` read `DATABASE_URL` from `.env` like the other scripts (#890).
 - Returned HTTP 5xx server error status via route error boundaries when primary anchor or corridor detail records fail to load, while keeping 404 responses for unknown slugs, 200 responses for secondary panel failures, and accessible retry/dashboard navigation (#866).
 - Anchor sync marks an anchor as failed when its domain cannot be found, instead of reporting a policy block and keeping the old status (#824).
 - A `stellar.toml` with an empty or invalid optional field, an `http://` organization website, or a currency given by `code_template` or a linked file is no longer rejected; the valid parts are kept and a bounded list of what was ignored is returned (#825).
