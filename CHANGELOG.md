@@ -55,6 +55,7 @@ with your pull request.
 
 ### Changed
 
+- `verify:latest-rates` and `verify:reputation` covered every reviewed corridor and anchor, or one with `--corridor` or `--anchor`. `verify:latest-rates` printed a `results` list, and `verify:reputation` refused databases not stamped `development`, `test` or `ci` (#896).
 - Public API routes now refuse unknown query parameters with `400 invalid_query` on every route instead of silently ignoring them; repeated documented parameters keep their existing specific errors (#835).
 
 ### Fixed

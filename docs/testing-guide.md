@@ -151,11 +151,15 @@ npm run bootstrap:registry
 # Manually verify reviewed live SEP-38 sources and append snapshots
 npm run snapshot:rates
 
-# Read the latest persisted rate per independent anchor without writing
+# Read the latest persisted rate per independent anchor without writing,
+# for every reviewed corridor or just one
 npm run verify:latest-rates
+npm run verify:latest-rates -- --corridor usdc-us-brl-br
 
-# Recompute current reputation rows from the local database
+# Recompute current reputation rows in a development, test or ci database,
+# for every reviewed anchor or just one
 npm run verify:reputation
+npm run verify:reputation -- --anchor zeam
 
 # Fill a local development database with deterministic made-up evidence
 npm run sample:data
@@ -252,13 +256,19 @@ network, or environment secrets and writes nothing. The registry does not store
 SEP support — that is discovered from each anchor's `stellar.toml` during
 `bootstrap:registry` — so the script says so rather than guessing.
 
-`verify:latest-rates` is an opt-in local database read. It selects the latest
+`verify:latest-rates` is an opt-in local database read. It covers every corridor
+in `constants/corridors.ts`, or one with `--corridor <slug>`. It selects the latest
 snapshot per independent anchor, evaluates freshness at read time, computes the
 exact median when enough sources exist, and verifies the snapshot count is
 unchanged. It performs no SEP-38 request or database write.
 
-`verify:reputation` is a local-database-only calculation for Cowrie,
-MoneyGram, and Zeam. It uses one evaluation timestamp, performs no live network
+Both commands refuse a name that is not in the reviewed list, before connecting
+to the database.
+
+`verify:reputation` covers every anchor in `constants/anchors.ts`, or one with
+`--anchor <slug>`. It writes reputation records, so it runs only when the
+database is stamped `development`, `test` or `ci` and the stamp matches
+`STELLARCORE_ENVIRONMENT`; otherwise it writes nothing and says why. It uses one evaluation timestamp, performs no live network
 request, upserts each anchor's single current `ReputationScore`, and prints only
 safe structured evidence and results.
 

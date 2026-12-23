@@ -1,30 +1,45 @@
 import "dotenv/config";
 
-import { db } from "@/lib/dbClient";
-import { readLatestCorridorRate } from "@/lib/rates/latestRateReadModel";
-
-const CORRIDOR_SLUG = "usdc-us-brl-br";
+import { CORRIDOR_REGISTRY } from "@/constants/corridors";
+import type { LatestCorridorRateReadResult } from "@/types/latestRates";
+import { CommandArgumentError, selectReviewedSlugs } from "./reviewed-selection";
 
 async function main(): Promise<void> {
-  const countBefore = await db.rateSnapshot.count();
-  const result = await readLatestCorridorRate(CORRIDOR_SLUG, {
-    evaluatedAt: new Date(),
-  });
-  const countAfter = await db.rateSnapshot.count();
+  const corridorSlugs = selectReviewedSlugs(
+    process.argv.slice(2),
+    "corridor",
+    CORRIDOR_REGISTRY.map(({ slug }) => slug),
+  );
 
-  console.log(JSON.stringify({
-    countBefore,
-    countAfter,
-    unchanged: countBefore === countAfter,
-    result,
-  }, null, 2));
+  const { db, getDatabasePool, getPublicReadDatabasePool } = await import("@/lib/dbClient");
+  try {
+    const { readLatestCorridorRate } = await import("@/lib/rates/latestRateReadModel");
+    const evaluatedAt = new Date();
+    const countBefore = await db.rateSnapshot.count();
+    const results: LatestCorridorRateReadResult[] = [];
+    for (const corridorSlug of corridorSlugs) {
+      results.push(await readLatestCorridorRate(corridorSlug, { evaluatedAt }));
+    }
+    const countAfter = await db.rateSnapshot.count();
+
+    console.log(JSON.stringify({
+      countBefore,
+      countAfter,
+      unchanged: countBefore === countAfter,
+      results,
+    }, null, 2));
+  } finally {
+    await db.$disconnect();
+    // Prisma leaves the pools open, which would keep the process alive until idle connections time out.
+    await Promise.all([getDatabasePool().end(), getPublicReadDatabasePool().end()]);
+  }
 }
 
-main()
-  .catch(() => {
-    console.error(JSON.stringify({ ok: false, code: "READ_FAILURE" }));
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await db.$disconnect();
-  });
+main().catch((error: unknown) => {
+  console.error(JSON.stringify(
+    error instanceof CommandArgumentError
+      ? { ok: false, code: "INVALID_ARGUMENTS", message: error.message }
+      : { ok: false, code: "READ_FAILURE" },
+  ));
+  process.exitCode = 1;
+});
