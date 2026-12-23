@@ -98,7 +98,9 @@ FORMAT JSON)` plans for the ~1M-row scenario, before and after, are in `plans/`.
 | reputation | legacy-indexed | 951.234 | 837 |
 | reputation | lateral | 1.987 | 10 |
 
-Cold here means empty `shared_buffers` only. The operating system page cache was
+These figures were recorded with a restart option the benchmark no longer has:
+it now measures warm-cache timings only, and never runs a command to restart
+the database. Cold here means empty `shared_buffers` only. The operating system page cache was
 not dropped (that needs root), so this is not a cold-disk measurement.
 
 ## Reading the results
