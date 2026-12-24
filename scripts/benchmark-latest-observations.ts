@@ -20,18 +20,13 @@
  *   BENCHMARK_DATABASE_URL=postgresql://... npm run benchmark:latest-observations \
  *     -- [--scenario <name>] [--runs 15] [--out results.json] [--plans-dir dir]
  *
- * Cold cache: set BENCHMARK_COLD_RESTART_COMMAND (for example
- * "podman restart my-postgres") and each variant is also measured once right
- * after that command, with PostgreSQL's shared buffers empty. The operating
- * system's page cache is NOT dropped (that needs root), so a cold figure here
- * means cold shared_buffers over a warm OS cache, not a cold disk.
+ * Only warm-cache timings are measured: the benchmark never runs a command
+ * to restart the database.
  */
-import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
-import { setTimeout as sleep } from "node:timers/promises";
 
 import { Client } from "pg";
 import type { Prisma } from "@/app/generated/prisma/client";
@@ -249,18 +244,10 @@ async function measure(
   client: Client,
   query: Prisma.Sql,
   runs: number,
-  coldRestart: (() => Promise<Client>) | undefined,
   setup: readonly string[],
 ) {
-  let cold: ReturnType<typeof planMetrics> | undefined;
-  let active = client;
-  if (coldRestart) {
-    active = await coldRestart();
-    for (const statement of setup) await active.query(statement);
-    cold = planMetrics(await explain(active, query));
-  } else {
-    for (const statement of setup) await active.query(statement);
-  }
+  const active = client;
+  for (const statement of setup) await active.query(statement);
   for (let warmup = 0; warmup < 2; warmup += 1) await explain(active, query);
 
   const explained: ExplainResult[] = [];
@@ -294,7 +281,6 @@ async function measure(
       scanNodes: last.scanNodes,
       queryCount: 1,
     },
-    ...(cold ? { cold } : {}),
   };
 }
 
@@ -308,26 +294,12 @@ function targets(client: Client) {
   };
 }
 
-async function waitForDatabase(url: string): Promise<Client> {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    try {
-      const client = await connect(url);
-      await client.query("SELECT 1");
-      return client;
-    } catch {
-      await sleep(500);
-    }
-  }
-  throw new Error("PostgreSQL did not come back after the cold-restart command");
-}
-
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const url = process.env.BENCHMARK_DATABASE_URL;
   if (!url) {
     throw new Error("BENCHMARK_DATABASE_URL is required (a throwaway database, not DATABASE_URL).");
   }
-  const restartCommand = process.env.BENCHMARK_COLD_RESTART_COMMAND;
   const selected = args.scenario ? SCENARIOS.filter(({ name }) => name === args.scenario) : SCENARIOS;
   if (selected.length === 0) throw new Error(`Unknown scenario. Choose from: ${SCENARIOS.map(({ name }) => name).join(", ")}`);
 
@@ -346,9 +318,7 @@ async function main(): Promise<void> {
     os: `${os.type()} ${os.release()} ${os.arch()}`,
     cpu: `${os.cpus()[0]?.model.trim()} x${os.cpus().length}`,
     memoryGiB: round(os.totalmem() / 2 ** 30, 1),
-    coldMethod: restartCommand
-      ? "PostgreSQL restarted before one measurement (empty shared_buffers, warm OS page cache)"
-      : "not measured",
+    coldMethod: "not measured",
     runsPerVariant: args.runs,
     // Timings are only comparable if the machine was quiet; rows visited and
     // buffers are deterministic either way. Recorded so a reader can tell.
@@ -378,15 +348,7 @@ async function main(): Promise<void> {
 
         const perVariant: Record<string, unknown> = { resultRows: after.rows.length };
         for (const variant of VARIANTS) {
-          const coldRestart = restartCommand
-            ? async () => {
-                await client.end().catch(() => undefined);
-                execSync(restartCommand, { stdio: "ignore" });
-                client = await waitForDatabase(url);
-                return client;
-              }
-            : undefined;
-          const measured = await measure(client, queries[name][variant.query], args.runs, coldRestart, variant.setup);
+          const measured = await measure(client, queries[name][variant.query], args.runs, variant.setup);
           const { plan, active, ...report } = measured;
           client = active;
           perVariant[variant.name] = report;

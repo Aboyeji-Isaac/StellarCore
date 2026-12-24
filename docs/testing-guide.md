@@ -287,9 +287,9 @@ write to.
 records `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` for both forms of each query
 across a history-depth sweep and a group-count sweep. It reads
 `BENCHMARK_DATABASE_URL`, never `DATABASE_URL`, refuses a database that holds
-any anchor or corridor it did not create, and deletes only its own rows. Set
-`BENCHMARK_COLD_RESTART_COMMAND` (for example `podman restart my-postgres`) to
-add a cold-`shared_buffers` measurement. Flags: `--scenario <name>`,
+any anchor or corridor it did not create, and deletes only its own rows. It
+measures warm-cache timings only and never runs a command to restart the
+database. Flags: `--scenario <name>`,
 `--runs <n>`, `--out <file>`, `--plans-dir <dir>`. Results, method and caveats
 are in [docs/benchmarks/latest-observations.md](benchmarks/latest-observations.md).
 It is not run by `npm test`, builds, or `postinstall`, and must never be pointed
